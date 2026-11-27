@@ -19,7 +19,17 @@ def seed_database():
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
 
-    try:
+    founder_password = os.getenv("SEED_FOUNDER_PASSWORD", "founder12345")
+    staff_password = os.getenv("SEED_STAFF_PASSWORD", "humeen12345")
+    env = os.getenv("ENVIRONMENT", "development").lower()
+
+    if env == "production":
+        if not os.getenv("SEED_FOUNDER_PASSWORD") or not os.getenv("SEED_STAFF_PASSWORD"):
+            raise ValueError(
+                "CRITICAL SECURITY ERROR: In production environment, SEED_FOUNDER_PASSWORD and "
+                "SEED_STAFF_PASSWORD must be explicitly provided via secure environment secrets. "
+                "Seeding with default fallback credentials is strictly prohibited."
+            )
         # 1. Seed Roles
         role_names = [
             "Founder",
@@ -123,7 +133,7 @@ def seed_database():
         if not founder_user:
             founder_user = User(
                 email=founder_email,
-                password_hash=get_password_hash("founder12345"),
+                password_hash=get_password_hash(founder_password),
                 default_branch_id=chennai_branch.id,
                 is_active=True
             )
@@ -165,7 +175,7 @@ def seed_database():
             if not existing:
                 u = User(
                     email=email,
-                    password_hash=get_password_hash("humeen12345"),
+                    password_hash=get_password_hash(staff_password),
                     default_branch_id=br_id,
                     is_active=True
                 )

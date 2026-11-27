@@ -60,7 +60,10 @@ docker-compose up --build
 
 ---
 
-## 🔐 Default Development Credentials
-- **Founder / Super Admin**: `founder@humeen.com` / `founder12345`
-- **Chennai Branch Staff**: `kavitha.r@humeen.com` / `humeen12345`
-- **Coimbatore Branch Staff**: `suresh.k@humeen.com` / `humeen12345`
+## 🔐 Security & Credentials Configuration
+
+In accordance with enterprise security standards:
+- Passwords are **never** hardcoded or published in documentation or version control.
+- Initial development setup requires configuring `SEED_ADMIN_PASSWORD` in your local `backend/.env` file before executing `python seed.py`.
+- In production environments, database seeding requires explicit administrative credentials passed securely through runtime secret managers.
+- Always rotate all credentials before staging or production deployment.
