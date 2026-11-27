@@ -1,0 +1,78 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: humeen-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: humeen_root_password_2026
+      MYSQL_DATABASE: humeen_db
+      MYSQL_USER: humeen_user
+      MYSQL_PASSWORD: humeen_password_2026
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: humeen-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: humeen-backend
+    restart: always
+    environment:
+      - DATABASE_URL=mysql+pymysql://humeen_user:humeen_password_2026@mysql:3306/humeen_db
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - SECRET_KEY=humeen_enterprise_super_secret_jwt_key_2026_dev_only
+    ports:
+      - "8000:8000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  celery_worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: humeen-celery-worker
+    command: celery -A app.tasks.worker worker --loglevel=info
+    restart: always
+    environment:
+      - DATABASE_URL=mysql+pymysql://humeen_user:humeen_password_2026@mysql:3306/humeen_db
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/0
+    depends_on:
+      - backend
+      - redis
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: humeen-frontend
+    restart: always
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  mysql_data:
+  redis_data:

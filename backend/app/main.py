@@ -1,0 +1,54 @@
+import os
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from app.config.settings import settings
+from app.database.session import engine, Base
+import app.models # Ensure all models are registered
+
+from app.api.v1 import auth, companies, employees, dashboard, crm, projects, hrms, attendance, leaves, performance, hr_analytics
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Create DB tables if not present
+    Base.metadata.create_all(bind=engine)
+    yield
+
+app = FastAPI(
+    title=settings.PROJECT_NAME,
+    version=settings.VERSION,
+    description="Unified Enterprise Resource Planning & OpenAI AI Agent Platform",
+    lifespan=lifespan
+)
+
+# CORS configuration
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"], # In production, restrict to configured domains
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Healthcheck
+@app.get("/health", tags=["System"])
+def healthcheck():
+    return {
+        "status": "healthy",
+        "service": settings.PROJECT_NAME,
+        "version": settings.VERSION,
+        "environment": settings.ENVIRONMENT
+    }
+
+# Register API v1 Routers
+app.include_router(auth.router, prefix="/api/v1/auth", tags=["Authentication & Access"])
+app.include_router(companies.router, prefix="/api/v1", tags=["Company & Branches"])
+app.include_router(employees.router, prefix="/api/v1", tags=["Employees & HRMS"])
+app.include_router(dashboard.router, prefix="/api/v1/dashboard", tags=["Executive Dashboard"])
+app.include_router(crm.router, prefix="/api/v1/crm", tags=["CRM & Sales"])
+app.include_router(projects.router, prefix="/api/v1", tags=["Projects, Tasks & Work Reports"])
+app.include_router(hrms.router, prefix="/api/v1/hr", tags=["HRMS & Recruitment"])
+app.include_router(attendance.router, prefix="/api/v1/attendance", tags=["Attendance & Shifts"])
+app.include_router(leaves.router, prefix="/api/v1/leaves", tags=["Leave Management"])
+app.include_router(performance.router, prefix="/api/v1/performance", tags=["Performance & Appraisals"])
+app.include_router(hr_analytics.router, prefix="/api/v1/hr/analytics", tags=["HR Analytics & Overview"])

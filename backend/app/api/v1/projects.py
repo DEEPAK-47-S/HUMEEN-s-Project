@@ -1,0 +1,238 @@
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import Session
+from typing import List, Optional, Dict, Any
+from datetime import date
+
+from app.database.session import get_db
+from app.models.core import Company
+from app.models.identity import User
+from app.models.employee import Employee
+from app.models.projects import (
+    Project, ProjectMilestone, ProjectTask, ProjectSubtask,
+    TaskComment, DailyWorkReport, ProjectBudget
+)
+from app.schemas.projects import (
+    ProjectCreate, ProjectResponse, MilestoneCreate, MilestoneResponse,
+    TaskCreate, TaskUpdate, TaskResponse, SubtaskCreate, SubtaskResponse,
+    TaskDependencyCreate, TaskTimeEntryCreate, TaskCommentCreate,
+    DailyWorkReportCreate, DailyWorkReportReview, DailyWorkReportResponse
+)
+from app.middleware.auth_middleware import get_current_user, require_roles, get_branch_scope
+from app.services import project_service
+
+router = APIRouter()
+
+def _get_default_company_id(db: Session) -> str:
+    comp = db.query(Company).first()
+    if not comp:
+        raise HTTPException(status_code=400, detail="No company configured")
+    return comp.id
+
+def _enrich_task(t: ProjectTask) -> TaskResponse:
+    is_overdue = bool(
+        t.due_date and t.due_date < date.today() and t.status not in ("Completed", "Approved", "Cancelled")
+    )
+    res = TaskResponse.model_validate(t)
+    res.is_overdue = is_overdue
+    return res
+
+# ── Projects ─────────────────────────────────────────────────────────────────
+@router.get("/projects", response_model=List[ProjectResponse])
+def list_projects(
+    status: Optional[str] = Query(None),
+    search: Optional[str] = Query(None),
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    query = db.query(Project)
+    if branch_scope:
+        query = query.filter(Project.branch_id == branch_scope)
+    if status:
+        query = query.filter(Project.status == status)
+    if search:
+        query = query.filter(Project.name.ilike(f"%{search}%"))
+    return query.order_by(Project.created_at.desc()).all()
+
+@router.post("/projects", response_model=ProjectResponse, dependencies=[Depends(require_roles(["Founder", "Super Admin", "Project Manager", "Branch Manager"]))])
+def create_project(
+    payload: ProjectCreate,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    company_id = _get_default_company_id(db)
+    if branch_scope and payload.branch_id and payload.branch_id != branch_scope:
+        raise HTTPException(status_code=403, detail="Cannot create project for another branch")
+    return project_service.create_project(db, company_id, current_user.id, branch_scope or current_user.default_branch_id, payload)
+
+@router.get("/projects/{project_id}")
+def get_project_detail(
+    project_id: str,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+) -> Dict[str, Any]:
+    project = db.query(Project).filter(Project.id == project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    if branch_scope and project.branch_id and project.branch_id != branch_scope:
+        raise HTTPException(status_code=403, detail="Access denied: project belongs to another branch")
+
+    budget = db.query(ProjectBudget).filter(ProjectBudget.project_id == project.id).first()
+    milestones = db.query(ProjectMilestone).filter(ProjectMilestone.project_id == project.id).all()
+    tasks = db.query(ProjectTask).filter(ProjectTask.project_id == project.id).all()
+
+    total_cost = float((budget.employee_cost or 0) + (budget.direct_expenses or 0)) if budget else 0.0
+    revenue = float(budget.revenue or project.budget or 0) if budget else float(project.budget or 0)
+
+    return {
+        "project": ProjectResponse.model_validate(project).model_dump(),
+        "milestones": [MilestoneResponse.model_validate(m).model_dump() for m in milestones],
+        "task_count": len(tasks),
+        "profitability": {
+            "revenue": revenue,
+            "total_cost": total_cost,
+            "profit": revenue - total_cost,
+            "margin_pct": round(((revenue - total_cost) / revenue) * 100, 2) if revenue > 0 else 0.0
+        }
+    }
+
+@router.post("/projects/{project_id}/milestones", response_model=MilestoneResponse)
+def add_milestone(project_id: str, payload: MilestoneCreate, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    ms = ProjectMilestone(
+        project_id=project_id,
+        title=payload.title,
+        description=payload.description,
+        due_date=payload.due_date
+    )
+    db.add(ms)
+    db.commit()
+    db.refresh(ms)
+    return ms
+
+# ── Tasks, Kanban, Gantt & Time Tracking ─────────────────────────────────────
+@router.get("/projects/{project_id}/tasks", response_model=List[TaskResponse])
+def list_project_tasks(
+    project_id: str,
+    status: Optional[str] = Query(None),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    query = db.query(ProjectTask).filter(ProjectTask.project_id == project_id)
+    if status:
+        query = query.filter(ProjectTask.status == status)
+    tasks = query.order_by(ProjectTask.kanban_order, ProjectTask.created_at).all()
+    return [_enrich_task(t) for t in tasks]
+
+@router.post("/projects/{project_id}/tasks", response_model=TaskResponse)
+def create_project_task(
+    project_id: str,
+    payload: TaskCreate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    t = project_service.create_task(db, project_id, current_user.id, payload)
+    return _enrich_task(t)
+
+@router.get("/projects/{project_id}/gantt", summary="Get Gantt Timeline & Task Dependencies")
+def get_project_gantt(project_id: str, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return project_service.get_gantt_data(db, project_id)
+
+@router.get("/tasks/my-tasks", response_model=List[TaskResponse])
+def get_my_tasks(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    emp = db.query(Employee).filter(Employee.user_id == current_user.id).first()
+    if not emp:
+        return []
+    tasks = db.query(ProjectTask).filter(ProjectTask.assigned_to == emp.id).order_by(ProjectTask.due_date).all()
+    return [_enrich_task(t) for t in tasks]
+
+@router.patch("/tasks/{task_id}", response_model=TaskResponse)
+def update_task(
+    task_id: str,
+    payload: TaskUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    task = db.query(ProjectTask).filter(ProjectTask.id == task_id).first()
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
+    updated = project_service.update_task(db, task, current_user.id, payload)
+    return _enrich_task(updated)
+
+@router.post("/tasks/{task_id}/subtasks", response_model=SubtaskResponse)
+def create_subtask(task_id: str, payload: SubtaskCreate, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    sub = ProjectSubtask(task_id=task_id, title=payload.title, assigned_to=payload.assigned_to)
+    db.add(sub)
+    db.commit()
+    db.refresh(sub)
+    return sub
+
+@router.patch("/subtasks/{subtask_id}/toggle", response_model=SubtaskResponse)
+def toggle_subtask(subtask_id: str, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    sub = db.query(ProjectSubtask).filter(ProjectSubtask.id == subtask_id).first()
+    if not sub:
+        raise HTTPException(status_code=404, detail="Subtask not found")
+    sub.is_completed = not sub.is_completed
+    db.commit()
+    db.refresh(sub)
+    return sub
+
+@router.post("/tasks/{task_id}/dependencies")
+def add_dependency(task_id: str, payload: TaskDependencyCreate, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    dep = project_service.add_task_dependency(db, task_id, payload.depends_on_task_id, payload.dependency_type)
+    return {"id": dep.id, "task_id": dep.task_id, "depends_on_task_id": dep.depends_on_task_id}
+
+@router.post("/tasks/{task_id}/time-entries")
+def log_time(task_id: str, payload: TaskTimeEntryCreate, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    task = db.query(ProjectTask).filter(ProjectTask.id == task_id).first()
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
+    emp = db.query(Employee).filter(Employee.user_id == current_user.id).first()
+    if not emp:
+        raise HTTPException(status_code=400, detail="Only linked employees can log time")
+    entry = project_service.log_time_entry(db, task, emp.id, payload.hours, payload.work_date, payload.description)
+    return {"id": entry.id, "hours": float(entry.hours), "task_actual_hours": float(task.actual_hours)}
+
+@router.post("/tasks/{task_id}/comments")
+def add_comment(task_id: str, payload: TaskCommentCreate, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    c = TaskComment(task_id=task_id, user_id=current_user.id, content=payload.content)
+    db.add(c)
+    db.commit()
+    db.refresh(c)
+    return {"id": c.id, "content": c.content, "created_at": c.created_at}
+
+# ── Daily Work Reports ───────────────────────────────────────────────────────
+@router.get("/work-reports", response_model=List[DailyWorkReportResponse])
+def list_work_reports(
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    query = db.query(DailyWorkReport)
+    if branch_scope:
+        query = query.filter(DailyWorkReport.branch_id == branch_scope)
+    return query.order_by(DailyWorkReport.report_date.desc(), DailyWorkReport.created_at.desc()).all()
+
+@router.post("/work-reports", response_model=DailyWorkReportResponse)
+def submit_work_report(
+    payload: DailyWorkReportCreate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    emp = db.query(Employee).filter(Employee.user_id == current_user.id).first()
+    if not emp:
+        raise HTTPException(status_code=400, detail="No employee profile linked to user")
+    return project_service.submit_daily_work_report(db, emp.id, emp.branch_id, current_user.id, payload)
+
+@router.patch("/work-reports/{report_id}/review", response_model=DailyWorkReportResponse, dependencies=[Depends(require_roles(["Founder", "Super Admin", "Project Manager", "Team Lead", "Branch Manager"]))])
+def review_work_report(
+    report_id: str,
+    payload: DailyWorkReportReview,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    report = db.query(DailyWorkReport).filter(DailyWorkReport.id == report_id).first()
+    if not report:
+        raise HTTPException(status_code=404, detail="Work report not found")
+    return project_service.review_daily_work_report(db, report, current_user.id, payload)

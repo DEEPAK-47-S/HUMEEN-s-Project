@@ -1,0 +1,463 @@
+import React, { useEffect, useState } from 'react';
+import api from '../../services/api';
+import { useAuthStore } from '../../stores/authStore';
+import {
+  Briefcase, Plus, Search, ArrowRight, CheckCircle2,
+  Building2, Phone, Mail, TrendingUp, Users, DollarSign
+} from 'lucide-react';
+
+interface Lead {
+  id: string;
+  business_name: string;
+  contact_person: string;
+  email?: string;
+  phone?: string;
+  industry?: string;
+  estimated_value: number;
+  priority: string;
+  status: string;
+  stage_id?: string;
+  branch_id?: string;
+}
+
+interface Stage {
+  id: string;
+  name: string;
+  probability: number;
+  is_won: boolean;
+  is_lost: boolean;
+  leads: Lead[];
+}
+
+interface Client {
+  id: string;
+  name: string;
+  industry?: string;
+  email?: string;
+  phone?: string;
+  total_deal_value: number;
+  status: string;
+  converted_at?: string;
+}
+
+interface CrmSummary {
+  total_leads: number;
+  converted_leads: number;
+  lost_leads: number;
+  total_clients: number;
+  conversion_rate_pct: number;
+  won_revenue: number;
+  active_pipeline_value: number;
+}
+
+export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' | 'clients' }> = ({ initialTab = 'pipeline' }) => {
+  const { activeBranchId } = useAuthStore();
+  const [tab, setTab] = useState<'overview' | 'leads' | 'pipeline' | 'clients'>(initialTab);
+  const [summary, setSummary] = useState<CrmSummary | null>(null);
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [stages, setStages] = useState<Stage[]>([]);
+  const [clients, setClients] = useState<Client[]>([]);
+  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Create Lead Modal
+  const [showCreate, setShowCreate] = useState(false);
+  const [form, setForm] = useState({
+    business_name: '',
+    contact_person: '',
+    email: '',
+    phone: '',
+    industry: '',
+    estimated_value: '50000',
+    priority: 'High',
+  });
+
+  const loadData = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [sumRes, leadsRes, pipeRes, clientsRes] = await Promise.all([
+        api.get<CrmSummary>('/crm/reports/summary'),
+        api.get<Lead[]>('/crm/leads', { params: search ? { search } : {} }),
+        api.get<{ stages: Stage[] }>('/crm/pipeline'),
+        api.get<Client[]>('/crm/clients'),
+      ]);
+      setSummary(sumRes.data);
+      setLeads(leadsRes.data);
+      setStages(pipeRes.data.stages);
+      setClients(clientsRes.data);
+    } catch (err: any) {
+      setError(err.response?.data?.detail || 'Failed to load CRM data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, [activeBranchId]);
+
+  const handleCreateLead = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await api.post('/crm/leads', {
+        ...form,
+        estimated_value: parseFloat(form.estimated_value) || 0,
+      });
+      setShowCreate(false);
+      setForm({ business_name: '', contact_person: '', email: '', phone: '', industry: '', estimated_value: '50000', priority: 'High' });
+      loadData();
+    } catch (err: any) {
+      alert(err.response?.data?.detail || 'Error creating lead');
+    }
+  };
+
+  const handleMoveStage = async (leadId: string, stageId: string) => {
+    try {
+      await api.post(`/crm/leads/${leadId}/move-stage`, { stage_id: stageId });
+      loadData();
+    } catch (err: any) {
+      alert(err.response?.data?.detail || 'Failed to move stage');
+    }
+  };
+
+  const handleConvertClient = async (leadId: string) => {
+    try {
+      await api.post(`/crm/leads/${leadId}/convert`);
+      loadData();
+      setTab('clients');
+    } catch (err: any) {
+      alert(err.response?.data?.detail || 'Conversion failed');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="bg-white border border-border rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+        <div>
+          <h1 className="text-xl font-bold text-navy flex items-center space-x-2">
+            <Briefcase className="w-5 h-5 text-primary" />
+            <span>CRM & 8-Stage Sales Pipeline</span>
+          </h1>
+          <p className="text-xs text-text-muted mt-1">
+            Manage leads, track 8-stage pipeline movement, and convert won deals to clients.
+          </p>
+        </div>
+
+        <button
+          onClick={() => setShowCreate(true)}
+          className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-xs font-semibold shadow-xs transition-colors"
+        >
+          <Plus className="w-4 h-4" />
+          <span>New Lead</span>
+        </button>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex space-x-2 border-b border-border pb-2">
+        {[
+          { id: 'overview', label: 'CRM Dashboard' },
+          { id: 'pipeline', label: '8-Stage Pipeline' },
+          { id: 'leads', label: `Leads (${leads.length})` },
+          { id: 'clients', label: `Clients (${clients.length})` },
+        ].map((t) => (
+          <button
+            key={t.id}
+            onClick={() => setTab(t.id as any)}
+            className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
+              tab === t.id ? 'bg-primary text-white' : 'bg-white text-text-muted hover:text-text-main border border-border'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl text-xs">{error}</div>
+      )}
+
+      {/* Overview Tab */}
+      {tab === 'overview' && summary && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-white border border-border rounded-xl p-5">
+            <div className="flex justify-between items-center text-xs font-semibold text-text-muted uppercase">
+              <span>Total Leads</span>
+              <Users className="w-4 h-4 text-primary" />
+            </div>
+            <div className="text-2xl font-bold text-navy mt-2">{summary.total_leads}</div>
+            <div className="text-xs text-text-muted mt-1">{summary.converted_leads} Converted</div>
+          </div>
+          <div className="bg-white border border-border rounded-xl p-5">
+            <div className="flex justify-between items-center text-xs font-semibold text-text-muted uppercase">
+              <span>Conversion Rate</span>
+              <TrendingUp className="w-4 h-4 text-emerald-600" />
+            </div>
+            <div className="text-2xl font-bold text-emerald-600 mt-2">{summary.conversion_rate_pct}%</div>
+            <div className="text-xs text-text-muted mt-1">{summary.total_clients} Active Clients</div>
+          </div>
+          <div className="bg-white border border-border rounded-xl p-5">
+            <div className="flex justify-between items-center text-xs font-semibold text-text-muted uppercase">
+              <span>Won Revenue</span>
+              <DollarSign className="w-4 h-4 text-primary" />
+            </div>
+            <div className="text-2xl font-bold text-navy mt-2">₹{summary.won_revenue.toLocaleString()}</div>
+            <div className="text-xs text-text-muted mt-1">Closed deals</div>
+          </div>
+          <div className="bg-white border border-border rounded-xl p-5">
+            <div className="flex justify-between items-center text-xs font-semibold text-text-muted uppercase">
+              <span>Active Pipeline</span>
+              <Briefcase className="w-4 h-4 text-amber-600" />
+            </div>
+            <div className="text-2xl font-bold text-navy mt-2">₹{summary.active_pipeline_value.toLocaleString()}</div>
+            <div className="text-xs text-text-muted mt-1">In-progress leads</div>
+          </div>
+        </div>
+      )}
+
+      {/* 8-Stage Pipeline Kanban */}
+      {tab === 'pipeline' && (
+        <div className="flex space-x-4 overflow-x-auto pb-4">
+          {stages.map((stage) => (
+            <div
+              key={stage.id}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                const leadId = e.dataTransfer.getData('leadId');
+                if (leadId) handleMoveStage(leadId, stage.id);
+              }}
+              className="min-w-[270px] w-72 bg-surface-tertiary border border-border rounded-xl p-3 flex-shrink-0"
+            >
+              <div className="flex items-center justify-between mb-3 px-1">
+                <div>
+                  <span className="text-xs font-bold text-navy">{stage.name}</span>
+                  <span className="ml-2 text-[10px] bg-white border border-border px-1.5 py-0.5 rounded font-semibold text-text-muted">
+                    {stage.leads.length}
+                  </span>
+                </div>
+                <span className="text-[10px] font-medium text-primary">{stage.probability}%</span>
+              </div>
+
+              <div className="space-y-2.5 min-h-[120px]">
+                {stage.leads.map((lead) => (
+                  <div
+                    key={lead.id}
+                    draggable
+                    onDragStart={(e) => e.dataTransfer.setData('leadId', lead.id)}
+                    className="bg-white border border-border rounded-lg p-3 shadow-xs cursor-grab hover:border-primary transition-colors"
+                  >
+                    <div className="flex items-start justify-between">
+                      <span className="font-semibold text-xs text-text-main">{lead.business_name}</span>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-primary font-medium">
+                        {lead.priority}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-text-muted mt-1">{lead.contact_person}</div>
+                    <div className="flex items-center justify-between mt-3 pt-2 border-t border-border text-[11px]">
+                      <span className="font-bold text-navy">₹{Number(lead.estimated_value).toLocaleString()}</span>
+                      {lead.status !== 'Converted' && (
+                        <button
+                          onClick={() => handleConvertClient(lead.id)}
+                          className="text-primary hover:underline font-semibold flex items-center space-x-1"
+                        >
+                          <span>Convert</span>
+                          <ArrowRight className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Leads Table */}
+      {tab === 'leads' && (
+        <div className="bg-white border border-border rounded-xl overflow-hidden shadow-xs">
+          <div className="p-4 border-b border-border flex items-center justify-between">
+            <div className="relative w-full max-w-sm">
+              <Search className="w-4 h-4 text-text-subtle absolute left-3 top-2.5" />
+              <input
+                type="text"
+                placeholder="Search leads..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && loadData()}
+                className="w-full pl-9 pr-4 py-1.5 border border-border rounded-lg text-xs"
+              />
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-surface-secondary text-text-muted font-semibold uppercase border-b border-border">
+                <tr>
+                  <th className="py-3 px-4">Business</th>
+                  <th className="py-3 px-4">Contact</th>
+                  <th className="py-3 px-4">Est. Value</th>
+                  <th className="py-3 px-4">Priority</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {leads.map((l) => (
+                  <tr key={l.id} className="hover:bg-surface-secondary/50">
+                    <td className="py-3 px-4 font-semibold text-text-main">{l.business_name}</td>
+                    <td className="py-3 px-4 text-text-muted">
+                      <div>{l.contact_person}</div>
+                      <div className="text-[11px]">{l.email}</div>
+                    </td>
+                    <td className="py-3 px-4 font-semibold text-navy">₹{Number(l.estimated_value).toLocaleString()}</td>
+                    <td className="py-3 px-4">{l.priority}</td>
+                    <td className="py-3 px-4">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                        l.status === 'Converted' ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-primary'
+                      }`}>
+                        {l.status}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      {l.status !== 'Converted' && (
+                        <button
+                          onClick={() => handleConvertClient(l.id)}
+                          className="text-primary hover:underline font-semibold"
+                        >
+                          Convert to Client
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Clients Table */}
+      {tab === 'clients' && (
+        <div className="bg-white border border-border rounded-xl overflow-hidden shadow-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-surface-secondary text-text-muted font-semibold uppercase border-b border-border">
+                <tr>
+                  <th className="py-3 px-4">Client Name</th>
+                  <th className="py-3 px-4">Industry</th>
+                  <th className="py-3 px-4">Contact</th>
+                  <th className="py-3 px-4">Deal Value</th>
+                  <th className="py-3 px-4">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {clients.map((c) => (
+                  <tr key={c.id} className="hover:bg-surface-secondary/50">
+                    <td className="py-3 px-4 font-semibold text-navy flex items-center space-x-2">
+                      <Building2 className="w-4 h-4 text-primary" />
+                      <span>{c.name}</span>
+                    </td>
+                    <td className="py-3 px-4 text-text-muted">{c.industry || '-'}</td>
+                    <td className="py-3 px-4 text-text-muted">
+                      <div className="flex items-center space-x-1"><Mail className="w-3 h-3" /><span>{c.email || '-'}</span></div>
+                      <div className="flex items-center space-x-1"><Phone className="w-3 h-3" /><span>{c.phone || '-'}</span></div>
+                    </td>
+                    <td className="py-3 px-4 font-bold text-emerald-600">₹{Number(c.total_deal_value).toLocaleString()}</td>
+                    <td className="py-3 px-4">
+                      <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-green-100 text-green-700">
+                        <CheckCircle2 className="w-3 h-3" />
+                        <span>{c.status}</span>
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Create Lead Modal */}
+      {showCreate && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl border border-border max-w-md w-full p-6 shadow-lg">
+            <h2 className="text-base font-bold text-navy mb-4">Create New Lead</h2>
+            <form onSubmit={handleCreateLead} className="space-y-3 text-xs">
+              <div>
+                <label className="block font-semibold mb-1">Business Name *</label>
+                <input
+                  required
+                  value={form.business_name}
+                  onChange={(e) => setForm({ ...form, business_name: e.target.value })}
+                  className="w-full px-3 py-2 border border-border rounded-lg"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Contact Person *</label>
+                <input
+                  required
+                  value={form.contact_person}
+                  onChange={(e) => setForm({ ...form, contact_person: e.target.value })}
+                  className="w-full px-3 py-2 border border-border rounded-lg"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold mb-1">Email</label>
+                  <input
+                    type="email"
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    className="w-full px-3 py-2 border border-border rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">Phone</label>
+                  <input
+                    value={form.phone}
+                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    className="w-full px-3 py-2 border border-border rounded-lg"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold mb-1">Est. Value (INR)</label>
+                  <input
+                    type="number"
+                    value={form.estimated_value}
+                    onChange={(e) => setForm({ ...form, estimated_value: e.target.value })}
+                    className="w-full px-3 py-2 border border-border rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">Priority</label>
+                  <select
+                    value={form.priority}
+                    onChange={(e) => setForm({ ...form, priority: e.target.value })}
+                    className="w-full px-3 py-2 border border-border rounded-lg bg-white"
+                  >
+                    <option value="Low">Low</option>
+                    <option value="Medium">Medium</option>
+                    <option value="High">High</option>
+                    <option value="Urgent">Urgent</option>
+                  </select>
+                </div>
+              </div>
+              <div className="flex justify-end space-x-2 pt-3">
+                <button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2 border border-border rounded-lg">
+                  Cancel
+                </button>
+                <button type="submit" className="px-4 py-2 bg-primary text-white rounded-lg font-semibold">
+                  Save Lead
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
