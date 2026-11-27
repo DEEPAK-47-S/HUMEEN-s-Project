@@ -1,0 +1,51 @@
+import os
+from decimal import Decimal
+from typing import Optional
+from dotenv import load_dotenv
+
+load_dotenv()
+
+class AIConfig:
+    # Feature toggle
+    OPENAI_ENABLED: bool = os.getenv("OPENAI_ENABLED", "false").lower() in ("true", "1", "yes")
+
+    # API credentials
+    OPENAI_API_KEY: Optional[str] = os.getenv("OPENAI_API_KEY")
+
+    # Models
+    OPENAI_DEFAULT_MODEL: str = os.getenv("OPENAI_DEFAULT_MODEL", "gpt-4o")
+    OPENAI_REASONING_MODEL: str = os.getenv("OPENAI_REASONING_MODEL", "gpt-4o")
+    OPENAI_REALTIME_MODEL: str = os.getenv("OPENAI_REALTIME_MODEL", "gpt-4o-realtime-preview")
+
+    # Execution limits
+    OPENAI_AGENT_MAX_TURNS: int = int(os.getenv("OPENAI_AGENT_MAX_TURNS", "10"))
+    OPENAI_MAX_RETRIES: int = int(os.getenv("OPENAI_MAX_RETRIES", "2"))
+    OPENAI_TIMEOUT_SECONDS: int = int(os.getenv("OPENAI_TIMEOUT_SECONDS", "30"))
+
+    # Budgets (USD)
+    OPENAI_DAILY_BUDGET: Decimal = Decimal(os.getenv("OPENAI_DAILY_BUDGET", "10.00"))
+    OPENAI_MONTHLY_BUDGET: Decimal = Decimal(os.getenv("OPENAI_MONTHLY_BUDGET", "100.00"))
+
+    # Voice & Realtime
+    OPENAI_REALTIME_ENABLED: bool = os.getenv("OPENAI_REALTIME_ENABLED", "false").lower() in ("true", "1", "yes")
+
+    @classmethod
+    def is_configured(cls) -> bool:
+        """Check if OpenAI API key is present and non-empty."""
+        return bool(cls.OPENAI_API_KEY and cls.OPENAI_API_KEY.strip())
+
+    @classmethod
+    def get_health_status(cls) -> str:
+        """
+        Return health status without executing network calls.
+        - AI_DISABLED
+        - AI_NOT_CONFIGURED
+        - AI_CONFIGURED_PENDING_ACTIVATION
+        """
+        if not cls.OPENAI_ENABLED:
+            return "AI_DISABLED"
+        if not cls.is_configured():
+            return "AI_NOT_CONFIGURED"
+        return "AI_CONFIGURED_PENDING_ACTIVATION"
+
+ai_config = AIConfig()

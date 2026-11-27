@@ -6,7 +6,7 @@ from app.config.settings import settings
 from app.database.session import engine, Base
 import app.models # Ensure all models are registered
 
-from app.api.v1 import auth, companies, employees, dashboard, crm, projects, hrms, attendance, leaves, performance, hr_analytics
+from app.api.v1 import auth, companies, employees, dashboard, crm, projects, hrms, attendance, leaves, performance, hr_analytics, ai
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -52,3 +52,4 @@ app.include_router(attendance.router, prefix="/api/v1/attendance", tags=["Attend
 app.include_router(leaves.router, prefix="/api/v1/leaves", tags=["Leave Management"])
 app.include_router(performance.router, prefix="/api/v1/performance", tags=["Performance & Appraisals"])
 app.include_router(hr_analytics.router, prefix="/api/v1/hr/analytics", tags=["HR Analytics & Overview"])
+app.include_router(ai.router, prefix="/api/v1/ai", tags=["AI Foundation & Multi-Agent"])

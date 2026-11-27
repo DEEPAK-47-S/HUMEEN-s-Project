@@ -1,6 +1,6 @@
 # HUMEEN OS — Master Task Tracker
 
-| Task ID | Phase | Module / Area | Description | Status |
+| Task ID | Phase / Stage | Module / Area | Description | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | P0-01 | Phase 0 | Requirements | Extract requirements from 38-page PDF & build RTM | Done |
 | P0-02 | Phase 0 | Architecture | Design system architecture, MySQL 8.4 ERD, AI & Voice specs | Done |
@@ -18,9 +18,17 @@
 | P3-03 | Phase 3 | Leaves | Leave types, policy balances, transactional apply/approve, attendance sync | Done |
 | P3-04 | Phase 3 | Performance | Cycles, KPIs, goals, self/manager appraisal reviews, PIP | Done |
 | P3-05 | Phase 3 | Frontend HRMS | `/attendance`, `/leaves`, `/recruitment`, `/performance` UI & Vite build | Done |
-| P4-01 | Phase 4 | Payroll | Salary structures, PF/ESI/TDS, payroll runs, payslips | Pending |
-| P4-02 | Phase 4 | Finance | Double-entry journals, GST invoices, payments, P&L, Balance Sheet | Pending |
-| P5-01 | Phase 5 | Operations | Procurement, Assets, Inventory, Client Portal, Support, Docs | Pending |
-| P6-01 | Phase 6 | Founder AI | OpenAI Agents SDK orchestrator + 7 specialist agents + HITL | Pending |
-| P7-01 | Phase 7 | Voice & Auto | OpenAI Realtime API (WebRTC) + Celery/Redis + React Flow | Pending |
-| P8-01 | Phase 8 | QA & Deploy | Full Pytest/Vitest/Playwright suite & production deployment | Pending |
+| **ST-A** | AI Stage A | Audit & Security | Code audit, sanitize README credentials, Stage B-G architecture plan | Done |
+| **ST-B01** | AI Stage B | AI Models | `AIConversation`, `AIMessage`, `AIToolExecution`, `AIApproval`, `AIUsageRecord` | Done |
+| **ST-B02** | AI Stage B | AI Migration | Alembic migration `807fb55feeb5_stage_b_ai_foundation.py` | Done |
+| **ST-B03** | AI Stage B | Registry | Agent registry with strict `module_status` vs `agent_status` semantics | Done |
+| **ST-B04** | AI Stage B | Budget & Usage | Daily/monthly budget caps & token cost estimation service | Done |
+| **ST-B05** | AI Stage B | Services & APIs | Conversation, Execution, Approval lifecycle & `/api/v1/ai/*` endpoints | Done |
+| **ST-B06** | AI Stage B | Verification | `test_stage_b_ai_foundation.py`, regressions & Vite build | Done |
+| ST-C01 | AI Stage C | HR Agent | Connect HR specialist agent with real HRMS/Attendance/Leave backend tools | Pending |
+| ST-C02 | AI Stage C | CRM Agent | Connect CRM specialist agent with real Leads/Deals/Pipeline backend tools | Pending |
+| ST-C03 | AI Stage C | Project Agent | Connect Project agent with real Tasks/Gantt/DWR backend tools | Pending |
+| ST-C04 | AI Stage C | Orchestrator | Founder Orchestrator multi-agent routing & consolidated reporting | Pending |
+| ST-D01 | AI Stage D | Command Center | Founder AI Command Center React UI (`/founder/ai-command-center`) | Pending |
+| ST-E01 | AI Stage E | Realtime Voice | OpenAI Realtime API WebRTC session & Tamil/English/Tanglish assistant | Pending |
+| ST-F01 | AI Stage F | Automation | Celery/Redis scheduled digests & event-triggered workflows | Pending |

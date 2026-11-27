@@ -27,6 +27,10 @@ from app.models.leave import (
 from app.models.performance import (
     PerformanceCycle, KPI, PerformanceGoal, EmployeeReview, ImprovementPlan
 )
+from app.models.ai import (
+    AIConversation, AIMessage, AIAgentExecution, AIToolExecution,
+    AIUsageRecord, AIApproval, AIAgentEvent
+)
 
 __all__ = [
     "Base",
@@ -45,5 +49,7 @@ __all__ = [
     "AttendanceCorrection", "Holiday",
     "LeaveType", "LeavePolicy", "LeaveBalance", "LeaveApplication",
     "LeaveApproval", "LeaveAccrual",
-    "PerformanceCycle", "KPI", "PerformanceGoal", "EmployeeReview", "ImprovementPlan"
+    "PerformanceCycle", "KPI", "PerformanceGoal", "EmployeeReview", "ImprovementPlan",
+    "AIConversation", "AIMessage", "AIAgentExecution", "AIToolExecution",
+    "AIUsageRecord", "AIApproval", "AIAgentEvent"
 ]
