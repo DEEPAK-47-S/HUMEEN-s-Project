@@ -35,7 +35,7 @@ class ExecutionResponse(BaseModel):
     tokens_input: int = 0
     tokens_output: int = 0
     duration_ms: int = 0
-    estimated_cost: Decimal = Decimal("0.0000")
+    estimated_cost: Optional[Decimal] = None
     started_at: datetime
     completed_at: Optional[datetime] = None
 

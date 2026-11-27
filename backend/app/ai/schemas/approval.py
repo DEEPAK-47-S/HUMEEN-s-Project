@@ -33,6 +33,7 @@ class ApprovalResponse(BaseModel):
     reviewed_by: Optional[str] = None
     reviewed_at: Optional[datetime] = None
     review_comments: Optional[str] = None
+    execution_result: Optional[str] = None
     created_at: datetime
 
     class Config:

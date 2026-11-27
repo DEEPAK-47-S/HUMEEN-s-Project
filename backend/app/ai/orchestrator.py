@@ -1,10 +1,7 @@
 import logging
 from typing import Dict, Any, List, Optional
 from app.ai.context import AIExecutionContext
-from app.ai.agents.hr_agent import HRAgent
-from app.ai.agents.crm_agent import CRMAgent
-from app.ai.agents.project_agent import ProjectAgent
-from app.ai.tools.hr_tools import get_hr_analytics, get_employee_summary
+from app.ai.tools.hr_tools import get_hr_analytics
 from app.ai.tools.crm_tools import get_pipeline_summary, get_deal_summary
 from app.ai.tools.project_tools import get_projects, get_overdue_tasks
 
@@ -14,8 +11,8 @@ logger = logging.getLogger("humeen.ai.orchestrator")
 class FounderOrchestrator:
     """
     Central Executive Orchestrator for HUMEEN OS.
-    Routes queries to specialist agents (HR, CRM, Projects), conducts multi-agent handoffs,
-    and synthesizes cross-departmental executive summaries.
+    Routes inquiries to authorized specialist agents via OpenAI tool calling,
+    tracks delegated sub-executions, and synthesizes executive briefings.
     """
     AGENT_ID = "founder_orchestrator"
     DISPLAY_NAME = "Founder Orchestrator"
@@ -25,24 +22,21 @@ class FounderOrchestrator:
         "dispatch_hr_agent",
         "dispatch_crm_agent",
         "dispatch_project_agent",
-        "generate_executive_summary"
+        "generate_executive_summary",
     ]
 
     SYSTEM_PROMPT = """You are the Founder Orchestrator, the central executive intelligence of HUMEEN OS for Humeen Technologies.
-You serve the Executive Founder, coordinating across Human Resources, CRM Sales, and Engineering Delivery.
+You coordinate across Human Resources, CRM Sales, and Engineering Delivery.
 
-YOUR RESPONSIBILITIES:
-1. Intent Recognition & Specialist Routing:
-   - Identify whether an inquiry pertains to HR, CRM, or Engineering Projects.
-   - Dispatch specialist agents or call the respective domain tools.
-2. Cross-Department Synthesis:
-   - When asked for overall business performance, company briefings, or branch summaries, synthesize metrics across HR, Sales, and Engineering.
-3. Executive Governance & Guardrails:
-   - Ensure all Level B actions (hiring, terminating, budget reallocation, large discount approvals) are queued for Founder review.
-   - Enforce branch security and prevent data leaks.
+DELEGATION TOOLS:
+- Call `dispatch_hr_agent` for HR, employee, attendance, leave, recruitment, or appraisal queries and operations.
+- Call `dispatch_crm_agent` for leads, 8-stage pipeline, deals, and client operations.
+- Call `dispatch_project_agent` for engineering projects, tasks, workload, milestones, and DWRs.
+- For comprehensive company/branch overviews, delegate to multiple relevant specialists (`dispatch_hr_agent`, `dispatch_crm_agent`, `dispatch_project_agent`) and/or call `generate_executive_summary`, then synthesize the combined findings clearly.
 
-TONE:
-Professional, concise, executive-level, and data-centric. Always back strategic statements with concrete metrics from HUMEEN OS.
+GOVERNANCE:
+- Never fabricate metrics; cite only retrieved results from specialist delegations and tools.
+- Finance, Payroll, Support, and Inventory AI agents are NOT_READY; never claim to run them.
 """
 
     @classmethod
@@ -50,77 +44,70 @@ Professional, concise, executive-level, and data-centric. Always back strategic 
         return [
             {
                 "type": "function",
-                "function": {
-                    "name": "dispatch_hr_agent",
-                    "description": "Delegate a human resources inquiry to the HR & People Operations specialist.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "query": {"type": "string", "description": "The specific HR query or instruction."}
-                        },
-                        "required": ["query"]
-                    }
-                }
+                "name": "dispatch_hr_agent",
+                "description": "Delegate an HR or workforce query/operation to the HR & People Operations Specialist agent.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "query": {"type": "string", "description": "Actionable HR question or instruction."},
+                        "branch_id": {"type": "string", "description": "Optional branch ID filter."},
+                    },
+                    "required": ["query"],
+                },
             },
             {
                 "type": "function",
-                "function": {
-                    "name": "dispatch_crm_agent",
-                    "description": "Delegate a sales or customer relationship inquiry to the CRM & Sales specialist.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "query": {"type": "string", "description": "The specific CRM query or instruction."}
-                        },
-                        "required": ["query"]
-                    }
-                }
+                "name": "dispatch_crm_agent",
+                "description": "Delegate a sales, leads, deals, or client query/operation to the CRM Specialist agent.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "query": {"type": "string", "description": "Actionable CRM question or instruction."},
+                        "branch_id": {"type": "string", "description": "Optional branch ID filter."},
+                    },
+                    "required": ["query"],
+                },
             },
             {
                 "type": "function",
-                "function": {
-                    "name": "dispatch_project_agent",
-                    "description": "Delegate a software delivery, task, or engineering inquiry to the Project specialist.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "query": {"type": "string", "description": "The specific project query or instruction."}
-                        },
-                        "required": ["query"]
-                    }
-                }
+                "name": "dispatch_project_agent",
+                "description": "Delegate an engineering project, task, workload, or DWR query/operation to the Project Specialist agent.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "query": {"type": "string", "description": "Actionable project/delivery question or instruction."},
+                        "branch_id": {"type": "string", "description": "Optional branch ID filter."},
+                    },
+                    "required": ["query"],
+                },
             },
             {
                 "type": "function",
-                "function": {
-                    "name": "generate_executive_summary",
-                    "description": "Generate a holistic executive briefing synthesizing HR workforce, CRM pipeline, and Project delivery.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "branch_id": {"type": "string", "description": "Optional branch ID (e.g. Chennai or Coimbatore)."}
-                        }
-                    }
-                }
-            }
+                "name": "generate_executive_summary",
+                "description": "Generate an atomic executive rollup across HR, CRM pipeline, and Project delivery.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "branch_id": {"type": "string", "description": "Optional branch ID filter."}
+                    },
+                },
+            },
         ]
 
     @classmethod
     def generate_executive_summary(
         cls,
         context: AIExecutionContext,
-        branch_id: Optional[str] = None
+        branch_id: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """
-        Executes a multi-department data rollup across HR, CRM, and Projects.
-        """
+        """Executes a multi-department data rollup across HR, CRM, and Projects."""
         hr_data = get_hr_analytics(context, branch_id=branch_id)
         crm_data = get_pipeline_summary(context, branch_id=branch_id)
         deals_data = get_deal_summary(context, branch_id=branch_id)
         projects_data = get_projects(context, branch_id=branch_id, limit=5)
         overdue_data = get_overdue_tasks(context, branch_id=branch_id)
 
-        scope_label = "Universal (All Branches)" if not branch_id else f"Branch {branch_id}"
+        scope_label = hr_data["executive_hr_briefing"]["scope"]
 
         return {
             "scope": scope_label,
@@ -129,13 +116,14 @@ Professional, concise, executive-level, and data-centric. Always back strategic 
                 "active_employees": hr_data["executive_hr_briefing"]["active_workforce"],
                 "present_today": hr_data["executive_hr_briefing"]["today_present"],
                 "late_arrivals": hr_data["executive_hr_briefing"]["late_arrivals"],
-                "open_positions": hr_data["executive_hr_briefing"]["total_open_job_postings"]
+                "open_positions": hr_data["executive_hr_briefing"]["total_open_job_postings"],
             },
             "sales_and_crm": {
                 "active_leads": crm_data["total_active_leads"],
                 "pipeline_value_inr": crm_data["total_pipeline_value_inr"],
+                "won_deals_count": deals_data["won_deals"],
                 "won_deals_value_inr": deals_data["won_deal_value_inr"],
-                "open_deals_count": deals_data["open_deals"]
+                "open_deals_count": deals_data["open_deals"],
             },
             "engineering_delivery": {
                 "active_projects_count": projects_data["total_projects"],
@@ -143,6 +131,6 @@ Professional, concise, executive-level, and data-centric. Always back strategic 
                 "top_projects": [
                     {"code": p["code"], "name": p["name"], "progress": p["progress_pct"], "status": p["status"]}
                     for p in projects_data["projects"][:3]
-                ]
-            }
+                ],
+            },
         }

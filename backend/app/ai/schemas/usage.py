@@ -12,7 +12,7 @@ class UsageRecordResponse(BaseModel):
     tokens_input: int
     tokens_output: int
     tokens_total: int
-    estimated_cost: Decimal
+    estimated_cost: Optional[Decimal] = None
     request_success: bool
     created_at: datetime
 

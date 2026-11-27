@@ -22,7 +22,7 @@ export interface AgentRegistryResponse {
 }
 
 export interface AIHealthResponse {
-  status: 'AI_DISABLED' | 'AI_NOT_CONFIGURED' | 'AI_CONFIGURED_PENDING_ACTIVATION' | 'AI_READY';
+  status: 'AI_DISABLED' | 'AI_NOT_CONFIGURED' | 'AI_READY';
   is_enabled: boolean;
   is_configured: boolean;
   default_model: string;
@@ -106,8 +106,12 @@ export interface AIChatResponse {
   status: string;
   conversation_id: string;
   execution_id?: string;
+  approval_id?: string;
   agent_id: string;
+  model?: string;
   response: string;
   tool_calls: ToolCallLog[];
+  tokens_input?: number;
+  tokens_output?: number;
   duration_ms?: number;
 }

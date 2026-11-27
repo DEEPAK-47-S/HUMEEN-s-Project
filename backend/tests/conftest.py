@@ -1,0 +1,54 @@
+import os
+import sys
+import tempfile
+import shutil
+
+# 1. Establish temporary isolated database BEFORE importing app.*
+_BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _BACKEND_DIR not in sys.path:
+    sys.path.insert(0, _BACKEND_DIR)
+
+_TEST_DB_DIR = tempfile.mkdtemp(prefix="humeen_isolated_tests_")
+_TEST_DB_PATH = os.path.join(_TEST_DB_DIR, "test_suite.db")
+os.environ["DATABASE_URL"] = f"sqlite:///{_TEST_DB_PATH}"
+
+import pytest
+from sqlalchemy import text
+from app.database.session import engine, Base, SessionLocal
+import app.models  # noqa: F401
+from seed import seed_database
+from app.ai.config import ai_config
+from app.ai.runner import AIRunner
+
+
+def reset_and_seed_isolated_db():
+    """Completely reset all tables and re-seed baseline HUMEEN OS data into the isolated test DB."""
+    # Dispose pooled connections cleanly before dropping/recreating tables
+    AIRunner.set_provider_override(None)
+    ai_config.OPENAI_API_KEY = None
+    ai_config.OPENAI_ENABLED = False
+
+    with engine.begin() as conn:
+        # Disable FK checks briefly during SQLite drop/recreate to handle circular refs cleanly
+        conn.execute(text("PRAGMA foreign_keys=OFF;"))
+    Base.metadata.drop_all(bind=engine)
+    Base.metadata.create_all(bind=engine)
+    with engine.begin() as conn:
+        conn.execute(text("PRAGMA foreign_keys=ON;"))
+    seed_database()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def isolated_test_database_lifecycle():
+    """Creates the temporary database once for the session and removes it on exit."""
+    reset_and_seed_isolated_db()
+    yield
+    engine.dispose()
+    shutil.rmtree(_TEST_DB_DIR, ignore_errors=True)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def fresh_module_database():
+    """Guarantees every test module receives a clean, deterministic seeded DB independent of execution order."""
+    reset_and_seed_isolated_db()
+    yield

@@ -117,49 +117,51 @@ export const LoginPage: React.FC = () => {
             </button>
           </form>
 
-          {/* Quick Demo Logins */}
-          <div className="mt-8 pt-6 border-t border-border">
-            <span className="text-xs font-semibold text-text-muted uppercase tracking-wider block mb-3">
-              Quick Test Credentials
-            </span>
-            <div className="space-y-2">
-              <button
-                type="button"
-                onClick={() => quickLogin('founder@humeen.com', 'founder12345')}
-                className="w-full text-left p-2.5 rounded-lg border border-blue-200 bg-blue-50/50 hover:bg-blue-100/50 text-xs flex items-center justify-between transition-colors"
-              >
-                <div>
-                  <span className="font-semibold text-primary block">Founder / Super Admin</span>
-                  <span className="text-text-muted">founder@humeen.com</span>
-                </div>
-                <span className="text-[10px] bg-primary text-white px-2 py-0.5 rounded font-medium">All Branches</span>
-              </button>
+          {/* Quick Demo Logins — strictly excluded from production bundles */}
+          {import.meta.env.DEV && (
+            <div className="mt-8 pt-6 border-t border-border">
+              <span className="text-xs font-semibold text-text-muted uppercase tracking-wider block mb-3">
+                Development Test Credentials
+              </span>
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => quickLogin('founder@humeen.com', 'founder12345')}
+                  className="w-full text-left p-2.5 rounded-lg border border-blue-200 bg-blue-50/50 hover:bg-blue-100/50 text-xs flex items-center justify-between transition-colors"
+                >
+                  <div>
+                    <span className="font-semibold text-primary block">Founder / Super Admin</span>
+                    <span className="text-text-muted">founder@humeen.com</span>
+                  </div>
+                  <span className="text-[10px] bg-primary text-white px-2 py-0.5 rounded font-medium">All Branches</span>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => quickLogin('kavitha.r@humeen.com', 'humeen12345')}
-                className="w-full text-left p-2.5 rounded-lg border border-border hover:bg-surface-secondary text-xs flex items-center justify-between transition-colors"
-              >
-                <div>
-                  <span className="font-semibold text-text-main block">Chennai Employee</span>
-                  <span className="text-text-muted">kavitha.r@humeen.com</span>
-                </div>
-                <span className="text-[10px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-medium">Chennai (CHN)</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => quickLogin('kavitha.r@humeen.com', 'humeen12345')}
+                  className="w-full text-left p-2.5 rounded-lg border border-border hover:bg-surface-secondary text-xs flex items-center justify-between transition-colors"
+                >
+                  <div>
+                    <span className="font-semibold text-text-main block">Chennai Employee</span>
+                    <span className="text-text-muted">kavitha.r@humeen.com</span>
+                  </div>
+                  <span className="text-[10px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-medium">Chennai (CHN)</span>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => quickLogin('murugan.s@humeen.com', 'humeen12345')}
-                className="w-full text-left p-2.5 rounded-lg border border-border hover:bg-surface-secondary text-xs flex items-center justify-between transition-colors"
-              >
-                <div>
-                  <span className="font-semibold text-text-main block">Coimbatore Finance Mgr</span>
-                  <span className="text-text-muted">murugan.s@humeen.com</span>
-                </div>
-                <span className="text-[10px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-medium">Coimbatore (CBE)</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => quickLogin('murugan.s@humeen.com', 'humeen12345')}
+                  className="w-full text-left p-2.5 rounded-lg border border-border hover:bg-surface-secondary text-xs flex items-center justify-between transition-colors"
+                >
+                  <div>
+                    <span className="font-semibold text-text-main block">Coimbatore Finance Mgr</span>
+                    <span className="text-text-muted">murugan.s@humeen.com</span>
+                  </div>
+                  <span className="text-[10px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-medium">Coimbatore (CBE)</span>
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Footer */}

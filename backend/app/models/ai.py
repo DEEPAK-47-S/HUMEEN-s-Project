@@ -86,7 +86,7 @@ class AIAgentExecution(Base):
     tokens_input = Column(Integer, default=0)
     tokens_output = Column(Integer, default=0)
     duration_ms = Column(Integer, default=0)
-    estimated_cost = Column(Numeric(10, 4), default=Decimal("0.0000"))
+    estimated_cost = Column(Numeric(10, 4), nullable=True, default=None)
     
     started_at = Column(DateTime, default=utc_now, nullable=False)
     completed_at = Column(DateTime, nullable=True)
@@ -136,7 +136,7 @@ class AIUsageRecord(Base):
     tokens_output = Column(Integer, default=0)
     tokens_total = Column(Integer, default=0)
     
-    estimated_cost = Column(Numeric(10, 4), default=Decimal("0.0000"))
+    estimated_cost = Column(Numeric(10, 4), nullable=True, default=None)
     request_success = Column(Boolean, default=True)
     error_type = Column(String(50), nullable=True)
     

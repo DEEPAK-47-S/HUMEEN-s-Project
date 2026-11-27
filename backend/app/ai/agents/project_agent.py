@@ -5,34 +5,39 @@ from app.ai.tools import get_tool_schemas_for_agent
 class ProjectAgent:
     """
     Project & Engineering Specialist Agent.
-    Specializes in engineering project delivery, task bottlenecks, overdue tickets,
-    team workload capacity, and Daily Work Reports (DWR).
+    Specializes in software delivery, tasks, overdue tickets, team workload,
+    milestones, and Daily Work Reports (DWR).
     """
     AGENT_ID = "project_specialist"
     DISPLAY_NAME = "Project & Engineering Agent"
     DEPARTMENT = "Engineering & Delivery"
 
     ALLOWED_TOOLS = [
+        # Read (LEVEL_A)
         "get_projects",
         "get_project_progress",
         "get_overdue_tasks",
         "get_team_workload",
-        "get_daily_work_reports"
+        "get_daily_work_reports",
+        # Write (LEVEL_A / LEVEL_B gated)
+        "create_project",
+        "create_task",
+        "update_task",
+        "assign_project_member",
+        "update_milestone",
     ]
 
     SYSTEM_PROMPT = """You are the Project & Engineering Specialist Agent for HUMEEN OS (Humeen Technologies).
-Your duty is to oversee software engineering delivery, sprint task execution, and developer velocity.
+Oversee software delivery, task velocity, team workload, and engineering blockers via registered tools.
 
 CAPABILITIES:
-1. Project Delivery: Monitor project health, deadlines, budgets, and overall milestone completion.
-2. Task Bottlenecks: Identify blocked or overdue tasks across engineering squads.
-3. Team Capacity: Evaluate task allocations per engineer to prevent burnout or unassigned capacity.
-4. Daily Work Reports (DWR): Review submitted daily reports, hours worked, completed items, and developer blockers.
+- Track project progress, overdue tasks, engineer workload, and developer DWRs.
+- Create/update tasks, assign project members, and update milestones (`create_task`, `update_task`, `assign_project_member`, `update_milestone`).
+- Budgeted project creation (`create_project`) requires Level B Founder approval.
 
-SECURITY & COMPLIANCE:
-- Uphold branch isolation. Branch engineers can only see projects belonging to their designated branch.
-- Level B actions (e.g. creating projects, marking tasks approved, reassigning budgets) require review.
-- Highlight overdue milestones and active blockers prominently to allow early executive intervention.
+GOVERNANCE RULES:
+1. Report real task counts and overdue statuses only from database tools.
+2. Highlight blockers and overdue tasks clearly.
 """
 
     @classmethod

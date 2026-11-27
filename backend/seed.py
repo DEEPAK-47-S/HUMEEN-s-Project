@@ -8,28 +8,38 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 load_dotenv()
 
 from app.database.session import SessionLocal, engine, Base
-import app.models
-from app.models.core import Company, Branch, Department, Designation
+import app.models  # noqa: F401
+from app.models.core import Company, Branch, Department
 from app.models.identity import User, Role, Permission, UserRole, RolePermission
 from app.models.employee import Employee, EmployeeProfile
 from app.core.security import get_password_hash
 
-def seed_database():
-    print("Initializing Database tables...")
-    Base.metadata.create_all(bind=engine)
-    db = SessionLocal()
 
-    founder_password = os.getenv("SEED_FOUNDER_PASSWORD", "founder12345")
-    staff_password = os.getenv("SEED_STAFF_PASSWORD", "humeen12345")
+def seed_database():
+    """
+    Idempotent database seeder for HUMEEN OS.
+    Requires explicit SEED_FOUNDER_PASSWORD and SEED_STAFF_PASSWORD in production.
+    """
     env = os.getenv("ENVIRONMENT", "development").lower()
 
     if env == "production":
-        if not os.getenv("SEED_FOUNDER_PASSWORD") or not os.getenv("SEED_STAFF_PASSWORD"):
+        founder_password = os.getenv("SEED_FOUNDER_PASSWORD")
+        staff_password = os.getenv("SEED_STAFF_PASSWORD")
+        if not founder_password or not staff_password:
             raise ValueError(
                 "CRITICAL SECURITY ERROR: In production environment, SEED_FOUNDER_PASSWORD and "
                 "SEED_STAFF_PASSWORD must be explicitly provided via secure environment secrets. "
                 "Seeding with default fallback credentials is strictly prohibited."
             )
+    else:
+        founder_password = os.getenv("SEED_FOUNDER_PASSWORD") or "founder12345"
+        staff_password = os.getenv("SEED_STAFF_PASSWORD") or "humeen12345"
+
+    print("Initializing Database tables...")
+    Base.metadata.create_all(bind=engine)
+    db = SessionLocal()
+
+    try:
         # 1. Seed Roles
         role_names = [
             "Founder",
@@ -37,10 +47,12 @@ def seed_database():
             "Branch Manager",
             "HR Manager",
             "Finance Manager",
+            "Sales Manager",
+            "Sales Executive",
             "Project Manager",
             "Team Lead",
             "Employee",
-            "Client"
+            "Client",
         ]
         created_roles = {}
         for r_name in role_names:
@@ -62,7 +74,7 @@ def seed_database():
             ("attendance.approve", "attendance", "Approve attendance records"),
             ("finance.view", "finance", "View financial records"),
             ("finance.approve", "finance", "Approve invoices & payments"),
-            ("ai.founder_access", "ai", "Exclusive Founder AI Command Center access")
+            ("ai.founder_access", "ai", "Exclusive Founder AI Command Center access"),
         ]
         for code, module, desc in permissions_data:
             perm = db.query(Permission).filter(Permission.code == code).first()
@@ -70,9 +82,13 @@ def seed_database():
                 perm = Permission(code=code, module=module, description=desc)
                 db.add(perm)
                 db.flush()
-                # Attach to Founder role
-                rp = RolePermission(role_id=created_roles["Founder"].id, permission_id=perm.id)
-                db.add(rp)
+
+            existing_rp = db.query(RolePermission).filter(
+                RolePermission.role_id == created_roles["Founder"].id,
+                RolePermission.permission_id == perm.id,
+            ).first()
+            if not existing_rp:
+                db.add(RolePermission(role_id=created_roles["Founder"].id, permission_id=perm.id))
 
         # 3. Seed Company
         company = db.query(Company).filter(Company.code == "HUMEEN").first()
@@ -90,7 +106,7 @@ def seed_database():
                 name="Chennai Branch",
                 code="CHN",
                 address="OMR IT Corridor, Chennai, Tamil Nadu, India",
-                is_active=True
+                is_active=True,
             )
             db.add(chennai_branch)
             db.flush()
@@ -103,7 +119,7 @@ def seed_database():
                 name="Coimbatore Branch",
                 code="CBE",
                 address="Avinashi Road, Coimbatore, Tamil Nadu, India",
-                is_active=True
+                is_active=True,
             )
             db.add(cbe_branch)
             db.flush()
@@ -115,7 +131,7 @@ def seed_database():
             ("Sales & Marketing", "SALES"),
             ("Human Resources", "HR"),
             ("Finance & Accounts", "FIN"),
-            ("Operations", "OPS")
+            ("Operations", "OPS"),
         ]
         created_depts = {}
         for d_name, d_code in dept_names:
@@ -135,16 +151,13 @@ def seed_database():
                 email=founder_email,
                 password_hash=get_password_hash(founder_password),
                 default_branch_id=chennai_branch.id,
-                is_active=True
+                is_active=True,
             )
             db.add(founder_user)
             db.flush()
-            
-            # Assign Founder Role
-            ur = UserRole(user_id=founder_user.id, role_id=created_roles["Founder"].id, branch_id=None)
-            db.add(ur)
 
-            # Founder Employee profile
+            db.add(UserRole(user_id=founder_user.id, role_id=created_roles["Founder"].id, branch_id=None))
+
             founder_emp = Employee(
                 user_id=founder_user.id,
                 branch_id=chennai_branch.id,
@@ -155,60 +168,65 @@ def seed_database():
                 email=founder_email,
                 phone="+91 9876543210",
                 date_of_joining=date(2025, 1, 1),
-                status="Active"
+                status="Active",
             )
             db.add(founder_emp)
             db.flush()
             db.add(EmployeeProfile(employee_id=founder_emp.id, address="Chennai, Tamil Nadu"))
-            print(f"Created Founder account: {founder_email} / founder12345")
+            print(f"Created Founder account: {founder_email}")
 
         # 7. Seed Sample Chennai & Coimbatore Employees
         sample_employees = [
             ("Kavitha", "Rajan", "kavitha.r@humeen.com", "HUM-002", chennai_branch.id, "ENG", "Employee"),
             ("Senthil", "Kumar", "senthil.k@humeen.com", "HUM-003", cbe_branch.id, "ENG", "Employee"),
             ("Priya", "Dharshini", "priya.d@humeen.com", "HUM-004", chennai_branch.id, "HR", "HR Manager"),
-            ("Murugan", "Subramanian", "murugan.s@humeen.com", "HUM-005", cbe_branch.id, "FIN", "Finance Manager")
+            ("Murugan", "Subramanian", "murugan.s@humeen.com", "HUM-005", cbe_branch.id, "FIN", "Finance Manager"),
         ]
 
         for fname, lname, email, emp_code, br_id, dept_code, role_name in sample_employees:
-            existing = db.query(User).filter(User.email == email).first()
-            if not existing:
+            existing_user = db.query(User).filter(User.email == email).first()
+            if not existing_user:
                 u = User(
                     email=email,
                     password_hash=get_password_hash(staff_password),
                     default_branch_id=br_id,
-                    is_active=True
+                    is_active=True,
                 )
                 db.add(u)
                 db.flush()
-                
+
                 db.add(UserRole(user_id=u.id, role_id=created_roles[role_name].id, branch_id=br_id))
-                
-                emp = Employee(
-                    user_id=u.id,
-                    branch_id=br_id,
-                    department_id=created_depts[dept_code].id,
-                    employee_code=emp_code,
-                    first_name=fname,
-                    last_name=lname,
-                    email=email,
-                    phone="+91 9123456780",
-                    date_of_joining=date(2025, 6, 1),
-                    status="Active"
-                )
-                db.add(emp)
-                db.flush()
-                db.add(EmployeeProfile(employee_id=emp.id))
-                print(f"Seeded staff: {email} ({role_name}) in {'Chennai' if br_id == chennai_branch.id else 'Coimbatore'}")
+
+                existing_emp = db.query(Employee).filter(
+                    (Employee.email == email) | (Employee.employee_code == emp_code)
+                ).first()
+                if not existing_emp:
+                    emp = Employee(
+                        user_id=u.id,
+                        branch_id=br_id,
+                        department_id=created_depts[dept_code].id,
+                        employee_code=emp_code,
+                        first_name=fname,
+                        last_name=lname,
+                        email=email,
+                        phone="+91 9123456780",
+                        date_of_joining=date(2025, 6, 1),
+                        status="Active",
+                    )
+                    db.add(emp)
+                    db.flush()
+                    db.add(EmployeeProfile(employee_id=emp.id))
+                    print(f"Seeded staff: {email} ({role_name}) in {'Chennai' if br_id == chennai_branch.id else 'Coimbatore'}")
 
         db.commit()
-        print("\n✅ Database seeding successfully completed!")
+        print("\nDatabase seeding successfully completed!")
     except Exception as e:
         db.rollback()
-        print(f"\n❌ Seeding error: {e}")
+        print(f"\nSeeding error: {e}")
         raise
     finally:
         db.close()
+
 
 if __name__ == "__main__":
     seed_database()

@@ -5,11 +5,12 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+
 class AIConfig:
     # Feature toggle
     OPENAI_ENABLED: bool = os.getenv("OPENAI_ENABLED", "false").lower() in ("true", "1", "yes")
 
-    # API credentials
+    # API credentials (strictly backend-only)
     OPENAI_API_KEY: Optional[str] = os.getenv("OPENAI_API_KEY")
 
     # Models
@@ -36,15 +37,16 @@ class AIConfig:
 
     def get_health_status(self) -> str:
         """
-        Return health status without executing network calls.
-        - AI_DISABLED
-        - AI_NOT_CONFIGURED
-        - AI_CONFIGURED_PENDING_ACTIVATION
+        Return honest AI subsystem health status without external network calls:
+        - AI_DISABLED: Feature toggle OPENAI_ENABLED is false
+        - AI_NOT_CONFIGURED: OPENAI_API_KEY is missing/empty
+        - AI_READY: Feature enabled and OpenAI key configured with implemented agents
         """
         if not getattr(self, "OPENAI_ENABLED", False):
             return "AI_DISABLED"
         if not self.is_configured():
             return "AI_NOT_CONFIGURED"
-        return "AI_CONFIGURED_PENDING_ACTIVATION"
+        return "AI_READY"
+
 
 ai_config = AIConfig()
