@@ -5,7 +5,9 @@ import {
   BudgetStatus,
   AIConversation,
   AIMessage,
-  AIApproval
+  AIApproval,
+  AIChatRequest,
+  AIChatResponse
 } from '../types/ai';
 
 export const aiApi = {
@@ -46,6 +48,11 @@ export const aiApi = {
 
   actionApproval: async (approvalId: string, status: 'APPROVED' | 'REJECTED', comments?: string): Promise<AIApproval> => {
     const res = await api.post(`/ai/approvals/${approvalId}/action`, { status, review_comments: comments });
+    return res.data;
+  },
+
+  chat: async (payload: AIChatRequest): Promise<AIChatResponse> => {
+    const res = await api.post('/ai/chat', payload);
     return res.data;
   }
 };

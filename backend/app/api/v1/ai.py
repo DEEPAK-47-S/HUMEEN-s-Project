@@ -19,9 +19,28 @@ from app.ai.services.conversation_service import ConversationService
 from app.ai.services.budget_service import BudgetService
 from app.ai.services.execution_service import ExecutionService
 from app.ai.services.approval_service import ApprovalService
+from app.ai.runner import AIRunner
+from app.ai.context import AIExecutionContext
+from pydantic import BaseModel, Field
 
 router = APIRouter()
 FOUNDER_ROLES = ["Founder", "Super Admin"]
+
+
+class AIChatRequest(BaseModel):
+    agent_id: str = Field(..., description="Target specialist or orchestrator ID")
+    message: str = Field(..., min_length=1, max_length=2000, description="User instruction or prompt")
+    conversation_id: Optional[str] = Field(None, description="Optional existing conversation ID")
+
+
+class AIChatResponse(BaseModel):
+    status: str
+    conversation_id: str
+    execution_id: Optional[str] = None
+    agent_id: str
+    response: str
+    tool_calls: List[Dict[str, Any]] = []
+    duration_ms: Optional[int] = None
 
 
 def _get_default_company_id(db: Session) -> str:
@@ -146,3 +165,54 @@ def action_approval(
     current_user: User = Depends(require_roles(FOUNDER_ROLES))
 ):
     return ApprovalService.action_approval(db, approval_id, current_user.id, payload)
+
+
+# ---------------- MULTI-AGENT EXECUTION & CHAT ----------------
+@router.post("/chat", response_model=AIChatResponse, tags=["AI Agents"])
+def execute_agent_chat(
+    payload: AIChatRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Primary endpoint for conversing with Humeen OS AI agents:
+    - Founder Orchestrator (Executive only)
+    - HR Specialist Agent (Workforce, attendance, leaves, recruitment, appraisals)
+    - CRM Specialist Agent (Leads, deals, 8-stage pipeline, clients)
+    - Project Specialist Agent (Projects, tasks, overdue tickets, team workload, DWR)
+    """
+    comp_id = _get_default_company_id(db)
+    roles = get_user_roles(current_user, db)
+    is_founder = any(r in FOUNDER_ROLES for r in roles)
+    branch_scope = None if is_founder else current_user.default_branch_id
+
+    # If user is not founder, ensure they don't request Founder Orchestrator
+    if payload.agent_id == "founder_orchestrator" and not is_founder:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access Denied: Only Executive Founders can invoke the Founder Orchestrator."
+        )
+
+    context = AIExecutionContext(
+        user=current_user,
+        company_id=comp_id,
+        branch_scope=branch_scope,
+        is_founder=is_founder,
+        conversation_id=payload.conversation_id,
+        db=db
+    )
+
+    try:
+        result = AIRunner.execute_agent(
+            db=db,
+            context=context,
+            agent_id=payload.agent_id,
+            message=payload.message
+        )
+        return AIChatResponse(**result)
+    except Exception as ex:
+        logger_msg = str(ex)
+        if "403" in logger_msg or "PermissionDenied" in type(ex).__name__:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=logger_msg)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=logger_msg)
+

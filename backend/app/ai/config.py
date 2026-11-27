@@ -29,22 +29,21 @@ class AIConfig:
     # Voice & Realtime
     OPENAI_REALTIME_ENABLED: bool = os.getenv("OPENAI_REALTIME_ENABLED", "false").lower() in ("true", "1", "yes")
 
-    @classmethod
-    def is_configured(cls) -> bool:
+    def is_configured(self) -> bool:
         """Check if OpenAI API key is present and non-empty."""
-        return bool(cls.OPENAI_API_KEY and cls.OPENAI_API_KEY.strip())
+        key = getattr(self, "OPENAI_API_KEY", None)
+        return bool(key and key.strip())
 
-    @classmethod
-    def get_health_status(cls) -> str:
+    def get_health_status(self) -> str:
         """
         Return health status without executing network calls.
         - AI_DISABLED
         - AI_NOT_CONFIGURED
         - AI_CONFIGURED_PENDING_ACTIVATION
         """
-        if not cls.OPENAI_ENABLED:
+        if not getattr(self, "OPENAI_ENABLED", False):
             return "AI_DISABLED"
-        if not cls.is_configured():
+        if not self.is_configured():
             return "AI_NOT_CONFIGURED"
         return "AI_CONFIGURED_PENDING_ACTIVATION"
 

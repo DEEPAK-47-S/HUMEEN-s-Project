@@ -88,3 +88,26 @@ export interface AIApproval {
   review_comments?: string;
   created_at: string;
 }
+
+export interface AIChatRequest {
+  agent_id: string;
+  message: string;
+  conversation_id?: string;
+}
+
+export interface ToolCallLog {
+  tool: string;
+  args: Record<string, any>;
+  result?: any;
+  duration_ms?: number;
+}
+
+export interface AIChatResponse {
+  status: string;
+  conversation_id: string;
+  execution_id?: string;
+  agent_id: string;
+  response: string;
+  tool_calls: ToolCallLog[];
+  duration_ms?: number;
+}

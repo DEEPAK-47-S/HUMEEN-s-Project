@@ -13,14 +13,14 @@ class AgentRegistry:
         self._register_default_agents()
 
     def _register_default_agents(self):
-        # 1. Founder Orchestrator
+        # 1. Founder Orchestrator (Active in Stage C)
         self.register(AgentMetadata(
             id="founder_orchestrator",
             display_name="Founder Orchestrator",
             department="Executive",
             description="Central coordinating agent responsible for intent routing, specialist dispatching, and executive reporting.",
             module_status=ModuleStatus.READY,
-            agent_status=AgentStatus.NOT_IMPLEMENTED,
+            agent_status=AgentStatus.ACTIVE,
             model=ai_config.OPENAI_DEFAULT_MODEL,
             allowed_tools=[
                 "dispatch_hr_agent", "dispatch_crm_agent", "dispatch_project_agent",
@@ -31,14 +31,14 @@ class AgentRegistry:
             is_enabled=True
         ))
 
-        # 2. HR Specialist Agent
+        # 2. HR Specialist Agent (Active in Stage C)
         self.register(AgentMetadata(
             id="hr_specialist",
             display_name="HR & People Operations Agent",
             department="Human Resources",
             description="Handles employee lifecycle, attendance, shifts, leave balances, recruitment ATS, and appraisal metrics.",
             module_status=ModuleStatus.READY,
-            agent_status=AgentStatus.NOT_IMPLEMENTED,
+            agent_status=AgentStatus.ACTIVE,
             model=ai_config.OPENAI_DEFAULT_MODEL,
             allowed_tools=[
                 "get_employee_summary", "get_attendance_records", "get_leave_balances",
@@ -49,14 +49,14 @@ class AgentRegistry:
             is_enabled=True
         ))
 
-        # 3. CRM Specialist Agent
+        # 3. CRM Specialist Agent (Active in Stage C)
         self.register(AgentMetadata(
             id="crm_specialist",
             display_name="CRM & Sales Pipeline Agent",
             department="Sales & CRM",
             description="Specialist for leads, deals, 8-stage pipeline progression, client conversion, and sales forecasting.",
             module_status=ModuleStatus.READY,
-            agent_status=AgentStatus.NOT_IMPLEMENTED,
+            agent_status=AgentStatus.ACTIVE,
             model=ai_config.OPENAI_DEFAULT_MODEL,
             allowed_tools=[
                 "get_leads", "search_leads", "get_pipeline_summary",
@@ -67,14 +67,14 @@ class AgentRegistry:
             is_enabled=True
         ))
 
-        # 4. Project Specialist Agent
+        # 4. Project Specialist Agent (Active in Stage C)
         self.register(AgentMetadata(
             id="project_specialist",
             display_name="Project & Engineering Agent",
             department="Engineering & Delivery",
             description="Specialist for projects, tasks, dependency tracking, milestones, and Daily Work Reports (DWR).",
             module_status=ModuleStatus.READY,
-            agent_status=AgentStatus.NOT_IMPLEMENTED,
+            agent_status=AgentStatus.ACTIVE,
             model=ai_config.OPENAI_DEFAULT_MODEL,
             allowed_tools=[
                 "get_projects", "get_project_progress", "get_overdue_tasks",

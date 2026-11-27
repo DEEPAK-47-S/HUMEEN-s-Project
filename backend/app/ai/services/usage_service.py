@@ -62,3 +62,6 @@ class UsageService:
         db.commit()
         db.refresh(record)
         return record
+
+    # Backward-compatible alias
+    log_usage = record_usage

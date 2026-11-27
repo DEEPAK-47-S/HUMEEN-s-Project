@@ -25,10 +25,12 @@
 | **ST-B04** | AI Stage B | Budget & Usage | Daily/monthly budget caps & token cost estimation service | Done |
 | **ST-B05** | AI Stage B | Services & APIs | Conversation, Execution, Approval lifecycle & `/api/v1/ai/*` endpoints | Done |
 | **ST-B06** | AI Stage B | Verification | `test_stage_b_ai_foundation.py`, regressions & Vite build | Done |
-| ST-C01 | AI Stage C | HR Agent | Connect HR specialist agent with real HRMS/Attendance/Leave backend tools | Pending |
-| ST-C02 | AI Stage C | CRM Agent | Connect CRM specialist agent with real Leads/Deals/Pipeline backend tools | Pending |
-| ST-C03 | AI Stage C | Project Agent | Connect Project agent with real Tasks/Gantt/DWR backend tools | Pending |
-| ST-C04 | AI Stage C | Orchestrator | Founder Orchestrator multi-agent routing & consolidated reporting | Pending |
+| **ST-C01** | AI Stage C | HR Tools & Agent | Real HR backend tools (`hr_tools.py`) & `hr_specialist` agent | Done |
+| **ST-C02** | AI Stage C | CRM Tools & Agent | Real CRM backend tools (`crm_tools.py`) & `crm_specialist` agent | Done |
+| **ST-C03** | AI Stage C | Project Tools & Agent | Real Project backend tools (`project_tools.py`) & `project_specialist` agent | Done |
+| **ST-C04** | AI Stage C | Orchestrator | `founder_orchestrator` multi-agent routing & cross-department briefing | Done |
+| **ST-C05** | AI Stage C | Chat API & Runner | `POST /api/v1/ai/chat`, unified runner, tracing, Level B approvals | Done |
+| **ST-C06** | AI Stage C | Verification | `test_stage_c_agents.py`, full backend test regression & Vite build | Done |
 | ST-D01 | AI Stage D | Command Center | Founder AI Command Center React UI (`/founder/ai-command-center`) | Pending |
 | ST-E01 | AI Stage E | Realtime Voice | OpenAI Realtime API WebRTC session & Tamil/English/Tanglish assistant | Pending |
 | ST-F01 | AI Stage F | Automation | Celery/Redis scheduled digests & event-triggered workflows | Pending |

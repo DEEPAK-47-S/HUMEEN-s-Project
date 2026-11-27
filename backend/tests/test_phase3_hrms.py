@@ -148,7 +148,8 @@ def run_all_phase3_tests():
     assert bal_res.status_code == 200
     balances = bal_res.json()
     assert len(balances) > 0
-    target_bal = balances[0]
+    # Pick a balance with sufficient remaining days
+    target_bal = next((b for b in balances if float(b.get("remaining_days", 0)) >= 2), balances[1])
     print("  [✓] Leave Balances Retrieval passed")
 
     start_d = str(date.today() + timedelta(days=20))

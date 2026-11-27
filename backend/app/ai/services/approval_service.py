@@ -1,6 +1,7 @@
 import uuid
+import json
 from datetime import datetime, timezone, timedelta
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
 
@@ -10,6 +11,31 @@ from app.ai.schemas.approval import ApprovalCreate, ApprovalAction
 
 
 class ApprovalService:
+    @classmethod
+    def create_approval_request(
+        cls,
+        db: Session,
+        company_id: str,
+        execution_id: str,
+        requesting_agent_id: str,
+        requesting_user_id: str,
+        action_type: str,
+        action_description: str,
+        payload: Dict[str, Any],
+        risk_level: str = "HIGH",
+        expires_in_hours: int = 24
+    ) -> AIApproval:
+        create_payload = ApprovalCreate(
+            execution_id=execution_id,
+            requesting_agent_id=requesting_agent_id,
+            action_type=action_type,
+            action_description=action_description,
+            payload_json=json.dumps(payload),
+            risk_level=risk_level,
+            expires_in_hours=expires_in_hours
+        )
+        return cls.create_approval(db, company_id, requesting_user_id, create_payload)
+
     @staticmethod
     def create_approval(
         db: Session,
