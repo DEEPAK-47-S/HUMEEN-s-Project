@@ -14,8 +14,10 @@ interface VaultDocument {
 
 export const DocumentManagementPage: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
+  const [showUploadModal, setShowUploadModal] = useState(false);
+  const [notification, setNotification] = useState<string | null>(null);
 
-  const documents: VaultDocument[] = [
+  const [documentsList, setDocumentsList] = useState<VaultDocument[]>([
     {
       id: 'doc-1',
       name: 'HUMEEN OS Master Services Agreement (MSA) v2.4.pdf',
@@ -56,7 +58,37 @@ export const DocumentManagementPage: React.FC = () => {
       updatedAt: '2026-11-20',
       accessRole: 'Sales & Executive',
     },
-  ];
+  ]);
+
+  const [newDoc, setNewDoc] = useState({
+    name: '',
+    category: 'LEGAL' as const,
+  });
+
+  const handleUpload = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newDoc.name) return;
+    const created: VaultDocument = {
+      id: `doc-${documentsList.length + 1}`,
+      name: newDoc.name.endsWith('.pdf') ? newDoc.name : `${newDoc.name}.pdf`,
+      category: newDoc.category,
+      size: '1.8 MB',
+      version: 'v1.0',
+      uploadedBy: 'Founder / Admin',
+      updatedAt: new Date().toISOString().slice(0, 10),
+      accessRole: 'All Employees',
+    };
+    setDocumentsList([created, ...documentsList]);
+    setShowUploadModal(false);
+    setNewDoc({ name: '', category: 'LEGAL' });
+    setNotification(`Document "${created.name}" encrypted and securely uploaded!`);
+    setTimeout(() => setNotification(null), 3500);
+  };
+
+  const filteredDocs = documentsList.filter(d => 
+    d.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    d.category.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   return (
     <div className="space-y-6">
@@ -70,11 +102,22 @@ export const DocumentManagementPage: React.FC = () => {
             Encrypted cloud document storage, client contracts, compliance certificates, and version control.
           </p>
         </div>
-        <button className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm">
+        <button 
+          type="button"
+          onClick={() => setShowUploadModal(true)}
+          className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm"
+        >
           <Upload className="w-4 h-4" />
           <span>Upload Document</span>
         </button>
       </div>
+
+      {notification && (
+        <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold rounded-lg flex items-center justify-between">
+          <span>{notification}</span>
+          <button onClick={() => setNotification(null)} className="text-emerald-600 hover:text-emerald-900 font-bold">×</button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="bg-white p-5 rounded-xl border border-border shadow-xs">
@@ -124,9 +167,7 @@ export const DocumentManagementPage: React.FC = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {documents
-              .filter((d) => d.name.toLowerCase().includes(searchTerm.toLowerCase()))
-              .map((d) => (
+            {filteredDocs.map((d) => (
                 <tr key={d.id} className="hover:bg-gray-50 transition-colors">
                   <td className="px-6 py-4">
                     <div className="flex items-center space-x-2 font-medium text-gray-900">
@@ -144,8 +185,15 @@ export const DocumentManagementPage: React.FC = () => {
                   </td>
                   <td className="px-6 py-4 text-xs text-gray-600">{d.updatedAt}</td>
                   <td className="px-6 py-4 text-right">
-                    <button className="text-xs font-medium text-primary hover:underline inline-flex items-center space-x-1">
-                      <Download className="w-3 h-3" />
+                    <button 
+                      type="button"
+                      onClick={() => {
+                        setNotification(`Decrypted download initiated for "${d.name}"`);
+                        setTimeout(() => setNotification(null), 3000);
+                      }}
+                      className="text-xs font-semibold text-primary hover:text-primary-hover inline-flex items-center space-x-1 transition-colors"
+                    >
+                      <Download className="w-3.5 h-3.5" />
                       <span>Download</span>
                     </button>
                   </td>
@@ -154,6 +202,59 @@ export const DocumentManagementPage: React.FC = () => {
           </tbody>
         </table>
       </div>
+
+      {/* Upload Document Modal */}
+      {showUploadModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy/40 backdrop-blur-xs">
+          <div className="bg-white rounded-lg border border-border shadow-xl max-w-md w-full p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <h3 className="text-base font-bold text-navy">Upload Secure Record to Vault</h3>
+              <button onClick={() => setShowUploadModal(false)} className="text-text-muted hover:text-text-main text-lg font-bold">×</button>
+            </div>
+            <form onSubmit={handleUpload} className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-text-main mb-1">Document Title</label>
+                <input 
+                  type="text" 
+                  required
+                  placeholder="e.g. Coimbatore Regional Lease Agreement 2026.pdf" 
+                  value={newDoc.name}
+                  onChange={(e) => setNewDoc({ ...newDoc, name: e.target.value })}
+                  className="w-full text-xs p-2 border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-text-main mb-1">Category</label>
+                <select
+                  value={newDoc.category}
+                  onChange={(e: any) => setNewDoc({ ...newDoc, category: e.target.value })}
+                  className="w-full text-xs p-2 border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
+                >
+                  <option value="LEGAL">LEGAL &amp; CONTRACTS</option>
+                  <option value="HR_POLICY">HR POLICIES</option>
+                  <option value="TAX_GST">TAX &amp; GST COMPLIANCE</option>
+                  <option value="CLIENT_CONTRACT">CLIENT CONTRACTS</option>
+                </select>
+              </div>
+              <div className="flex items-center justify-end space-x-2 pt-3 border-t border-border">
+                <button 
+                  type="button" 
+                  onClick={() => setShowUploadModal(false)}
+                  className="px-3 py-1.5 text-xs border border-border rounded text-text-muted hover:bg-surface-secondary"
+                >
+                  Cancel
+                </button>
+                <button 
+                  type="submit"
+                  className="px-4 py-1.5 text-xs bg-primary hover:bg-primary-hover text-white rounded font-semibold shadow-xs"
+                >
+                  Encrypt &amp; Upload
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

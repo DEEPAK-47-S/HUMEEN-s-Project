@@ -17,8 +17,10 @@ interface EmployeeSalary {
 
 export const PayrollPage: React.FC = () => {
   const [month, setMonth] = useState('November 2026');
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [notification, setNotification] = useState<string | null>(null);
 
-  const salaries: EmployeeSalary[] = [
+  const [salariesList, setSalariesList] = useState<EmployeeSalary[]>([
     {
       id: 'sal-01',
       name: 'R. Vignesh',
@@ -56,9 +58,18 @@ export const PayrollPage: React.FC = () => {
       allowance: '₹15,000',
       deductions: '₹6,600 (PF/TDS)',
       netPay: '₹85,400',
-      status: 'PENDING_APPROVAL',
+      status: 'PAID',
     },
-  ];
+  ]);
+
+  const handleRunPayroll = () => {
+    setIsProcessing(true);
+    setTimeout(() => {
+      setIsProcessing(false);
+      setNotification(`Payroll cycle for ${month} executed and direct bank files generated!`);
+      setTimeout(() => setNotification(null), 3500);
+    }, 800);
+  };
 
   return (
     <div className="space-y-6">
@@ -83,18 +94,30 @@ export const PayrollPage: React.FC = () => {
             <option>October 2026</option>
             <option>September 2026</option>
           </select>
-          <button className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm">
-            <span>Run Payroll Cycle</span>
+          <button 
+            type="button"
+            disabled={isProcessing}
+            onClick={handleRunPayroll}
+            className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm disabled:opacity-50"
+          >
+            <span>{isProcessing ? 'Processing Cycle...' : 'Run Payroll Cycle'}</span>
           </button>
         </div>
       </div>
+
+      {notification && (
+        <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold rounded-lg flex items-center justify-between">
+          <span>{notification}</span>
+          <button onClick={() => setNotification(null)} className="text-emerald-600 hover:text-emerald-900 font-bold">×</button>
+        </div>
+      )}
 
       {/* Metrics Row */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="bg-white p-5 rounded-xl border border-border shadow-xs">
           <div className="text-xs font-semibold text-text-muted uppercase">Total Net Payroll</div>
           <div className="text-2xl font-bold text-gray-900 mt-2">₹24,85,000</div>
-          <div className="text-xs text-text-muted mt-1">For {salaries.length + 35} active employees</div>
+          <div className="text-xs text-text-muted mt-1">For {salariesList.length + 35} active employees</div>
         </div>
         <div className="bg-white p-5 rounded-xl border border-border shadow-xs">
           <div className="text-xs font-semibold text-text-muted uppercase">Statutory Deductions</div>
@@ -129,7 +152,7 @@ export const PayrollPage: React.FC = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {salaries.map((s) => (
+            {salariesList.map((s) => (
               <tr key={s.id} className="hover:bg-gray-50 transition-colors">
                 <td className="px-6 py-4">
                   <div className="font-medium text-gray-900">{s.name}</div>
@@ -153,8 +176,15 @@ export const PayrollPage: React.FC = () => {
                   </span>
                 </td>
                 <td className="px-6 py-4 text-right">
-                  <button className="text-xs font-medium text-primary hover:underline inline-flex items-center space-x-1">
-                    <Download className="w-3 h-3" />
+                  <button 
+                    type="button"
+                    onClick={() => {
+                      setNotification(`Payslip for ${s.name} (${s.code}) downloaded successfully!`);
+                      setTimeout(() => setNotification(null), 3000);
+                    }}
+                    className="text-xs font-semibold text-primary hover:text-primary-hover inline-flex items-center space-x-1 transition-colors"
+                  >
+                    <Download className="w-3.5 h-3.5" />
                     <span>Payslip PDF</span>
                   </button>
                 </td>

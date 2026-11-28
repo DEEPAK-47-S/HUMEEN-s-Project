@@ -15,8 +15,10 @@ interface Invoice {
 
 export const FinancePage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'invoices' | 'expenses' | 'gst'>('invoices');
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [notification, setNotification] = useState<string | null>(null);
 
-  const invoices: Invoice[] = [
+  const [invoicesList, setInvoicesList] = useState<Invoice[]>([
     {
       id: 'inv-001',
       invoiceNumber: 'INV-2026-081',
@@ -50,7 +52,43 @@ export const FinancePage: React.FC = () => {
       dueDate: '2026-11-10',
       status: 'OVERDUE',
     },
-  ];
+  ]);
+
+  const [newInv, setNewInv] = useState({
+    clientName: '',
+    amount: '',
+  });
+
+  const handleExportGST = () => {
+    setNotification('GSTR-1 report exported successfully as CSV!');
+    setTimeout(() => setNotification(null), 3000);
+  };
+
+  const handleCreateInvoice = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newInv.clientName || !newInv.amount) return;
+    const numAmt = parseFloat(newInv.amount) || 100000;
+    const gst = Math.round(numAmt * 0.18);
+    const total = numAmt + gst;
+
+    const created: Invoice = {
+      id: `inv-00${invoicesList.length + 1}`,
+      invoiceNumber: `INV-2026-0${80 + invoicesList.length + 1}`,
+      clientName: newInv.clientName,
+      amount: `₹${numAmt.toLocaleString('en-IN')}`,
+      gstAmount: `₹${gst.toLocaleString('en-IN')} (18% GST)`,
+      total: `₹${total.toLocaleString('en-IN')}`,
+      issueDate: new Date().toISOString().slice(0, 10),
+      dueDate: new Date(Date.now() + 15 * 86400000).toISOString().slice(0, 10),
+      status: 'PENDING'
+    };
+
+    setInvoicesList([created, ...invoicesList]);
+    setShowCreateModal(false);
+    setNewInv({ clientName: '', amount: '' });
+    setNotification(`Invoice ${created.invoiceNumber} created successfully!`);
+    setTimeout(() => setNotification(null), 3000);
+  };
 
   return (
     <div className="space-y-6">
@@ -66,16 +104,31 @@ export const FinancePage: React.FC = () => {
           </p>
         </div>
         <div className="flex items-center space-x-3">
-          <button className="inline-flex items-center space-x-2 bg-white border border-border hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-xs">
+          <button 
+            type="button"
+            onClick={handleExportGST}
+            className="inline-flex items-center space-x-2 bg-white border border-border hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-xs"
+          >
             <Download className="w-4 h-4" />
             <span>Export GST GSTR-1</span>
           </button>
-          <button className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm">
+          <button 
+            type="button"
+            onClick={() => setShowCreateModal(true)}
+            className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm"
+          >
             <Plus className="w-4 h-4" />
             <span>Create Invoice</span>
           </button>
         </div>
       </div>
+
+      {notification && (
+        <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold rounded-lg flex items-center justify-between">
+          <span>{notification}</span>
+          <button onClick={() => setNotification(null)} className="text-emerald-600 hover:text-emerald-900 font-bold">×</button>
+        </div>
+      )}
 
       {/* Metrics Row */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -150,7 +203,7 @@ export const FinancePage: React.FC = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {invoices.map((inv) => (
+            {invoicesList.map((inv) => (
               <tr key={inv.id} className="hover:bg-gray-50 transition-colors">
                 <td className="px-6 py-4 font-mono font-medium text-primary">{inv.invoiceNumber}</td>
                 <td className="px-6 py-4 font-medium text-gray-900">{inv.clientName}</td>
@@ -181,6 +234,58 @@ export const FinancePage: React.FC = () => {
           </tbody>
         </table>
       </div>
+
+      {/* Create Invoice Modal */}
+      {showCreateModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy/40 backdrop-blur-xs">
+          <div className="bg-white rounded-lg border border-border shadow-xl max-w-md w-full p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <h3 className="text-base font-bold text-navy">Generate New Client Invoice</h3>
+              <button onClick={() => setShowCreateModal(false)} className="text-text-muted hover:text-text-main text-lg font-bold">×</button>
+            </div>
+            <form onSubmit={handleCreateInvoice} className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-text-main mb-1">Client Entity Name</label>
+                <input 
+                  type="text" 
+                  required
+                  placeholder="e.g. Coimbatore Textile Automation Ltd" 
+                  value={newInv.clientName}
+                  onChange={(e) => setNewInv({ ...newInv, clientName: e.target.value })}
+                  className="w-full text-xs p-2 border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-text-main mb-1">Taxable Amount (₹ INR)</label>
+                <input 
+                  type="number" 
+                  required
+                  placeholder="250000" 
+                  value={newInv.amount}
+                  onChange={(e) => setNewInv({ ...newInv, amount: e.target.value })}
+                  className="w-full text-xs p-2 border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+                <span className="text-[10px] text-text-muted mt-1 block">18% GST (CGST 9% + SGST 9%) will be calculated automatically.</span>
+              </div>
+              <div className="flex items-center justify-end space-x-2 pt-3 border-t border-border">
+                <button 
+                  type="button" 
+                  onClick={() => setShowCreateModal(false)}
+                  className="px-3 py-1.5 text-xs border border-border rounded text-text-muted hover:bg-surface-secondary"
+                >
+                  Cancel
+                </button>
+                <button 
+                  type="submit"
+                  className="px-4 py-1.5 text-xs bg-primary hover:bg-primary-hover text-white rounded font-semibold shadow-xs"
+                >
+                  Confirm &amp; Issue
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

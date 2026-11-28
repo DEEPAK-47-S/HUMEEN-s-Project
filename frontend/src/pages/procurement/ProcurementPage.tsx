@@ -15,8 +15,10 @@ interface PurchaseOrder {
 
 export const ProcurementPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'orders' | 'vendors'>('orders');
+  const [showNewPOModal, setShowNewPOModal] = useState(false);
+  const [notification, setNotification] = useState<string | null>(null);
 
-  const orders: PurchaseOrder[] = [
+  const [ordersList, setOrdersList] = useState<PurchaseOrder[]>([
     {
       id: 'po-1',
       poNumber: 'PO-2026-041',
@@ -50,7 +52,34 @@ export const ProcurementPage: React.FC = () => {
       date: '2026-11-25',
       status: 'PENDING_APPROVAL',
     },
-  ];
+  ]);
+
+  const [newPO, setNewPO] = useState({
+    vendor: '',
+    items: '',
+    amount: '',
+  });
+
+  const handleCreatePO = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newPO.vendor || !newPO.items) return;
+    const created: PurchaseOrder = {
+      id: `po-${ordersList.length + 1}`,
+      poNumber: `PO-2026-0${40 + ordersList.length + 1}`,
+      vendorName: newPO.vendor,
+      items: newPO.items,
+      requestedBy: 'Operations / Founder',
+      amount: `₹${parseInt(newPO.amount || '50000').toLocaleString('en-IN')}`,
+      branch: 'Chennai HQ',
+      date: new Date().toISOString().slice(0, 10),
+      status: 'APPROVED',
+    };
+    setOrdersList([created, ...ordersList]);
+    setShowNewPOModal(false);
+    setNewPO({ vendor: '', items: '', amount: '' });
+    setNotification(`Purchase Order ${created.poNumber} created and approved!`);
+    setTimeout(() => setNotification(null), 3500);
+  };
 
   return (
     <div className="space-y-6">
@@ -64,11 +93,22 @@ export const ProcurementPage: React.FC = () => {
             Manage purchase requisitions, verified vendor contracts, and branch procurement budgets.
           </p>
         </div>
-        <button className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm">
+        <button 
+          type="button"
+          onClick={() => setShowNewPOModal(true)}
+          className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm"
+        >
           <Plus className="w-4 h-4" />
           <span>New Purchase Request</span>
         </button>
       </div>
+
+      {notification && (
+        <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold rounded-lg flex items-center justify-between">
+          <span>{notification}</span>
+          <button onClick={() => setNotification(null)} className="text-emerald-600 hover:text-emerald-900 font-bold">×</button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="bg-white p-5 rounded-xl border border-border shadow-xs">
@@ -109,7 +149,7 @@ export const ProcurementPage: React.FC = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {orders.map((po) => (
+            {ordersList.map((po) => (
               <tr key={po.id} className="hover:bg-gray-50 transition-colors">
                 <td className="px-6 py-4 font-mono font-medium text-primary">{po.poNumber}</td>
                 <td className="px-6 py-4 font-medium text-gray-900">{po.vendorName}</td>
@@ -135,6 +175,68 @@ export const ProcurementPage: React.FC = () => {
           </tbody>
         </table>
       </div>
+
+      {/* New Purchase Request Modal */}
+      {showNewPOModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy/40 backdrop-blur-xs">
+          <div className="bg-white rounded-lg border border-border shadow-xl max-w-md w-full p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <h3 className="text-base font-bold text-navy">Raise Purchase Request</h3>
+              <button onClick={() => setShowNewPOModal(false)} className="text-text-muted hover:text-text-main text-lg font-bold">×</button>
+            </div>
+            <form onSubmit={handleCreatePO} className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-text-main mb-1">Vendor Name</label>
+                <input 
+                  type="text" 
+                  required
+                  placeholder="e.g. HP Commercial Workstation Store" 
+                  value={newPO.vendor}
+                  onChange={(e) => setNewPO({ ...newPO, vendor: e.target.value })}
+                  className="w-full text-xs p-2 border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-text-main mb-1">Items / Hardware Description</label>
+                <input 
+                  type="text" 
+                  required
+                  placeholder="e.g. 4x HP ZBook Studio 64GB" 
+                  value={newPO.items}
+                  onChange={(e) => setNewPO({ ...newPO, items: e.target.value })}
+                  className="w-full text-xs p-2 border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-text-main mb-1">Estimated Budget (₹ INR)</label>
+                <input 
+                  type="number" 
+                  required
+                  placeholder="320000" 
+                  value={newPO.amount}
+                  onChange={(e) => setNewPO({ ...newPO, amount: e.target.value })}
+                  className="w-full text-xs p-2 border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+              <div className="flex items-center justify-end space-x-2 pt-3 border-t border-border">
+                <button 
+                  type="button" 
+                  onClick={() => setShowNewPOModal(false)}
+                  className="px-3 py-1.5 text-xs border border-border rounded text-text-muted hover:bg-surface-secondary"
+                >
+                  Cancel
+                </button>
+                <button 
+                  type="submit"
+                  className="px-4 py-1.5 text-xs bg-primary hover:bg-primary-hover text-white rounded font-semibold shadow-xs"
+                >
+                  Submit Requisition
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
