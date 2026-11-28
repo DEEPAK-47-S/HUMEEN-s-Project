@@ -48,11 +48,11 @@ export const DashboardPage: React.FC = () => {
   return (
     <div className="space-y-6 antialiased">
       {/* Top Corporate Graphic Banner */}
-      <div className="w-full rounded-md overflow-hidden border border-border shadow-xs bg-navy">
+      <div className="w-full rounded-md overflow-hidden border border-border shadow-2xs bg-white">
         <img 
           src="/enterprise-banner.svg" 
           alt="HUMEEN OS Enterprise Operations" 
-          className="w-full h-auto max-h-48 object-cover" 
+          className="w-full h-auto max-h-28 object-cover" 
         />
       </div>
 

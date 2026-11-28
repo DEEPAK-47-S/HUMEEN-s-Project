@@ -1,36 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 240" fill="none" className="w-full h-auto">
-  <rect width="800" height="240" rx="4" fill="#0F172A" />
-  <!-- Subtle Grid Lines -->
-  <line x1="0" y1="60" x2="800" y2="60" stroke="#1E293B" stroke-width="1" />
-  <line x1="0" y1="120" x2="800" y2="120" stroke="#1E293B" stroke-width="1" />
-  <line x1="0" y1="180" x2="800" y2="180" stroke="#1E293B" stroke-width="1" />
-  <line x1="200" y1="0" x2="200" y2="240" stroke="#1E293B" stroke-width="1" />
-  <line x1="400" y1="0" x2="400" y2="240" stroke="#1E293B" stroke-width="1" />
-  <line x1="600" y1="0" x2="600" y2="240" stroke="#1E293B" stroke-width="1" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 130" fill="none" className="w-full h-auto">
+  <!-- Clean Pure White Background -->
+  <rect width="800" height="130" rx="4" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
   
-  <!-- Left Side: Emblem -->
-  <rect x="50" y="55" width="130" height="130" rx="8" fill="#2563EB" />
-  <path d="M85 85 V155 H105 V125 H125 V155 H145 V85 H125 V107 H105 V85 Z" fill="#FFFFFF" />
+  <!-- Subtle Grid Lines -->
+  <line x1="0" y1="45" x2="800" y2="45" stroke="#F1F5F9" stroke-width="1" />
+  <line x1="0" y1="90" x2="800" y2="90" stroke="#F1F5F9" stroke-width="1" />
+  <line x1="200" y1="0" x2="200" y2="130" stroke="#F8FAFC" stroke-width="1" />
+  <line x1="400" y1="0" x2="400" y2="130" stroke="#F8FAFC" stroke-width="1" />
+  <line x1="600" y1="0" x2="600" y2="130" stroke="#F8FAFC" stroke-width="1" />
+  
+  <!-- Left Side: Clean Blue Emblem -->
+  <rect x="35" y="25" width="80" height="80" rx="6" fill="#2563EB" />
+  <path d="M58 45 V85 H70 V68 H82 V85 H94 V45 H82 V58 H70 V45 Z" fill="#FFFFFF" />
   
   <!-- Center: Brand Typography -->
-  <text x="210" y="105" fill="#FFFFFF" font-family="'Times New Roman', Georgia, serif" font-size="34" font-weight="bold" letter-spacing="1">HUMEEN OS ENTERPRISE</text>
-  <text x="210" y="138" fill="#94A3B8" font-family="'Times New Roman', Georgia, serif" font-size="16">Unified Company Operating System &amp; Enterprise Resource Planning</text>
+  <text x="135" y="58" fill="#1E293B" font-family="'Times New Roman', Georgia, serif" font-size="22" font-weight="bold" letter-spacing="0.5">HUMEEN OS ENTERPRISE</text>
+  <text x="135" y="78" fill="#64748B" font-family="'Times New Roman', Georgia, serif" font-size="13">Unified Company Operating System &amp; Enterprise Resource Planning</text>
   
-  <!-- Badges -->
-  <rect x="210" y="155" width="115" height="26" rx="3" fill="#1E293B" stroke="#334155" />
-  <text x="222" y="172" fill="#38BDF8" font-family="sans-serif" font-size="11" font-weight="bold">CHENNAI HQ</text>
+  <!-- Subtle Clean Badges -->
+  <rect x="135" y="88" width="95" height="22" rx="3" fill="#EFF6FF" stroke="#BFDBFE" />
+  <text x="145" y="103" fill="#1D4ED8" font-family="sans-serif" font-size="10" font-weight="bold">CHENNAI HQ</text>
   
-  <rect x="335" y="155" width="135" height="26" rx="3" fill="#1E293B" stroke="#334155" />
-  <text x="345" y="172" fill="#34D399" font-family="sans-serif" font-size="11" font-weight="bold">COIMBATORE HUB</text>
+  <rect x="238" y="88" width="115" height="22" rx="3" fill="#F0FDF4" stroke="#BBF7D0" />
+  <text x="248" y="103" fill="#15803D" font-family="sans-serif" font-size="10" font-weight="bold">COIMBATORE HUB</text>
   
-  <rect x="480" y="155" width="125" height="26" rx="3" fill="#1E293B" stroke="#334155" />
-  <text x="492" y="172" fill="#FBBF24" font-family="sans-serif" font-size="11" font-weight="bold">18 ERP MODULES</text>
+  <rect x="360" y="88" width="105" height="22" rx="3" fill="#F8FAFC" stroke="#E2E8F0" />
+  <text x="370" y="103" fill="#475569" font-family="sans-serif" font-size="10" font-weight="bold">18 ERP MODULES</text>
 
-  <!-- Right Side Stat Chart Illustration -->
-  <rect x="640" y="60" width="110" height="120" rx="4" fill="#1E293B" stroke="#334155" />
-  <rect x="655" y="125" width="14" height="40" fill="#38BDF8" />
-  <rect x="677" y="105" width="14" height="60" fill="#2563EB" />
-  <rect x="699" y="85" width="14" height="80" fill="#34D399" />
-  <rect x="721" y="95" width="14" height="70" fill="#60A5FA" />
-  <text x="650" y="76" fill="#94A3B8" font-family="sans-serif" font-size="9" font-weight="bold">TELEMETRY</text>
+  <!-- Right Side: Mini Compact Stat Bars -->
+  <rect x="670" y="25" width="95" height="80" rx="4" fill="#F8FAFC" stroke="#E2E8F0" />
+  <rect x="685" y="65" width="10" height="30" rx="1" fill="#93C5FD" />
+  <rect x="702" y="50" width="10" height="45" rx="1" fill="#2563EB" />
+  <rect x="719" y="38" width="10" height="57" rx="1" fill="#10B981" />
+  <rect x="736" y="45" width="10" height="50" rx="1" fill="#60A5FA" />
+  <text x="682" y="38" fill="#64748B" font-family="sans-serif" font-size="8" font-weight="bold">TELEMETRY</text>
 </svg>

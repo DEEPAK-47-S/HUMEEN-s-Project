@@ -76,11 +76,11 @@ export const ProjectsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Corporate Visual Banner */}
-      <div className="w-full rounded-md overflow-hidden border border-border shadow-2xs bg-navy">
+      <div className="w-full rounded-md overflow-hidden border border-border shadow-2xs bg-white">
         <img 
           src="/projects-banner.svg" 
           alt="Engineering Workspaces" 
-          className="w-full h-24 object-cover" 
+          className="w-full h-16 object-cover" 
         />
       </div>
 
