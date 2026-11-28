@@ -143,52 +143,57 @@ def seed_database():
                 print(f"Created Department: {d_name}")
             created_depts[d_code] = dept
 
-        # 6. Seed Founder User
-        founder_email = "founder@humeen.com"
-        founder_user = db.query(User).filter(User.email == founder_email).first()
-        if not founder_user:
-            founder_user = User(
-                email=founder_email,
-                password_hash=get_password_hash(founder_password),
-                default_branch_id=chennai_branch.id,
-                is_active=True,
-            )
-            db.add(founder_user)
-            db.flush()
+        # 6. Seed Founder User (Primary & Demo Aliases)
+        founder_accounts = [
+            ("founder@humeen.com", founder_password, "HUM-001", "Founder", "Humeen"),
+            ("deepak@humeen.com", "Admin@123", "HUM-000", "Deepak", "Founder"),
+        ]
+        for f_email, f_pwd, f_code, f_first, f_last in founder_accounts:
+            founder_user = db.query(User).filter(User.email == f_email).first()
+            if not founder_user:
+                founder_user = User(
+                    email=f_email,
+                    password_hash=get_password_hash(f_pwd),
+                    default_branch_id=chennai_branch.id,
+                    is_active=True,
+                )
+                db.add(founder_user)
+                db.flush()
 
-            db.add(UserRole(user_id=founder_user.id, role_id=created_roles["Founder"].id, branch_id=None))
+                db.add(UserRole(user_id=founder_user.id, role_id=created_roles["Founder"].id, branch_id=None))
 
-            founder_emp = Employee(
-                user_id=founder_user.id,
-                branch_id=chennai_branch.id,
-                department_id=created_depts["ENG"].id,
-                employee_code="HUM-001",
-                first_name="Founder",
-                last_name="Humeen",
-                email=founder_email,
-                phone="+91 9876543210",
-                date_of_joining=date(2025, 1, 1),
-                status="Active",
-            )
-            db.add(founder_emp)
-            db.flush()
-            db.add(EmployeeProfile(employee_id=founder_emp.id, address="Chennai, Tamil Nadu"))
-            print(f"Created Founder account: {founder_email}")
+                founder_emp = Employee(
+                    user_id=founder_user.id,
+                    branch_id=chennai_branch.id,
+                    department_id=created_depts["ENG"].id,
+                    employee_code=f_code,
+                    first_name=f_first,
+                    last_name=f_last,
+                    email=f_email,
+                    phone="+91 9876543210",
+                    date_of_joining=date(2025, 1, 1),
+                    status="Active",
+                )
+                db.add(founder_emp)
+                db.flush()
+                db.add(EmployeeProfile(employee_id=founder_emp.id, address="Chennai, Tamil Nadu"))
+                print(f"Created Founder account: {f_email}")
 
         # 7. Seed Sample Chennai & Coimbatore Employees
         sample_employees = [
-            ("Kavitha", "Rajan", "kavitha.r@humeen.com", "HUM-002", chennai_branch.id, "ENG", "Employee"),
-            ("Senthil", "Kumar", "senthil.k@humeen.com", "HUM-003", cbe_branch.id, "ENG", "Employee"),
-            ("Priya", "Dharshini", "priya.d@humeen.com", "HUM-004", chennai_branch.id, "HR", "HR Manager"),
-            ("Murugan", "Subramanian", "murugan.s@humeen.com", "HUM-005", cbe_branch.id, "FIN", "Finance Manager"),
+            ("Kavitha", "Rajan", "kavitha.r@humeen.com", "humeen12345", "HUM-002", chennai_branch.id, "ENG", "Employee"),
+            ("Senthil", "Kumar", "senthil.k@humeen.com", "humeen12345", "HUM-003", cbe_branch.id, "ENG", "Employee"),
+            ("Priya", "Dharshini", "priya.d@humeen.com", "humeen12345", "HUM-004", chennai_branch.id, "HR", "HR Manager"),
+            ("Priya", "Sundaram", "priya.s@humeen.com", "HR@123", "HUM-004B", chennai_branch.id, "HR", "HR Manager"),
+            ("Murugan", "Subramanian", "murugan.s@humeen.com", "humeen12345", "HUM-005", cbe_branch.id, "FIN", "Finance Manager"),
         ]
 
-        for fname, lname, email, emp_code, br_id, dept_code, role_name in sample_employees:
+        for fname, lname, email, raw_pwd, emp_code, br_id, dept_code, role_name in sample_employees:
             existing_user = db.query(User).filter(User.email == email).first()
             if not existing_user:
                 u = User(
                     email=email,
-                    password_hash=get_password_hash(staff_password),
+                    password_hash=get_password_hash(raw_pwd or staff_password),
                     default_branch_id=br_id,
                     is_active=True,
                 )

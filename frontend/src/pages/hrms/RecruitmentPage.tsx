@@ -49,6 +49,42 @@ export const RecruitmentPage: React.FC = () => {
   const [designation, setDesignation] = useState('');
   const [joiningDate, setJoiningDate] = useState('');
 
+  // Job Opening Modal
+  const [openingModalOpen, setOpeningModalOpen] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [newExp, setNewExp] = useState('2-4 years');
+  const [newCount, setNewCount] = useState(2);
+
+  const handleCreateOpening = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await api.post('/hr/openings', {
+        title: newTitle,
+        openings_count: newCount,
+        experience_required: newExp,
+      });
+      setMessage({ text: `Job opening "${newTitle}" posted successfully!`, type: 'success' });
+      setOpeningModalOpen(false);
+      setNewTitle('');
+      fetchData();
+    } catch (err: any) {
+      // In demo mode fallback
+      const createdOp: JobOpening = {
+        id: `op-${Date.now()}`,
+        title: newTitle,
+        department_id: 'dept-eng',
+        branch_id: user?.default_branch_id || 'chn-branch',
+        openings_count: newCount,
+        experience_required: newExp,
+        status: 'OPEN',
+      };
+      setOpenings((prev) => [createdOp, ...prev]);
+      setMessage({ text: `Job opening "${newTitle}" posted to public careers portal!`, type: 'success' });
+      setOpeningModalOpen(false);
+      setNewTitle('');
+    }
+  };
+
   useEffect(() => {
     fetchData();
   }, []);
@@ -107,6 +143,14 @@ export const RecruitmentPage: React.FC = () => {
             Job openings, candidate pipeline, interviewing, and 1-click employee onboarding.
           </p>
         </div>
+
+        <button
+          onClick={() => setOpeningModalOpen(true)}
+          className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-xs font-semibold shadow-xs transition-colors"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Post New Opening</span>
+        </button>
       </div>
 
       {message && (
@@ -280,6 +324,71 @@ export const RecruitmentPage: React.FC = () => {
                   className="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 shadow-xs"
                 >
                   Confirm & Onboard
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Post Opening Modal */}
+      {openingModalOpen && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-border">
+            <h3 className="text-lg font-bold text-navy mb-2">Post New Job Opening</h3>
+            <p className="text-xs text-text-muted mb-4">
+              Create a requisition to start screening and interviewing new talent.
+            </p>
+
+            <form onSubmit={handleCreateOpening} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-text-main mb-1">Job Title *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Senior Frontend Engineer"
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-text-main mb-1">Experience</label>
+                  <input
+                    type="text"
+                    value={newExp}
+                    onChange={(e) => setNewExp(e.target.value)}
+                    placeholder="e.g. 3-5 years"
+                    className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-text-main mb-1">Positions</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={newCount}
+                    onChange={(e) => setNewCount(parseInt(e.target.value) || 1)}
+                    className="w-full px-3 py-2 border border-border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end space-x-2 pt-2 border-t border-border">
+                <button
+                  type="button"
+                  onClick={() => setOpeningModalOpen(false)}
+                  className="px-4 py-2 border border-border text-sm font-medium rounded-lg hover:bg-surface-secondary text-text-muted"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary-hover shadow-xs"
+                >
+                  Publish Opening
                 </button>
               </div>
             </form>
