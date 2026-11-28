@@ -51,11 +51,11 @@ const ProtectedLayout: React.FC<{ children: React.ReactNode }> = ({ children }) 
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface-secondary text-text-main antialiased selection:bg-blue-100 selection:text-primary">
+    <div className="h-screen flex flex-col bg-surface-secondary text-text-main antialiased selection:bg-blue-100 selection:text-primary overflow-hidden">
       <Navbar />
-      <div className="flex flex-1 relative">
+      <div className="flex flex-1 overflow-hidden relative">
         <Sidebar />
-        <main className="flex-1 p-4 md:p-6 pb-20 md:pb-6 overflow-y-auto max-w-7xl mx-auto w-full transition-all">
+        <main className="flex-1 p-4 md:p-6 pb-24 md:pb-6 overflow-y-auto max-w-7xl mx-auto w-full transition-all">
           <ErrorBoundary>
             {children}
           </ErrorBoundary>

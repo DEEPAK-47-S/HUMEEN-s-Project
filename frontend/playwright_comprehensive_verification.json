@@ -1,0 +1,715 @@
+{
+  "timestamp": "2026-11-28T12:34:56.570Z",
+  "routes": {
+    "/": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Executive Operations Overview",
+        "Priority Enterprise Modules",
+        "Multi-Branch Telemetry"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 33,
+      "imagesCount": 2
+    },
+    "/login": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Executive Operations Overview",
+        "Priority Enterprise Modules",
+        "Multi-Branch Telemetry"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 33,
+      "imagesCount": 2
+    },
+    "/companies": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Company & Multi-Branch Architecture",
+        "HUMEEN HQ - Chennai",
+        "HUMEEN Regional Hub - Coimbatore"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 24,
+      "imagesCount": 1
+    },
+    "/finance": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Finance & Accounting"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 27,
+      "imagesCount": 1
+    },
+    "/payroll": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Payroll & Salary Management"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 25,
+      "imagesCount": 1
+    },
+    "/procurement": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Procurement & Vendor Management"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 26,
+      "imagesCount": 1
+    },
+    "/assets": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Assets & Hardware Inventory"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 27,
+      "imagesCount": 1
+    },
+    "/portal": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Client Portal & Milestone Delivery",
+        "Autonomous Logistics Dispatch Engine",
+        "AI Loom Predictive Maintenance Portal"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 29,
+      "imagesCount": 1
+    },
+    "/communication": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Communication & Enterprise Channels",
+        "HUMEEN OS Q4 2026 Milestone Release Celebration 🎉",
+        "New Health Insurance & Wellness Policy Rollout"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 25,
+      "imagesCount": 1
+    },
+    "/calendar": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Meetings & Corporate Calendar",
+        "Founder Daily Operations & AI Sync",
+        "Sprint 24 Backlog Refinement & Architecture Review"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 27,
+      "imagesCount": 1
+    },
+    "/support": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Support Desk & Service SLAs"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 26,
+      "imagesCount": 1
+    },
+    "/it": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "IT & Software Engineering Management"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 25,
+      "imagesCount": 1
+    },
+    "/documents": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Document Vault & Secure Records"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 31,
+      "imagesCount": 1
+    },
+    "/analytics": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Executive Business Intelligence & BI",
+        "Chennai HQ Performance",
+        "Coimbatore Hub Performance"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 25,
+      "imagesCount": 1
+    },
+    "/employees": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Employee Directory & HRMS"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 49,
+      "imagesCount": 1
+    },
+    "/recruitment": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Recruitment & ATS",
+        "Candidate Roster & Pipeline"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 40,
+      "imagesCount": 1
+    },
+    "/attendance": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Attendance & Clock In",
+        "Today's Activity",
+        "SHIFT POLICY"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 22,
+      "imagesCount": 1
+    },
+    "/leaves": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Leave Management",
+        "Leave Requests"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 39,
+      "imagesCount": 1
+    },
+    "/performance": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Performance & Appraisals",
+        "Quarterly Goals & Milestones"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 28,
+      "imagesCount": 1
+    },
+    "/crm": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "CRM & 8-Stage Sales Pipeline"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 52,
+      "imagesCount": 1
+    },
+    "/crm/leads": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "CRM & 8-Stage Sales Pipeline"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 19,
+      "imagesCount": 1
+    },
+    "/crm/pipeline": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "CRM & 8-Stage Sales Pipeline"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 52,
+      "imagesCount": 1
+    },
+    "/crm/clients": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "CRM & 8-Stage Sales Pipeline"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 28,
+      "imagesCount": 1
+    },
+    "/projects": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Projects & Workspaces",
+        "ERP Rollout 351e55",
+        "ERP Rollout ea8358"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 53,
+      "imagesCount": 1
+    },
+    "/work-reports": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Daily Work Reports (DWR)"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 38,
+      "imagesCount": 1
+    },
+    "/automation": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Autonomous Workflow Operations",
+        "Workflow Definitions",
+        "Recent Workflow Runs"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 26,
+      "imagesCount": 1
+    },
+    "/founder": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Founder AI Command Center",
+        "Pending Level B Approvals (4)",
+        "AI Agents Overview"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 51,
+      "imagesCount": 1
+    },
+    "/founder/ai-config": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Admin AI Configuration & Secret Vault",
+        "OpenAI API Key & Secret Encryption",
+        "Execution Engines & Models"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 27,
+      "imagesCount": 1
+    },
+    "/founder/lead-automation": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Automated Lead Discovery & Voice Outreach",
+        "Discovered Business Prospects",
+        "Kovai Precision Tex Machineries"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 30,
+      "imagesCount": 1
+    },
+    "/founder/workflows": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Autonomous Workflow Operations",
+        "Workflow Definitions",
+        "Recent Workflow Runs"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 29,
+      "imagesCount": 1
+    },
+    "/founder/operations": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Company Operations Summary",
+        "Operations Metrics",
+        "System Status"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 16,
+      "imagesCount": 1
+    },
+    "/founder/schedules": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Scheduled Jobs"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 13,
+      "imagesCount": 1
+    },
+    "/founder/agents": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "AI Agent Management Center",
+        "Founder Orchestrator",
+        "HR & People Operations Agent"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 60,
+      "imagesCount": 1
+    },
+    "/founder/chat": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Founder Orchestrator"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 22,
+      "imagesCount": 1
+    },
+    "/founder/approvals": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "AI Approval Management Center"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 31,
+      "imagesCount": 1
+    },
+    "/founder/usage": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "AI Usage & Cost Monitoring",
+        "Usage by Specialist Agent",
+        "LLM Model Rates"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 28,
+      "imagesCount": 1
+    },
+    "/founder/executions": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "AI Execution Logs & Audit Trail"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 74,
+      "imagesCount": 1
+    },
+    "/founder/health": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "System Health & Integration Monitoring",
+        "FastAPI Application Server Online",
+        "FastAPI Backend Core"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 33,
+      "imagesCount": 1
+    },
+    "/founder/voice": {
+      "status": "RENDERED",
+      "snippet": "HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Coim",
+      "headings": [
+        "Founder Voice Assistant (Browser Speech Prototype)",
+        "OpenAI Realtime Client Secrets Architecture"
+      ],
+      "hasHorizontalScroll": false,
+      "white_blue_theme_score": 16,
+      "imagesCount": 1
+    }
+  },
+  "responsive": {
+    "desktop_1440": {
+      "/": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 1494
+      },
+      "/login": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 1494
+      },
+      "/crm": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 1426
+      },
+      "/projects": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 1512
+      },
+      "/attendance": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 1358
+      },
+      "/founder": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 3802
+      },
+      "/leaves": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 1734
+      },
+      "/finance": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 1459
+      },
+      "/founder/agents": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 4126
+      }
+    },
+    "laptop_1366": {
+      "/": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 1494
+      },
+      "/login": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 1494
+      },
+      "/crm": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 1426
+      },
+      "/projects": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 1512
+      },
+      "/attendance": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 1358
+      },
+      "/founder": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 3802
+      },
+      "/leaves": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 1734
+      },
+      "/finance": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 1459
+      },
+      "/founder/agents": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 4126
+      }
+    },
+    "tablet_768": {
+      "/": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 1494
+      },
+      "/login": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 1494
+      },
+      "/crm": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 1426
+      },
+      "/projects": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 1512
+      },
+      "/attendance": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 1358
+      },
+      "/founder": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 3802
+      },
+      "/leaves": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 1734
+      },
+      "/finance": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 1459
+      },
+      "/founder/agents": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 4126
+      }
+    },
+    "mobile_390": {
+      "/": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 949
+      },
+      "/login": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 949
+      },
+      "/crm": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 880
+      },
+      "/projects": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 966
+      },
+      "/attendance": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 812
+      },
+      "/founder": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 3256
+      },
+      "/leaves": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 1189
+      },
+      "/finance": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 913
+      },
+      "/founder/agents": {
+        "rendered": true,
+        "hasHScroll": false,
+        "hasMobileNav": true,
+        "hasSidebar": true,
+        "charCount": 3580
+      }
+    }
+  },
+  "images": {
+    "total": 41,
+    "broken": 0,
+    "broken_urls": []
+  },
+  "mobile_nav_verified": {
+    "bottomNavFound": true,
+    "moreBtnFound": true,
+    "drawerOpened": false,
+    "interactiveElementsCount": 67
+  },
+  "desktop_sidebar_verified": {
+    "asideFound": true,
+    "initialWidth": 256,
+    "collapsedWidth": 80,
+    "toggled": true
+  },
+  "horizontal_overflow_issues": []
+}

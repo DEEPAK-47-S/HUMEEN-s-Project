@@ -22,13 +22,15 @@ export const Navbar: React.FC = () => {
     <header className="h-16 bg-white border-b border-border px-6 flex items-center justify-between sticky top-0 z-30">
       {/* Brand & Branch Switcher */}
       <div className="flex items-center space-x-6">
-        <div className="flex items-center space-x-2">
-          <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center text-white font-bold text-lg shadow-sm">
-            H
-          </div>
+        <div className="flex items-center space-x-2.5">
+          <img 
+            src="/humeen-logo.svg" 
+            alt="HUMEEN OS Emblem" 
+            className="w-8 h-8 rounded object-contain border border-blue-100 shadow-2xs" 
+          />
           <div>
-            <span className="font-bold text-lg tracking-tight text-navy">HUMEEN</span>
-            <span className="text-primary font-bold text-lg ml-1">OS</span>
+            <span className="font-bold text-lg tracking-tight text-navy font-serif">HUMEEN</span>
+            <span className="text-primary font-bold text-lg ml-1 font-serif">OS</span>
           </div>
         </div>
 

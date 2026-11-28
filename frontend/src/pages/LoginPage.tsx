@@ -3,8 +3,10 @@ import { useAuthStore } from '../stores/authStore';
 import api from '../services/api';
 import { ShieldCheck, ArrowRight, Building2, CheckCircle2, Lock, Mail, Sparkles } from 'lucide-react';
 import { extractErrorMessage } from '../utils/errors';
+import { IntroSplash } from '../components/common/IntroSplash';
 
 export const LoginPage: React.FC = () => {
+  const [showSplash, setShowSplash] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -57,26 +59,30 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-surface-secondary flex flex-col justify-center py-12 sm:px-6 lg:px-8 antialiased">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        {/* Brand Logo & Name */}
-        <div className="inline-flex items-center justify-center space-x-2.5 mb-3">
-          <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-white font-extrabold text-xl shadow-md">
-            H
+    <>
+      {showSplash && <IntroSplash onComplete={() => setShowSplash(false)} />}
+      <div className="min-h-screen bg-surface-secondary flex flex-col justify-center py-12 sm:px-6 lg:px-8 antialiased">
+        <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
+          {/* Brand Logo & Name */}
+          <div className="inline-flex items-center justify-center space-x-2.5 mb-3">
+            <img 
+              src="/humeen-logo.svg" 
+              alt="HUMEEN OS Emblem" 
+              className="w-10 h-10 rounded object-contain border border-blue-200 shadow-xs" 
+            />
+            <span className="text-2xl font-black tracking-tight text-navy font-serif">HUMEEN</span>
+            <span className="text-2xl font-black text-primary font-serif">OS</span>
           </div>
-          <span className="text-2xl font-black tracking-tight text-navy">HUMEEN</span>
-          <span className="text-2xl font-black text-primary">OS</span>
+          <h2 className="text-base font-semibold text-text-main font-serif">
+            Enterprise Unified Company Operating System
+          </h2>
+          <p className="mt-1 text-xs text-text-muted">
+            Chennai HQ &amp; Coimbatore Multi-Branch Enterprise ERP
+          </p>
         </div>
-        <h2 className="text-base font-semibold text-text-main">
-          Enterprise AI-Powered Company Operating System
-        </h2>
-        <p className="mt-1 text-xs text-text-muted">
-          Chennai HQ & Coimbatore Multi-Branch Unified ERP
-        </p>
-      </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
-        <div className="bg-white py-8 px-6 sm:px-10 shadow-sm border border-border rounded-2xl">
+        <div className="bg-white py-8 px-6 sm:px-10 shadow-xs border border-border rounded-lg">
           {error && (
             <div className="mb-5 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium flex items-center space-x-2">
               <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
@@ -169,5 +175,6 @@ export const LoginPage: React.FC = () => {
         </div>
       </div>
     </div>
+    </>
   );
 };

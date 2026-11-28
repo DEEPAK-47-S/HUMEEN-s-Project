@@ -75,7 +75,16 @@ export const ProjectsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-border rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+      {/* Corporate Visual Banner */}
+      <div className="w-full rounded-md overflow-hidden border border-border shadow-2xs bg-navy">
+        <img 
+          src="/projects-banner.svg" 
+          alt="Engineering Workspaces" 
+          className="w-full h-24 object-cover" 
+        />
+      </div>
+
+      <div className="bg-white border border-border rounded-md p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
         <div>
           <h1 className="text-xl font-bold text-navy flex items-center space-x-2">
             <KanbanSquare className="w-5 h-5 text-primary" />

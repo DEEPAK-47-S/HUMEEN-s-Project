@@ -47,8 +47,17 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-6 antialiased">
-      {/* Top Banner */}
-      <div className="bg-white border border-border rounded-xl p-5 md:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-2xs">
+      {/* Top Corporate Graphic Banner */}
+      <div className="w-full rounded-md overflow-hidden border border-border shadow-xs bg-navy">
+        <img 
+          src="/enterprise-banner.svg" 
+          alt="HUMEEN OS Enterprise Operations" 
+          className="w-full h-auto max-h-48 object-cover" 
+        />
+      </div>
+
+      {/* Top Banner Details */}
+      <div className="bg-white border border-border rounded-md p-5 md:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-2xs">
         <div>
           <div className="flex items-center space-x-2">
             <h1 className="text-lg md:text-xl font-bold text-navy">Executive Operations Overview</h1>
