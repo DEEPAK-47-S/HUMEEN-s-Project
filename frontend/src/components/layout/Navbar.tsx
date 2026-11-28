@@ -29,8 +29,8 @@ export const Navbar: React.FC = () => {
             className="w-8 h-8 rounded object-contain border border-blue-100 shadow-2xs" 
           />
           <div>
-            <span className="font-bold text-lg tracking-tight text-navy font-serif">HUMEEN</span>
-            <span className="text-primary font-bold text-lg ml-1 font-serif">OS</span>
+            <span className="font-extrabold text-lg tracking-tight text-navy">HUMEEN</span>
+            <span className="text-primary font-extrabold text-lg ml-1">OS</span>
           </div>
         </div>
 

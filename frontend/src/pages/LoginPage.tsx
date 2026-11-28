@@ -70,10 +70,10 @@ export const LoginPage: React.FC = () => {
               alt="HUMEEN OS Emblem" 
               className="w-10 h-10 rounded object-contain border border-blue-200 shadow-xs" 
             />
-            <span className="text-2xl font-black tracking-tight text-navy font-serif">HUMEEN</span>
-            <span className="text-2xl font-black text-primary font-serif">OS</span>
+            <span className="text-2xl font-black tracking-tight text-navy">HUMEEN</span>
+            <span className="text-2xl font-black text-primary">OS</span>
           </div>
-          <h2 className="text-base font-semibold text-text-main font-serif">
+          <h2 className="text-base font-bold text-text-main">
             Enterprise Unified Company Operating System
           </h2>
           <p className="mt-1 text-xs text-text-muted">

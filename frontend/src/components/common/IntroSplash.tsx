@@ -28,14 +28,14 @@ export const IntroSplash: React.FC<{ onComplete: () => void }> = ({ onComplete }
     <div className="fixed inset-0 z-50 bg-white flex flex-col items-center justify-center p-6 text-slate-800 select-none transition-opacity duration-300">
       {/* Brand Icon & Name */}
       <div className="flex flex-col items-center max-w-md w-full text-center">
-        <div className="w-14 h-14 rounded-md bg-[#2563EB] flex items-center justify-center text-white font-serif font-black text-2xl shadow-sm border border-blue-400 mb-4">
+        <div className="w-14 h-14 rounded-md bg-[#2563EB] flex items-center justify-center text-white font-extrabold text-2xl shadow-sm border border-blue-400 mb-4">
           H
         </div>
         <div className="flex items-center space-x-2 mb-2">
-          <span className="text-2xl font-serif font-black tracking-wider text-slate-900">HUMEEN</span>
-          <span className="text-2xl font-serif font-black text-[#2563EB]">OS</span>
+          <span className="text-2xl font-black tracking-wider text-slate-900">HUMEEN</span>
+          <span className="text-2xl font-black text-[#2563EB]">OS</span>
         </div>
-        <p className="text-slate-600 font-serif text-xs tracking-wide mb-6">
+        <p className="text-slate-600 text-xs font-medium tracking-wide mb-6">
           Enterprise Unified ERP &amp; AI Company Operating System
         </p>
 
