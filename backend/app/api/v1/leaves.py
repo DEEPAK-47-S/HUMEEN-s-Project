@@ -138,7 +138,7 @@ def list_applications(
         q = q.filter(LeaveApplication.employee_id == target_emp_id)
     if status_filter:
         q = q.filter(LeaveApplication.status == status_filter)
-    return q.order_by(LeaveApplication.applied_at.desc()).all()
+    return q.order_by(LeaveApplication.created_at.desc()).all()
 
 @router.post("/applications/{application_id}/action", response_model=LeaveApplicationResponse)
 def action_application(

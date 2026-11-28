@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
 import { useAuthStore } from '../../stores/authStore';
+import { extractErrorMessage } from '../../utils/errors';
+import { formatCurrencyINR, safeNumber } from '../../utils/formatters';
 import {
   Briefcase, Plus, Search, ArrowRight, CheckCircle2,
   Building2, Phone, Mail, TrendingUp, Users, DollarSign
@@ -88,7 +90,7 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
       setStages(pipeRes.data.stages);
       setClients(clientsRes.data);
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Failed to load CRM data');
+      setError(extractErrorMessage(err, 'Failed to load CRM data'));
     } finally {
       setLoading(false);
     }
@@ -109,7 +111,7 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
       setForm({ business_name: '', contact_person: '', email: '', phone: '', industry: '', estimated_value: '50000', priority: 'High' });
       loadData();
     } catch (err: any) {
-      alert(err.response?.data?.detail || 'Error creating lead');
+      alert(extractErrorMessage(err, 'Error creating lead'));
     }
   };
 
@@ -118,7 +120,7 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
       await api.post(`/crm/leads/${leadId}/move-stage`, { stage_id: stageId });
       loadData();
     } catch (err: any) {
-      alert(err.response?.data?.detail || 'Failed to move stage');
+      alert(extractErrorMessage(err, 'Failed to move stage'));
     }
   };
 
@@ -128,7 +130,7 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
       loadData();
       setTab('clients');
     } catch (err: any) {
-      alert(err.response?.data?.detail || 'Conversion failed');
+      alert(extractErrorMessage(err, 'Conversion failed'));
     }
   };
 

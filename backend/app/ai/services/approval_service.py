@@ -219,6 +219,7 @@ class ApprovalService:
             requester = db.query(User).filter(User.id == app.requesting_user_id).first()
             requester_roles = get_user_roles(requester, db) if requester else []
             requester_is_founder = bool(set(requester_roles) & FOUNDER_ROLES)
+            reviewer_is_founder = bool(set(reviewer_roles) & FOUNDER_ROLES)
             branch_scope = persisted.get("branch_scope")
             if branch_scope is None and not requester_is_founder and requester:
                 branch_scope = requester.default_branch_id
@@ -227,8 +228,8 @@ class ApprovalService:
                 user=reviewer,
                 company_id=app.company_id,
                 branch_scope=None if requester_is_founder else branch_scope,
-                is_founder=requester_is_founder,
-                user_roles=requester_roles or reviewer_roles,
+                is_founder=reviewer_is_founder,
+                user_roles=reviewer_roles,
                 execution_id=app.execution_id,
                 db=db,
                 allow_approved_level_b=True,

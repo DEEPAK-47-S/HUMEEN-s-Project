@@ -11,6 +11,10 @@ class ModuleStatus(str, Enum):
 
 class AgentStatus(str, Enum):
     ACTIVE = "ACTIVE"
+    AVAILABLE = "AVAILABLE"
+    CONFIGURED = "CONFIGURED"
+    EXECUTABLE = "EXECUTABLE"
+    BLOCKED = "BLOCKED"
     DISABLED = "DISABLED"
     NOT_IMPLEMENTED = "NOT_IMPLEMENTED"
     NOT_READY = "NOT_READY"

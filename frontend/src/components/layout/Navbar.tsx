@@ -14,7 +14,9 @@ export const Navbar: React.FC = () => {
       .catch((err) => console.error("Error fetching branches:", err));
   }, []);
 
-  const isFounder = user?.roles.includes('Founder') || user?.roles.includes('Super Admin');
+  const isFounder = Boolean(
+    user?.roles?.includes('Founder') || user?.roles?.includes('Super Admin')
+  );
 
   return (
     <header className="h-16 bg-white border-b border-border px-6 flex items-center justify-between sticky top-0 z-30">
@@ -74,13 +76,13 @@ export const Navbar: React.FC = () => {
 
         <div className="flex items-center space-x-3">
           <div className="w-8 h-8 rounded-full bg-blue-100 text-primary font-bold flex items-center justify-center text-sm border border-blue-200">
-            {user?.email[0].toUpperCase()}
+            {user?.email ? user.email.charAt(0).toUpperCase() : 'U'}
           </div>
           <div className="hidden md:block text-left text-xs">
-            <div className="font-semibold text-text-main">{user?.email}</div>
+            <div className="font-semibold text-text-main">{user?.email || 'Authenticated User'}</div>
             <div className="flex items-center space-x-1 text-primary">
               <ShieldCheck className="w-3 h-3" />
-              <span>{user?.roles[0] || 'Employee'}</span>
+              <span>{user?.roles?.[0] || 'Employee'}</span>
             </div>
           </div>
 

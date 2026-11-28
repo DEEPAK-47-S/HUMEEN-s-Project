@@ -209,8 +209,9 @@ def approve_attendance_correction(
     )
     if not corr:
         raise ValueError(f"Attendance correction '{correction_id}' not found in company.")
-    if corr.employee and corr.employee.branch_id:
-        AIGuardrails.validate_branch_access(context, corr.employee.branch_id)
+    corr_branch = corr.record.branch_id if corr.record else None
+    if corr_branch:
+        AIGuardrails.validate_branch_access(context, corr_branch)
 
     updated = attendance_service.review_attendance_correction(
         db=db,

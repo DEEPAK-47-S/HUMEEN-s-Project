@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
 import { useAuthStore } from '../../stores/authStore';
 import { ClipboardCheck, Plus, CheckCircle2, MessageSquare } from 'lucide-react';
+import { extractErrorMessage } from '../../utils/errors';
 
 interface WorkReport {
   id: string;
@@ -59,7 +60,7 @@ export const WorkReportsPage: React.FC = () => {
       setForm({ completed_tasks: '', wip_tasks: '', blockers: '', hours_worked: '8', tomorrows_plan: '' });
       loadReports();
     } catch (err: any) {
-      alert(err.response?.data?.detail || 'Failed to submit report');
+      alert(extractErrorMessage(err, 'Failed to submit report'));
     }
   };
 
@@ -73,7 +74,7 @@ export const WorkReportsPage: React.FC = () => {
       });
       loadReports();
     } catch (err: any) {
-      alert(err.response?.data?.detail || 'Review failed');
+      alert(extractErrorMessage(err, 'Review failed'));
     }
   };
 

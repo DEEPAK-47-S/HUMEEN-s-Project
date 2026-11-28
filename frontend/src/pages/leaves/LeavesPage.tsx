@@ -10,16 +10,20 @@ import {
 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuthStore } from '../../stores/authStore';
+import { extractErrorMessage } from '../../utils/errors';
 
 interface LeaveBalance {
   id: string;
-  leave_type: {
-    id: string;
-    name: string;
-    code: string;
-    is_paid: boolean;
+  leave_type_name?: string;
+  leave_type_code?: string;
+  leave_type?: {
+    id?: string;
+    name?: string;
+    code?: string;
+    is_paid?: boolean;
   };
-  total_allocated: number;
+  allocated_days?: number;
+  total_allocated?: number;
   used_days: number;
   pending_days: number;
   remaining_days: number;
@@ -35,9 +39,10 @@ interface LeaveApplication {
     };
     employee_code: string;
   };
-  leave_type: {
-    name: string;
-    code: string;
+  leave_type_name?: string;
+  leave_type?: {
+    name?: string;
+    code?: string;
   };
   start_date: string;
   end_date: string;
@@ -49,7 +54,7 @@ interface LeaveApplication {
 
 export const LeavesPage: React.FC = () => {
   const { user } = useAuthStore();
-  const isHR = user?.roles.includes('Founder') || user?.roles.includes('HR Manager');
+  const isHR = Boolean(user?.roles?.includes('Founder') || user?.roles?.includes('HR Manager'));
 
   const [balances, setBalances] = useState<LeaveBalance[]>([]);
   const [applications, setApplications] = useState<LeaveApplication[]>([]);
@@ -102,7 +107,7 @@ export const LeavesPage: React.FC = () => {
       setReason('');
       fetchData();
     } catch (err: any) {
-      setMessage({ text: err.response?.data?.detail || 'Failed to submit application', type: 'error' });
+      setMessage({ text: extractErrorMessage(err, 'Failed to submit application'), type: 'error' });
     }
   };
 
@@ -116,7 +121,7 @@ export const LeavesPage: React.FC = () => {
       setMessage({ text: `Leave application ${statusAction.toLowerCase()}`, type: 'success' });
       fetchData();
     } catch (err: any) {
-      setMessage({ text: err.response?.data?.detail || 'Failed to update leave', type: 'error' });
+      setMessage({ text: extractErrorMessage(err, 'Failed to update leave'), type: 'error' });
     }
   };
 
@@ -152,9 +157,11 @@ export const LeavesPage: React.FC = () => {
         {balances.map((b) => (
           <div key={b.id} className="bg-white p-5 rounded-2xl border border-border shadow-xs">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase text-text-muted">{b.leave_type.name}</span>
-              <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${b.leave_type.is_paid ? 'bg-blue-50 text-primary' : 'bg-slate-100 text-slate-700'}`}>
-                {b.leave_type.is_paid ? 'Paid' : 'Unpaid'}
+              <span className="text-xs font-semibold uppercase text-text-muted">
+                {b.leave_type?.name || b.leave_type_name || 'Leave Type'}
+              </span>
+              <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${b.leave_type?.is_paid !== false ? 'bg-blue-50 text-primary' : 'bg-slate-100 text-slate-700'}`}>
+                {b.leave_type?.is_paid !== false ? 'Paid' : 'Unpaid'}
               </span>
             </div>
             <div className="mt-3 flex items-baseline justify-between">
@@ -167,7 +174,7 @@ export const LeavesPage: React.FC = () => {
             <div className="mt-3 w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
               <div 
                 className="bg-primary h-1.5 rounded-full" 
-                style={{ width: `${Math.min(100, (b.used_days / (b.total_allocated || 1)) * 100)}%` }}
+                style={{ width: `${Math.min(100, ((b.used_days || 0) / (b.total_allocated || b.allocated_days || 1)) * 100)}%` }}
               />
             </div>
           </div>
@@ -215,7 +222,7 @@ export const LeavesPage: React.FC = () => {
                       </div>
                       <div className="text-xs text-text-subtle">{app.employee?.employee_code || user?.email}</div>
                     </td>
-                    <td className="px-6 py-3.5 font-medium text-text-main">{app.leave_type.name}</td>
+                    <td className="px-6 py-3.5 font-medium text-text-main">{app.leave_type?.name || app.leave_type_name || 'Leave'}</td>
                     <td className="px-6 py-3.5 text-text-muted">
                       {app.start_date} to {app.end_date}
                     </td>

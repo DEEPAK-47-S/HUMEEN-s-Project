@@ -21,12 +21,12 @@ class UsageRecordResponse(BaseModel):
 
 
 class BudgetStatusResponse(BaseModel):
-    daily_budget_usd: Decimal
-    daily_spent_usd: Decimal
-    daily_remaining_usd: Decimal
-    monthly_budget_usd: Decimal
-    monthly_spent_usd: Decimal
-    monthly_remaining_usd: Decimal
+    daily_budget_usd: float
+    daily_spent_usd: float
+    daily_remaining_usd: float
+    monthly_budget_usd: float
+    monthly_spent_usd: float
+    monthly_remaining_usd: float
     budget_limit_exceeded: bool
     total_requests_today: int
     total_tokens_today: int

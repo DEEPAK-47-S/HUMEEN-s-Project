@@ -561,7 +561,7 @@ def execute_tool(
 
     if allowed_tools is not None:
         AIGuardrails.validate_tool_access(context, tool_name, allowed_tools)
-    elif not context.is_founder and not ToolPolicy.is_user_authorized_for_tool(tool_name, context.user_roles):
+    elif not context.is_founder and not context.allow_approved_level_b and not ToolPolicy.is_user_authorized_for_tool(tool_name, context.user_roles):
         raise AIPermissionDeniedException(f"Caller is not authorized for tool '{tool_name}'.")
 
     if level == ExecutionLevel.LEVEL_B and not context.allow_approved_level_b:

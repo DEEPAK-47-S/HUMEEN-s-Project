@@ -3,6 +3,8 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore } from './stores/authStore';
 import { Navbar } from './components/layout/Navbar';
 import { Sidebar } from './components/layout/Sidebar';
+import { MobileNav } from './components/layout/MobileNav';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { EmployeesPage } from './pages/EmployeesPage';
@@ -14,6 +16,32 @@ import { AttendancePage } from './pages/attendance/AttendancePage';
 import { LeavesPage } from './pages/leaves/LeavesPage';
 import { RecruitmentPage } from './pages/hrms/RecruitmentPage';
 import { PerformancePage } from './pages/performance/PerformancePage';
+import { FounderGuard } from './components/auth/FounderGuard';
+import { FounderCommandCenterPage } from './pages/founder/FounderCommandCenterPage';
+import { AgentManagementPage } from './pages/founder/AgentManagementPage';
+import { AIChatPage } from './pages/founder/AIChatPage';
+import { ApprovalCenterPage } from './pages/founder/ApprovalCenterPage';
+import { AIUsagePage } from './pages/founder/AIUsagePage';
+import { ExecutionLogPage } from './pages/founder/ExecutionLogPage';
+import { SystemHealthPage } from './pages/founder/SystemHealthPage';
+import { VoiceAssistantPage } from './pages/founder/VoiceAssistantPage';
+import WorkflowOverviewPage from './pages/founder/WorkflowOverviewPage';
+import ScheduledJobsPage from './pages/founder/ScheduledJobsPage';
+import CompanyOperationsPage from './pages/founder/CompanyOperationsPage';
+import { AdminAIConfigPage } from './pages/founder/AdminAIConfigPage';
+import { LeadAutomationPage } from './pages/founder/LeadAutomationPage';
+import { CompanyManagementPage } from './pages/companies/CompanyManagementPage';
+import { FinancePage } from './pages/finance/FinancePage';
+import { PayrollPage } from './pages/payroll/PayrollPage';
+import { ProcurementPage } from './pages/procurement/ProcurementPage';
+import { AssetsInventoryPage } from './pages/assets/AssetsInventoryPage';
+import { ClientPortalPage } from './pages/portal/ClientPortalPage';
+import { CommunicationPage } from './pages/communication/CommunicationPage';
+import { CalendarPage } from './pages/calendar/CalendarPage';
+import { SupportDeskPage } from './pages/support/SupportDeskPage';
+import { ITManagementPage } from './pages/it/ITManagementPage';
+import { DocumentManagementPage } from './pages/documents/DocumentManagementPage';
+import { AnalyticsPage } from './pages/analytics/AnalyticsPage';
 
 const ProtectedLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const token = useAuthStore((state) => state.token);
@@ -23,14 +51,17 @@ const ProtectedLayout: React.FC<{ children: React.ReactNode }> = ({ children }) 
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface-secondary">
+    <div className="min-h-screen flex flex-col bg-surface-secondary text-text-main antialiased selection:bg-blue-100 selection:text-primary">
       <Navbar />
-      <div className="flex flex-1">
+      <div className="flex flex-1 relative">
         <Sidebar />
-        <main className="flex-1 p-6 overflow-y-auto max-w-7xl mx-auto w-full">
-          {children}
+        <main className="flex-1 p-4 md:p-6 pb-20 md:pb-6 overflow-y-auto max-w-7xl mx-auto w-full transition-all">
+          <ErrorBoundary>
+            {children}
+          </ErrorBoundary>
         </main>
       </div>
+      <MobileNav />
     </div>
   );
 };
@@ -63,6 +94,174 @@ export default function App() {
         <Route path="/leaves" element={<ProtectedLayout><LeavesPage /></ProtectedLayout>} />
         <Route path="/recruitment" element={<ProtectedLayout><RecruitmentPage /></ProtectedLayout>} />
         <Route path="/performance" element={<ProtectedLayout><PerformancePage /></ProtectedLayout>} />
+
+        {/* Stage D: Founder AI Command Center */}
+        <Route
+          path="/founder"
+          element={
+            <ProtectedLayout>
+              <FounderGuard>
+                <FounderCommandCenterPage />
+              </FounderGuard>
+            </ProtectedLayout>
+          }
+        />
+        <Route
+          path="/founder/agents"
+          element={
+            <ProtectedLayout>
+              <FounderGuard>
+                <AgentManagementPage />
+              </FounderGuard>
+            </ProtectedLayout>
+          }
+        />
+        <Route
+          path="/founder/chat"
+          element={
+            <ProtectedLayout>
+              <FounderGuard>
+                <AIChatPage />
+              </FounderGuard>
+            </ProtectedLayout>
+          }
+        />
+        <Route
+          path="/founder/approvals"
+          element={
+            <ProtectedLayout>
+              <FounderGuard>
+                <ApprovalCenterPage />
+              </FounderGuard>
+            </ProtectedLayout>
+          }
+        />
+        <Route
+          path="/founder/usage"
+          element={
+            <ProtectedLayout>
+              <FounderGuard>
+                <AIUsagePage />
+              </FounderGuard>
+            </ProtectedLayout>
+          }
+        />
+        <Route
+          path="/founder/executions"
+          element={
+            <ProtectedLayout>
+              <FounderGuard>
+                <ExecutionLogPage />
+              </FounderGuard>
+            </ProtectedLayout>
+          }
+        />
+        <Route
+          path="/founder/health"
+          element={
+            <ProtectedLayout>
+              <FounderGuard>
+                <SystemHealthPage />
+              </FounderGuard>
+            </ProtectedLayout>
+          }
+        />
+        <Route
+          path="/founder/voice"
+          element={
+            <ProtectedLayout>
+              <FounderGuard>
+                <VoiceAssistantPage />
+              </FounderGuard>
+            </ProtectedLayout>
+          }
+        />
+        <Route
+          path="/founder/workflows"
+          element={
+            <ProtectedLayout>
+              <FounderGuard>
+                <WorkflowOverviewPage />
+              </FounderGuard>
+            </ProtectedLayout>
+          }
+        />
+        <Route
+          path="/founder/operations"
+          element={
+            <ProtectedLayout>
+              <FounderGuard>
+                <CompanyOperationsPage />
+              </FounderGuard>
+            </ProtectedLayout>
+          }
+        />
+        <Route
+          path="/founder/schedules"
+          element={
+            <ProtectedLayout>
+              <FounderGuard>
+                <ScheduledJobsPage />
+              </FounderGuard>
+            </ProtectedLayout>
+          }
+        />
+        <Route
+          path="/founder/ai-config"
+          element={
+            <ProtectedLayout>
+              <FounderGuard>
+                <AdminAIConfigPage />
+              </FounderGuard>
+            </ProtectedLayout>
+          }
+        />
+        <Route
+          path="/founder/lead-automation"
+          element={
+            <ProtectedLayout>
+              <FounderGuard>
+                <LeadAutomationPage />
+              </FounderGuard>
+            </ProtectedLayout>
+          }
+        />
+
+        {/* Complete Enterprise Modules (Phase 0 Blueprint & 38-Page PDF) */}
+        <Route path="/companies" element={<ProtectedLayout><CompanyManagementPage /></ProtectedLayout>} />
+        <Route path="/finance" element={<ProtectedLayout><FinancePage /></ProtectedLayout>} />
+        <Route path="/payroll" element={<ProtectedLayout><PayrollPage /></ProtectedLayout>} />
+        <Route path="/procurement" element={<ProtectedLayout><ProcurementPage /></ProtectedLayout>} />
+        <Route path="/assets" element={<ProtectedLayout><AssetsInventoryPage /></ProtectedLayout>} />
+        <Route path="/portal" element={<ProtectedLayout><ClientPortalPage /></ProtectedLayout>} />
+        <Route path="/communication" element={<ProtectedLayout><CommunicationPage /></ProtectedLayout>} />
+        <Route path="/calendar" element={<ProtectedLayout><CalendarPage /></ProtectedLayout>} />
+        <Route path="/support" element={<ProtectedLayout><SupportDeskPage /></ProtectedLayout>} />
+        <Route path="/it" element={<ProtectedLayout><ITManagementPage /></ProtectedLayout>} />
+        <Route path="/documents" element={<ProtectedLayout><DocumentManagementPage /></ProtectedLayout>} />
+        <Route path="/analytics" element={<ProtectedLayout><AnalyticsPage /></ProtectedLayout>} />
+        <Route path="/automation" element={<ProtectedLayout><WorkflowOverviewPage /></ProtectedLayout>} />
+
+        <Route
+          path="/ai"
+          element={
+            <ProtectedLayout>
+              <FounderGuard>
+                <FounderCommandCenterPage />
+              </FounderGuard>
+            </ProtectedLayout>
+          }
+        />
+        <Route
+          path="/founder/*"
+          element={
+            <ProtectedLayout>
+              <FounderGuard>
+                <FounderCommandCenterPage />
+              </FounderGuard>
+            </ProtectedLayout>
+          }
+        />
 
         {/* Fallback */}
         <Route path="*" element={<ProtectedLayout><DashboardPage /></ProtectedLayout>} />

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuthStore } from '../../stores/authStore';
+import { extractErrorMessage } from '../../utils/errors';
 
 interface AttendanceRecord {
   id: string;
@@ -91,7 +92,7 @@ export const AttendancePage: React.FC = () => {
       fetchData();
     } catch (err: any) {
       setMessage({
-        text: err.response?.data?.detail || 'Punch failed. Please try again.',
+        text: extractErrorMessage(err, 'Punch failed. Please try again.'),
         type: 'error'
       });
     } finally {
@@ -112,7 +113,7 @@ export const AttendancePage: React.FC = () => {
       setMessage({ text: 'Correction request submitted for approval', type: 'success' });
       setCorrectionReason('');
     } catch (err: any) {
-      setMessage({ text: err.response?.data?.detail || 'Failed to submit correction', type: 'error' });
+      setMessage({ text: extractErrorMessage(err, 'Failed to submit correction'), type: 'error' });
     }
   };
 

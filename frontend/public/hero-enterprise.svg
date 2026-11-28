@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" fill="none">
+  <rect width="600" height="400" rx="16" fill="#F8FAFC" />
+  <rect x="20" y="20" width="560" height="360" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2" />
+  <!-- Header Bar -->
+  <rect x="20" y="20" width="560" height="48" rx="12" fill="#2563EB" />
+  <circle cx="48" cy="44" r="8" fill="#60A5FA" />
+  <rect x="70" y="38" width="120" height="12" rx="6" fill="#FFFFFF" />
+  <!-- Side panel -->
+  <rect x="40" y="88" width="140" height="270" rx="8" fill="#F1F5F9" />
+  <rect x="56" y="108" width="108" height="10" rx="4" fill="#94A3B8" />
+  <rect x="56" y="132" width="90" height="8" rx="4" fill="#CBD5E1" />
+  <rect x="56" y="152" width="100" height="8" rx="4" fill="#CBD5E1" />
+  <rect x="56" y="172" width="80" height="8" rx="4" fill="#CBD5E1" />
+  <!-- Main Grid Cards -->
+  <rect x="200" y="88" width="170" height="120" rx="8" fill="#EFF6FF" stroke="#BFDBFE" />
+  <circle cx="230" cy="118" r="14" fill="#2563EB" />
+  <rect x="256" y="112" width="80" height="12" rx="4" fill="#1E40AF" />
+  <rect x="230" y="150" width="110" height="20" rx="4" fill="#3B82F6" />
+  
+  <rect x="390" y="88" width="170" height="120" rx="8" fill="#F0FDF4" stroke="#BBF7D0" />
+  <circle cx="420" cy="118" r="14" fill="#16A34A" />
+  <rect x="446" y="112" width="80" height="12" rx="4" fill="#166534" />
+  <rect x="420" y="150" width="110" height="20" rx="4" fill="#22C55E" />
+  
+  <!-- Analytics Chart Line Area -->
+  <rect x="200" y="228" width="360" height="130" rx="8" fill="#FFFFFF" stroke="#E2E8F0" />
+  <path d="M220 320 Q 280 260, 340 290 T 460 250 T 540 270" stroke="#2563EB" stroke-width="4" fill="none" stroke-linecap="round" />
+  <circle cx="340" cy="290" r="5" fill="#2563EB" />
+  <circle cx="460" cy="250" r="5" fill="#2563EB" />
+</svg>

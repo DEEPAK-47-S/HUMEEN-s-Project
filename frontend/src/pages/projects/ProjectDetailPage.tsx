@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import api from '../../services/api';
+import { extractErrorMessage } from '../../utils/errors';
 import {
   KanbanSquare, List, Calendar as CalendarIcon, BarChart3,
   Plus, Clock, AlertCircle, ArrowLeft, CheckCircle2
@@ -85,7 +86,7 @@ export const ProjectDetailPage: React.FC = () => {
       setTaskForm({ title: '', priority: 'Medium', start_date: new Date().toISOString().slice(0, 10), due_date: '', estimated_hours: '8' });
       loadAll();
     } catch (err: any) {
-      alert(err.response?.data?.detail || 'Error adding task');
+      alert(extractErrorMessage(err, 'Error adding task'));
     }
   };
 
@@ -96,7 +97,7 @@ export const ProjectDetailPage: React.FC = () => {
       await api.post(`/tasks/${taskId}/time-entries`, { hours: parseFloat(hrs) });
       loadAll();
     } catch (err: any) {
-      alert(err.response?.data?.detail || 'Could not log hours');
+      alert(extractErrorMessage(err, 'Could not log hours'));
     }
   };
 

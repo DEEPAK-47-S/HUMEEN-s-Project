@@ -3,13 +3,15 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config.settings import settings
-from app.database.session import engine, Base
+from app.database.session import engine, Base, validate_production_database
 import app.models # Ensure all models are registered
 
 from app.api.v1 import auth, companies, employees, dashboard, crm, projects, hrms, attendance, leaves, performance, hr_analytics, ai
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Enforce production database safety (blocks startup if production lacks verified MySQL)
+    validate_production_database()
     # Create DB tables if not present
     Base.metadata.create_all(bind=engine)
     yield

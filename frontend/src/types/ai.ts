@@ -102,6 +102,35 @@ export interface ToolCallLog {
   duration_ms?: number;
 }
 
+export interface AIExecution {
+  id: string;
+  conversation_id?: string;
+  user_id?: string;
+  agent_id: string;
+  status: string;
+  instruction: string;
+  output?: string;
+  error_message?: string;
+  turns_count: number;
+  tool_calls_count: number;
+  tokens_input: number;
+  tokens_output: number;
+  duration_ms: number;
+  estimated_cost?: number;
+  started_at: string;
+  completed_at?: string;
+}
+
+export interface CRMSummary {
+  total_leads: number;
+  converted_leads: number;
+  lost_leads: number;
+  total_clients: number;
+  conversion_rate_pct: number;
+  won_revenue: number;
+  active_pipeline_value: number;
+}
+
 export interface AIChatResponse {
   status: string;
   conversation_id: string;

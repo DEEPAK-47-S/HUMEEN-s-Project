@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { 
   LayoutDashboard, 
@@ -7,88 +7,152 @@ import {
   Briefcase, 
   KanbanSquare, 
   Clock, 
-  CalendarDays,
-  UserCheck,
-  Target,
+  CalendarDays, 
   Receipt, 
   Bot, 
   Workflow, 
-  ShieldCheck 
+  ShieldCheck,
+  CreditCard,
+  ShoppingCart,
+  Laptop,
+  ExternalLink,
+  MessageSquare,
+  Calendar,
+  LifeBuoy,
+  Terminal,
+  FolderGit2,
+  Target,
+  BarChart3,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 
 export const Sidebar: React.FC = () => {
+  const [collapsed, setCollapsed] = useState(false);
   const user = useAuthStore((state) => state.user);
-  const isFounder = user?.roles.includes('Founder');
+  const isFounder = Boolean(user?.roles?.includes('Founder') || user?.roles?.includes('Super Admin'));
 
-  const navItems = [
-    { label: 'Dashboard', path: '/', icon: LayoutDashboard },
-    { label: 'Employees & Org', path: '/employees', icon: Users },
-    { label: 'Recruitment & ATS', path: '/recruitment', icon: UserCheck },
-    { label: 'Attendance & Clock', path: '/attendance', icon: Clock },
-    { label: 'Leave Management', path: '/leaves', icon: CalendarDays },
-    { label: 'Performance & Goals', path: '/performance', icon: Target },
-    { label: 'CRM & Pipeline', path: '/crm', icon: Briefcase },
-    { label: 'Projects & Tasks', path: '/projects', icon: KanbanSquare },
-    { label: 'Daily Work Reports', path: '/work-reports', icon: ShieldCheck },
-    { label: 'Company & Branches', path: '/companies', icon: Building2 },
-    { label: 'Finance & Invoices', path: '/finance', icon: Receipt },
-    { label: 'Workflows & Auto', path: '/automation', icon: Workflow },
+  const navSections = [
+    {
+      group: 'Core ERP',
+      items: [
+        { label: 'Executive Dashboard', path: '/', icon: LayoutDashboard },
+        { label: 'Company & Branches', path: '/companies', icon: Building2 },
+        { label: 'CRM & Pipeline', path: '/crm', icon: Briefcase },
+        { label: 'Projects & Tasks', path: '/projects', icon: KanbanSquare },
+        { label: 'Daily Work Reports', path: '/work-reports', icon: ShieldCheck },
+      ]
+    },
+    {
+      group: 'People & HRMS',
+      items: [
+        { label: 'Employees & Directory', path: '/employees', icon: Users },
+        { label: 'Recruitment & ATS', path: '/recruitment', icon: Users },
+        { label: 'Attendance & Clock', path: '/attendance', icon: Clock },
+        { label: 'Leave Management', path: '/leaves', icon: CalendarDays },
+        { label: 'Performance & Reviews', path: '/performance', icon: Target },
+        { label: 'Payroll & Salary', path: '/payroll', icon: CreditCard },
+      ]
+    },
+    {
+      group: 'Finance & Supply Chain',
+      items: [
+        { label: 'Finance & GST Invoices', path: '/finance', icon: Receipt },
+        { label: 'Procurement & POs', path: '/procurement', icon: ShoppingCart },
+        { label: 'Assets & Inventory', path: '/assets', icon: Laptop },
+        { label: 'Client Portal', path: '/portal', icon: ExternalLink },
+        { label: 'Document Vault', path: '/documents', icon: FolderGit2 },
+      ]
+    },
+    {
+      group: 'Operations & Intelligence',
+      items: [
+        { label: 'Announcements', path: '/communication', icon: MessageSquare },
+        { label: 'Calendar & Meetings', path: '/calendar', icon: Calendar },
+        { label: 'Support & Helpdesk', path: '/support', icon: LifeBuoy },
+        { label: 'IT & Software Dev', path: '/it', icon: Terminal },
+        { label: 'BI & Analytics', path: '/analytics', icon: BarChart3 },
+      ]
+    },
+    ...(isFounder ? [
+      {
+        group: 'Founder AI Command',
+        items: [
+          { label: 'AI Command Center', path: '/founder', icon: Bot },
+          { label: 'Autonomous Workflows', path: '/founder/workflows', icon: Workflow },
+        ]
+      }
+    ] : [])
   ];
 
   return (
-    <aside className="w-64 bg-white border-r border-border min-h-[calc(100vh-4rem)] p-4 flex flex-col justify-between">
-      <div className="space-y-6">
-        {/* Founder AI Highlight Badge */}
-        {isFounder && (
-          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-3.5 shadow-sm">
-            <div className="flex items-center space-x-2 text-primary font-semibold text-sm">
-              <Bot className="w-4 h-4 text-primary" />
-              <span>Founder AI Command</span>
-            </div>
-            <p className="text-xs text-text-muted mt-1 leading-relaxed">
-              OpenAI Multi-Agent orchestrator with Tamil & English voice assistant.
-            </p>
-            <NavLink
-              to="/ai"
-              className="mt-2.5 inline-flex items-center justify-center w-full bg-primary hover:bg-primary-hover text-white text-xs font-medium py-1.5 px-3 rounded-lg transition-colors shadow-xs"
-            >
-              Launch Command Center
-            </NavLink>
-          </div>
+    <aside 
+      className={`hidden md:flex flex-col bg-white border-r border-border min-h-[calc(100vh-4rem)] transition-all duration-200 z-20 ${
+        collapsed ? 'w-20' : 'w-64'
+      }`}
+    >
+      {/* Sidebar Header / Collapse Button */}
+      <div className="p-3 border-b border-border flex items-center justify-between">
+        {!collapsed && (
+          <span className="text-[11px] font-bold text-text-subtle uppercase tracking-wider px-2">
+            Navigation
+          </span>
         )}
-
-        {/* Navigation Links */}
-        <div className="space-y-1">
-          <div className="text-[11px] font-semibold text-text-subtle uppercase tracking-wider px-3 mb-2">
-            Enterprise Modules
-          </div>
-          {navItems.map((item) => (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              className={({ isActive }) =>
-                `flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                  isActive
-                    ? 'bg-primary-light text-primary border-l-4 border-primary pl-2'
-                    : 'text-text-muted hover:text-text-main hover:bg-surface-secondary'
-                }`
-              }
-            >
-              <item.icon className="w-4 h-4 flex-shrink-0" />
-              <span>{item.label}</span>
-            </NavLink>
-          ))}
-        </div>
+        <button
+          onClick={() => setCollapsed(!collapsed)}
+          className="p-1.5 rounded-lg text-text-muted hover:text-text-main hover:bg-surface-secondary ml-auto transition-colors"
+          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+        >
+          {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+        </button>
       </div>
 
-      {/* Footer Info */}
-      <div className="border-t border-border pt-4 text-xs text-text-subtle flex items-center justify-between">
-        <span>HUMEEN OS v1.0.0</span>
-        <span className="flex items-center text-green-600 font-medium text-[11px]">
-          <span className="w-1.5 h-1.5 rounded-full bg-green-500 mr-1 animate-pulse"></span>
-          Online
-        </span>
+      {/* Navigation Sections */}
+      <div className="flex-1 overflow-y-auto p-3 space-y-5">
+        {navSections.map((sec, idx) => (
+          <div key={idx} className="space-y-1">
+            {!collapsed && (
+              <div className="text-[10px] font-bold text-text-subtle uppercase tracking-wider px-2.5 mb-1.5">
+                {sec.group}
+              </div>
+            )}
+            {sec.items.map((item) => (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                end={item.path === '/'}
+                title={collapsed ? item.label : undefined}
+                className={({ isActive }) =>
+                  `flex items-center space-x-3 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                    isActive
+                      ? 'bg-primary text-white shadow-xs font-semibold'
+                      : 'text-text-muted hover:text-text-main hover:bg-surface-secondary'
+                  } ${collapsed ? 'justify-center px-0' : ''}`
+                }
+              >
+                <item.icon className={`w-4 h-4 flex-shrink-0 ${collapsed ? 'w-5 h-5' : ''}`} />
+                {!collapsed && <span className="truncate">{item.label}</span>}
+              </NavLink>
+            ))}
+          </div>
+        ))}
+      </div>
+
+      {/* Sidebar Footer */}
+      <div className="p-3 border-t border-border text-[11px] text-text-subtle bg-surface-secondary flex items-center justify-between">
+        {!collapsed ? (
+          <>
+            <span className="font-medium">HUMEEN OS v1.0</span>
+            <span className="flex items-center text-emerald-600 font-semibold text-[10px]">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1 animate-pulse"></span>
+              Live
+            </span>
+          </>
+        ) : (
+          <span className="mx-auto w-2 h-2 rounded-full bg-emerald-500" title="Online"></span>
+        )}
       </div>
     </aside>
   );

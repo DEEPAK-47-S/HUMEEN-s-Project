@@ -158,7 +158,14 @@ class AgentRegistry:
         ))
 
     def _resolve_live_metadata(self, meta: AgentMetadata) -> AgentMetadata:
-        """Evaluates actual operational status dynamically from config + implementation completeness."""
+        """
+        Evaluates actual operational status dynamically:
+        - AVAILABLE: Agent definition registered in system
+        - NOT_READY: Not implemented (lacks specialist code/backend dependencies)
+        - DISABLED: Explicitly toggled off in settings
+        - CONFIGURED: Implemented & tool policies bound, but OpenAI key missing
+        - EXECUTABLE / ACTIVE: Fully ready for execution with valid key or test provider
+        """
         if meta.id not in IMPLEMENTED_AGENT_IDS:
             return meta.model_copy(update={
                 "module_status": ModuleStatus.NOT_READY,

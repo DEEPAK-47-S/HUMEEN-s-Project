@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import { useAuthStore } from '../../stores/authStore';
 import { KanbanSquare, Plus, Calendar, DollarSign, ArrowRight } from 'lucide-react';
+import { extractErrorMessage } from '../../utils/errors';
 
 interface Project {
   id: string;
@@ -68,7 +69,7 @@ export const ProjectsPage: React.FC = () => {
       setForm({ name: '', code: '', category: 'Software', priority: 'High', budget: '150000', client_id: '', start_date: new Date().toISOString().slice(0, 10), deadline: '' });
       loadProjects();
     } catch (err: any) {
-      alert(err.response?.data?.detail || 'Error creating project');
+      alert(extractErrorMessage(err, 'Error creating project'));
     }
   };
 

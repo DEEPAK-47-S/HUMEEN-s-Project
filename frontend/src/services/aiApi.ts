@@ -6,9 +6,12 @@ import {
   AIConversation,
   AIMessage,
   AIApproval,
+  AIExecution,
   AIChatRequest,
-  AIChatResponse
+  AIChatResponse,
+  CRMSummary
 } from '../types/ai';
+import { DashboardMetrics } from '../types';
 
 export const aiApi = {
   getHealth: async (): Promise<AIHealthResponse> => {
@@ -51,8 +54,32 @@ export const aiApi = {
     return res.data;
   },
 
+  listExecutions: async (limit = 50, agentId?: string): Promise<AIExecution[]> => {
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (agentId) params.append('agent_id', agentId);
+    const res = await api.get(`/ai/executions?${params.toString()}`);
+    return res.data;
+  },
+
   chat: async (payload: AIChatRequest): Promise<AIChatResponse> => {
     const res = await api.post('/ai/chat', payload);
+    return res.data;
+  },
+
+  // Telemetry summary helpers for Founder Dashboard (Milestone 1)
+  getDashboardOverview: async (): Promise<DashboardMetrics> => {
+    const res = await api.get('/dashboard/overview');
+    return res.data;
+  },
+
+  getCRMSummary: async (): Promise<CRMSummary> => {
+    const res = await api.get('/crm/reports/summary');
+    return res.data;
+  },
+
+  listProjects: async (status?: string): Promise<any[]> => {
+    const url = status ? `/projects?status=${encodeURIComponent(status)}` : '/projects';
+    const res = await api.get(url);
     return res.data;
   }
 };

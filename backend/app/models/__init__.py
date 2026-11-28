@@ -27,6 +27,13 @@ from app.models.leave import (
 from app.models.performance import (
     PerformanceCycle, KPI, PerformanceGoal, EmployeeReview, ImprovementPlan
 )
+from app.models.workflow import (
+    WorkflowDefinition,
+    WorkflowStep,
+    WorkflowRun,
+    WorkflowStepRun,
+    ScheduledJob,
+)
 from app.models.ai import (
     AIConversation, AIMessage, AIAgentExecution, AIToolExecution,
     AIUsageRecord, AIApproval, AIAgentEvent

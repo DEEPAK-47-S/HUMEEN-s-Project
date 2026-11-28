@@ -1,0 +1,533 @@
+{
+  "timestamp": "2026-11-28T02:24:11.259Z",
+  "browser": "Microsoft Edge (Headless Playwright)",
+  "login_test": {
+    "initial_url": "http://127.0.0.1:5173/login",
+    "post_login_url": "http://127.0.0.1:5173/",
+    "token_acquired": true,
+    "user_role": "Founder",
+    "status": "SUCCESS"
+  },
+  "routes_tested": {
+    "/": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1274,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/login": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1274,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/companies": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1338,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/finance": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1478,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/payroll": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1601,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/procurement": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1513,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/assets": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1461,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/portal": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1486,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/communication": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1484,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/calendar": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1602,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/support": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1554,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/it": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1399,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/documents": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1598,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/analytics": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1404,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/employees": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 2792,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/recruitment": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 2835,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/attendance": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1377,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/leaves": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1753,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/performance": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1597,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/crm": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1445,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/crm/leads": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1685,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/crm/pipeline": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1445,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/crm/clients": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1573,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/projects": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1531,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/work-reports": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 2409,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/automation": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1551,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/founder": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 3831,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/founder/ai-config": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1757,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/founder/lead-automation": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1815,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/founder/workflows": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1551,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/founder/operations": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 1181,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/founder/schedules": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 973,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/founder/agents": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 4145,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/founder/chat": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 3396,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/founder/approvals": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 3520,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/founder/usage": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 2381,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/founder/executions": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 4252,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/founder/health": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 2785,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    },
+    "/founder/voice": {
+      "http_status": 200,
+      "rendered": true,
+      "body_char_count": 2197,
+      "snippet": "H HUMEENOS Branch: All Branches (Consolidated) Chennai Branch (CHN) Co",
+      "verdict": "PASSED"
+    }
+  },
+  "changed_pages": {
+    "Founder Command Center": {
+      "path": "/founder",
+      "headings": [
+        "HUMEEN",
+        "Founder AI Command Center",
+        "$0.0000",
+        "Pending Level B Approvals (5)"
+      ],
+      "cards_count": 80,
+      "has_runtime_error": false,
+      "verdict": "VERIFIED_HEALTHY"
+    },
+    "AI Usage": {
+      "path": "/founder/usage",
+      "headings": [
+        "HUMEEN",
+        "AI Usage & Cost Monitoring",
+        "$0.0000",
+        "$0.1787"
+      ],
+      "cards_count": 53,
+      "has_runtime_error": false,
+      "verdict": "VERIFIED_HEALTHY"
+    },
+    "Execution Logs": {
+      "path": "/founder/executions",
+      "headings": [
+        "HUMEEN",
+        "AI Execution Logs & Audit Trail"
+      ],
+      "cards_count": 49,
+      "has_runtime_error": false,
+      "verdict": "VERIFIED_HEALTHY"
+    },
+    "Workflow Overview": {
+      "path": "/founder/workflows",
+      "headings": [
+        "HUMEEN",
+        "Autonomous Workflow Operations",
+        "Scheduler Status:\nBLOCKED (Redis Offline)",
+        "Workflow Definitions"
+      ],
+      "cards_count": 36,
+      "has_runtime_error": false,
+      "verdict": "VERIFIED_HEALTHY"
+    },
+    "Scheduled Jobs": {
+      "path": "/founder/schedules",
+      "headings": [
+        "HUMEEN",
+        "Scheduled Jobs",
+        "Background Scheduler:\nBLOCKED (Redis Offline)"
+      ],
+      "cards_count": 30,
+      "has_runtime_error": false,
+      "verdict": "VERIFIED_HEALTHY"
+    },
+    "CRM": {
+      "path": "/crm",
+      "headings": [
+        "HUMEEN",
+        "CRM & 8-Stage Sales Pipeline",
+        "New Lead",
+        "Contacted"
+      ],
+      "cards_count": 52,
+      "has_runtime_error": false,
+      "verdict": "VERIFIED_HEALTHY"
+    },
+    "Agent Management": {
+      "path": "/founder/agents",
+      "headings": [
+        "HUMEEN",
+        "AI Agent Management Center",
+        "Registry Operational Architecture & Legend",
+        "Founder Orchestrator"
+      ],
+      "cards_count": 82,
+      "has_runtime_error": false,
+      "verdict": "VERIFIED_HEALTHY"
+    },
+    "Approval Center": {
+      "path": "/founder/approvals",
+      "headings": [
+        "HUMEEN",
+        "AI Approval Management Center",
+        "APPROVE_LEAVE",
+        "MEDIUM RISK"
+      ],
+      "cards_count": 73,
+      "has_runtime_error": false,
+      "verdict": "VERIFIED_HEALTHY"
+    },
+    "Voice Assistant": {
+      "path": "/founder/voice",
+      "headings": [
+        "HUMEEN",
+        "Founder Voice Assistant (Browser Speech Prototype)",
+        "Capability Classification: Browser Voice Prototype",
+        "NOT"
+      ],
+      "cards_count": 47,
+      "has_runtime_error": false,
+      "verdict": "VERIFIED_HEALTHY"
+    },
+    "AI Chat": {
+      "path": "/founder/chat",
+      "headings": [
+        "HUMEEN",
+        "SESSIONS",
+        "Founder Orchestrator"
+      ],
+      "cards_count": 81,
+      "has_runtime_error": false,
+      "verdict": "VERIFIED_HEALTHY"
+    },
+    "Login": {
+      "path": "/login",
+      "headings": [
+        "HUMEEN",
+        "Executive Operations Overview",
+        "Optimal",
+        "Branch Headcount Comparison"
+      ],
+      "cards_count": 45,
+      "has_runtime_error": false,
+      "verdict": "VERIFIED_HEALTHY"
+    },
+    "Attendance": {
+      "path": "/attendance",
+      "headings": [
+        "HUMEEN",
+        "Attendance & Clock In",
+        "Today's Activity",
+        "--:--"
+      ],
+      "cards_count": 33,
+      "has_runtime_error": false,
+      "verdict": "VERIFIED_HEALTHY"
+    },
+    "Leaves": {
+      "path": "/leaves",
+      "headings": [
+        "HUMEEN",
+        "Leave Management",
+        "Leave Requests"
+      ],
+      "cards_count": 37,
+      "has_runtime_error": false,
+      "verdict": "VERIFIED_HEALTHY"
+    },
+    "Recruitment": {
+      "path": "/recruitment",
+      "headings": [
+        "HUMEEN",
+        "Recruitment & ATS",
+        "Candidate Roster & Pipeline"
+      ],
+      "cards_count": 57,
+      "has_runtime_error": false,
+      "verdict": "VERIFIED_HEALTHY"
+    },
+    "Projects": {
+      "path": "/projects",
+      "headings": [
+        "HUMEEN",
+        "Projects & Workspaces",
+        "ERP Rollout 351e55",
+        "33%"
+      ],
+      "cards_count": 39,
+      "has_runtime_error": false,
+      "verdict": "VERIFIED_HEALTHY"
+    },
+    "Work Reports": {
+      "path": "/work-reports",
+      "headings": [
+        "HUMEEN",
+        "Daily Work Reports (DWR)",
+        "2026-11-27",
+        "2026-11-27"
+      ],
+      "cards_count": 47,
+      "has_runtime_error": false,
+      "verdict": "VERIFIED_HEALTHY"
+    }
+  },
+  "browser_navigation": {
+    "history_sequence": [
+      "http://127.0.0.1:5173/founder",
+      "http://127.0.0.1:5173/founder/usage",
+      "http://127.0.0.1:5173/founder/workflows"
+    ],
+    "back_step_1": "http://127.0.0.1:5173/founder/usage",
+    "back_step_2": "http://127.0.0.1:5173/founder",
+    "forward_step_1": "http://127.0.0.1:5173/founder/usage",
+    "page_reload_url": "http://127.0.0.1:5173/founder/usage",
+    "reloaded_content_length": 2381,
+    "verdict": "PASSED"
+  },
+  "numeric_formatting": {
+    "evaluated_in_page": true,
+    "results": {
+      "cases": [
+        {
+          "type": "number",
+          "input": 0,
+          "formatted": "0.0000"
+        },
+        {
+          "type": "string_number",
+          "input": "0.0000",
+          "parsed": "0.0000"
+        },
+        {
+          "type": "null_value",
+          "input": null,
+          "handled": "0.0000"
+        },
+        {
+          "type": "undefined_value",
+          "handled": "0.0000"
+        }
+      ]
+    },
+    "verdict": "PASSED"
+  },
+  "error_extraction": {
+    "evaluated_in_page": true,
+    "safe_string": "body.password: Field required",
+    "verdict": "PASSED"
+  },
+  "error_boundary": {
+    "founder_dashboard_rendered": false,
+    "verdict": "FAILED"
+  },
+  "redis_scheduler": {
+    "reported_blocked": true,
+    "shows_docker_remediation": false,
+    "manual_execution_available": false,
+    "honest_status_confirmed": true,
+    "verdict": "ACCURATELY_REPORTED_BLOCKED"
+  },
+  "console_errors": [],
+  "uncaught_exceptions": [],
+  "failed_requests": []
+}

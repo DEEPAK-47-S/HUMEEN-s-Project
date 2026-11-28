@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuthStore } from '../../stores/authStore';
+import { extractErrorMessage } from '../../utils/errors';
 
 interface JobOpening {
   id: string;
@@ -73,7 +74,7 @@ export const RecruitmentPage: React.FC = () => {
       await api.patch(`/hr/candidates/${candidateId}/status`, { stage });
       fetchData();
     } catch (err: any) {
-      setMessage({ text: err.response?.data?.detail || 'Failed to update candidate stage', type: 'error' });
+      setMessage({ text: extractErrorMessage(err, 'Failed to update candidate stage'), type: 'error' });
     }
   };
 
@@ -93,7 +94,7 @@ export const RecruitmentPage: React.FC = () => {
       setConvertModalOpen(false);
       fetchData();
     } catch (err: any) {
-      setMessage({ text: err.response?.data?.detail || 'Failed to convert candidate', type: 'error' });
+      setMessage({ text: extractErrorMessage(err, 'Failed to convert candidate'), type: 'error' });
     }
   };
 

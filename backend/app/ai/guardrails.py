@@ -38,9 +38,13 @@ class AIGuardrails:
     @classmethod
     def validate_branch_access(cls, context: AIExecutionContext, target_branch_id: str):
         """Ensure non-founder users cannot query or mutate records outside their assigned branch."""
+        if context.branch_scope and context.branch_scope != target_branch_id:
+            raise AIPermissionDeniedException(
+                f"Cross-branch access violation: User is isolated to branch {context.branch_scope}"
+            )
         if context.is_founder:
             return True
-        if not context.branch_scope or context.branch_scope != target_branch_id:
+        if not context.branch_scope:
             raise AIPermissionDeniedException(
                 f"Cross-branch access violation: User is isolated to branch {context.branch_scope}"
             )
