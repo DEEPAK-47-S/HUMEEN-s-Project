@@ -36,6 +36,16 @@ def get_user_roles(user: User, db: Session) -> List[str]:
 def require_roles(allowed_roles: List[str]):
     def role_checker(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
         roles = get_user_roles(current_user, db)
+        # DEMO_VIEWER is strictly restricted from administrative and destructive actions
+        if "DEMO_VIEWER" in roles and "Founder" not in roles and "Super Admin" not in roles:
+            # DEMO_VIEWER is read-only and cannot perform operations requiring privileged roles
+            privileged_roles = ["Founder", "Super Admin", "HR Manager", "Finance Manager", "Sales Manager", "Branch Manager"]
+            if any(role in privileged_roles for role in allowed_roles) and "DEMO_VIEWER" not in allowed_roles:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Access denied: DEMO_VIEWER account has restricted read-only permissions"
+                )
+
         # Founder has global access to all features
         if "Founder" in roles or "Super Admin" in roles:
             return current_user

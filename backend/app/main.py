@@ -28,10 +28,12 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS configuration with strict allowed origins including Vercel preview
+# CORS configuration with explicit allowlist for HUMEEN demo frontend origins
+# Wildcard regex removed per security requirements: origins must be explicitly verified
 allowed_origins = [
-    "https://humeen-s-project-aaocfhrm4-deepakumar1.vercel.app",
     "https://humeen-s-project-git-demo-preview-deepakumar1.vercel.app",
+    "https://humeen-s-project-59ogjgmqd-deepakumar1.vercel.app",
+    "https://humeen-s-project-aaocfhrm4-deepakumar1.vercel.app",
     "https://humeen-s-project-deepakumar1.vercel.app",
     "https://humeen-s-project.vercel.app",
     "http://localhost:5173",
@@ -43,7 +45,6 @@ if os.getenv("FRONTEND_ORIGINS"):
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
-    allow_origin_regex=r"^https:\/\/humeen-s-project.*\.vercel\.app$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

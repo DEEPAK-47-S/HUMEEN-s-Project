@@ -38,26 +38,6 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const quickLogin = (userEmail: string, userPass: string) => {
-    setEmail(userEmail);
-    setPassword(userPass);
-    api.post('/auth/login', { email: userEmail, password: userPass })
-      .then((res) => {
-        setAuth(
-          {
-            id: res.data.user_id,
-            email: res.data.email,
-            is_active: true,
-            is_mfa_enabled: false,
-            default_branch_id: res.data.default_branch_id,
-            roles: res.data.roles,
-          },
-          res.data.access_token
-        );
-      })
-      .catch((err) => setError(extractErrorMessage(err, 'Login failed')));
-  };
-
   return (
     <>
       {showSplash && <IntroSplash onComplete={() => setShowSplash(false)} />}
@@ -141,30 +121,11 @@ export const LoginPage: React.FC = () => {
             </div>
           </form>
 
-          {/* Demo Credentials Quick Switcher */}
-          <div className="mt-6 pt-5 border-t border-border">
-            <div className="text-[11px] font-bold text-text-subtle uppercase tracking-wider mb-2.5 flex items-center justify-between">
-              <span>Quick Login Options (Demo)</span>
-              <span className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-normal">Fast Select</span>
-            </div>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <button
-                type="button"
-                onClick={() => quickLogin('deepak@humeen.com', 'Admin@123')}
-                className="p-2 border border-blue-200 bg-blue-50/50 hover:bg-blue-100/60 rounded-lg text-left transition-colors"
-              >
-                <div className="font-bold text-primary text-[11px]">Founder (Deepak)</div>
-                <div className="text-[10px] text-text-muted truncate">All Branches • Full AI</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => quickLogin('priya.s@humeen.com', 'HR@123')}
-                className="p-2 border border-border hover:bg-surface-secondary rounded-lg text-left transition-colors"
-              >
-                <div className="font-bold text-navy text-[11px]">HR Manager (Priya)</div>
-                <div className="text-[10px] text-text-muted truncate">Chennai HQ • HRMS</div>
-              </button>
-            </div>
+          {/* Demo Access Note */}
+          <div className="mt-6 pt-4 border-t border-border text-center">
+            <p className="text-[11px] text-text-muted">
+              Standard corporate credentials required for workspace entry.
+            </p>
           </div>
         </div>
 

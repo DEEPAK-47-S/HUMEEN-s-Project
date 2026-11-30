@@ -53,6 +53,7 @@ def seed_database():
             "Team Lead",
             "Employee",
             "Client",
+            "DEMO_VIEWER",
         ]
         created_roles = {}
         for r_name in role_names:
@@ -179,13 +180,14 @@ def seed_database():
                 db.add(EmployeeProfile(employee_id=founder_emp.id, address="Chennai, Tamil Nadu"))
                 print(f"Created Founder account: {f_email}")
 
-        # 7. Seed Sample Chennai & Coimbatore Employees
+        # 7. Seed Sample Chennai & Coimbatore Employees and Restricted Demo Viewer
         sample_employees = [
             ("Kavitha", "Rajan", "kavitha.r@humeen.com", "humeen12345", "HUM-002", chennai_branch.id, "ENG", "Employee"),
             ("Senthil", "Kumar", "senthil.k@humeen.com", "humeen12345", "HUM-003", cbe_branch.id, "ENG", "Employee"),
             ("Priya", "Dharshini", "priya.d@humeen.com", "humeen12345", "HUM-004", chennai_branch.id, "HR", "HR Manager"),
             ("Priya", "Sundaram", "priya.s@humeen.com", "HR@123", "HUM-004B", chennai_branch.id, "HR", "HR Manager"),
             ("Murugan", "Subramanian", "murugan.s@humeen.com", "humeen12345", "HUM-005", cbe_branch.id, "FIN", "Finance Manager"),
+            ("Demo", "Viewer", "demo.viewer@humeen.com", "DemoViewer@2026", "HUM-DEMO-01", chennai_branch.id, "ENG", "DEMO_VIEWER"),
         ]
 
         for fname, lname, email, raw_pwd, emp_code, br_id, dept_code, role_name in sample_employees:
