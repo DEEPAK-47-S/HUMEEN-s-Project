@@ -6,7 +6,10 @@ import { Users, Mail, Phone, Building2, UserPlus, Search, X, CheckCircle2, Shiel
 import { extractErrorMessage } from '../utils/errors';
 
 export const EmployeesPage: React.FC = () => {
-  const { activeBranchId } = useAuthStore();
+  const { activeBranchId, user } = useAuthStore();
+  const canRegisterEmployee = Boolean(
+    user?.roles?.some(r => ['Founder', 'Super Admin', 'HR Manager', 'Branch Manager'].includes(r))
+  );
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
   const [loading, setLoading] = useState(true);
@@ -142,13 +145,15 @@ export const EmployeesPage: React.FC = () => {
           </p>
         </div>
 
-        <button 
-          onClick={() => setShowAddModal(true)}
-          className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-xs font-semibold shadow-xs transition-colors"
-        >
-          <UserPlus className="w-4 h-4" />
-          <span>New Employee Master Registration</span>
-        </button>
+        {canRegisterEmployee && (
+          <button 
+            onClick={() => setShowAddModal(true)}
+            className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-xs font-semibold shadow-xs transition-colors"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>New Employee Master Registration</span>
+          </button>
+        )}
       </div>
 
       {successAlert && (
