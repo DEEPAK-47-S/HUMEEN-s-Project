@@ -79,7 +79,7 @@ def get_branch_scope(
     If normal employee, branch is strictly locked to their default_branch_id.
     """
     roles = get_user_roles(current_user, db)
-    if "Founder" in roles or "Super Admin" in roles:
+    if "Founder" in roles or "Super Admin" in roles or "DEMO_VIEWER" in roles:
         if x_branch_id and x_branch_id.upper() != "ALL":
             return x_branch_id
         return None # None means All Branches
