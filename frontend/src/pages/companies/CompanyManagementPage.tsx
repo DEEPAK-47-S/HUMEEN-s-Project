@@ -25,6 +25,18 @@ interface Department {
 export const CompanyManagementPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'branches' | 'departments' | 'designations'>('branches');
   const [searchTerm, setSearchTerm] = useState('');
+  const [showModal, setShowModal] = useState(false);
+  const [newUnitName, setNewUnitName] = useState('');
+  const [newUnitCity, setNewUnitCity] = useState('');
+
+  const handleAddUnit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newUnitName) return;
+    alert(`Unit "${newUnitName}" in ${newUnitCity || 'Chennai'} registered successfully.`);
+    setShowModal(false);
+    setNewUnitName('');
+    setNewUnitCity('');
+  };
 
   const branches: Branch[] = [
     {
@@ -73,7 +85,10 @@ export const CompanyManagementPage: React.FC = () => {
             Configure branches, Chennai HQ & Coimbatore hub isolation, and department hierarchy.
           </p>
         </div>
-        <button className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm">
+        <button
+          onClick={() => setShowModal(true)}
+          className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm"
+        >
           <Plus className="w-4 h-4" />
           <span>Add New Unit</span>
         </button>
@@ -204,6 +219,52 @@ export const CompanyManagementPage: React.FC = () => {
                 ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {showModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl space-y-4">
+            <h3 className="text-lg font-bold text-gray-900">Add New Company Unit / Branch</h3>
+            <form onSubmit={handleAddUnit} className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-gray-700">Unit / Branch Name</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Madurai Operations Hub"
+                  value={newUnitName}
+                  onChange={(e) => setNewUnitName(e.target.value)}
+                  className="w-full mt-1 border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-700">City & Location</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Madurai, Tamil Nadu"
+                  value={newUnitCity}
+                  onChange={(e) => setNewUnitCity(e.target.value)}
+                  className="w-full mt-1 border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+              <div className="flex justify-end space-x-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowModal(false)}
+                  className="px-4 py-2 border border-border rounded-lg text-sm text-gray-700 hover:bg-gray-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary-hover"
+                >
+                  Save Unit
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>

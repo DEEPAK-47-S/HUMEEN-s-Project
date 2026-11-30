@@ -62,7 +62,10 @@ export const CalendarPage: React.FC = () => {
             Coordinated schedules across Chennai HQ & Coimbatore, video conferencing links, and action items.
           </p>
         </div>
-        <button className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm">
+        <button
+          onClick={() => alert('Schedule Meeting: Calendar invitation module opened.')}
+          className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm"
+        >
           <Plus className="w-4 h-4" />
           <span>Schedule Meeting</span>
         </button>

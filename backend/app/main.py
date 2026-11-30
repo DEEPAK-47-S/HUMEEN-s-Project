@@ -6,14 +6,19 @@ from app.config.settings import settings
 from app.database.session import engine, Base, validate_production_database
 import app.models # Ensure all models are registered
 
-from app.api.v1 import auth, companies, employees, dashboard, crm, projects, hrms, attendance, leaves, performance, hr_analytics, ai
+from app.api.v1 import (
+    auth, companies, employees, dashboard, crm, projects, hrms, attendance,
+    leaves, performance, hr_analytics, ai, finance, support, procurement, inventory
+)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Enforce production database safety (blocks startup if production lacks verified MySQL)
     validate_production_database()
-    # Create DB tables if not present
-    Base.metadata.create_all(bind=engine)
+    # In development/test mode, ensure all schema tables exist
+    # In production, schema is managed strictly via Alembic migrations (alembic upgrade head)
+    if settings.ENVIRONMENT != "production":
+        Base.metadata.create_all(bind=engine)
     yield
 
 app = FastAPI(
@@ -34,6 +39,7 @@ app.add_middleware(
 
 # Healthcheck
 @app.get("/health", tags=["System"])
+@app.get("/api/v1/health", tags=["System"])
 def healthcheck():
     return {
         "status": "healthy",
@@ -55,3 +61,7 @@ app.include_router(leaves.router, prefix="/api/v1/leaves", tags=["Leave Manageme
 app.include_router(performance.router, prefix="/api/v1/performance", tags=["Performance & Appraisals"])
 app.include_router(hr_analytics.router, prefix="/api/v1/hr/analytics", tags=["HR Analytics & Overview"])
 app.include_router(ai.router, prefix="/api/v1/ai", tags=["AI Foundation & Multi-Agent"])
+app.include_router(finance.router, prefix="/api/v1/finance", tags=["Finance & Accounts"])
+app.include_router(support.router, prefix="/api/v1/support", tags=["Support Desk & SLAs"])
+app.include_router(procurement.router, prefix="/api/v1/procurement", tags=["Procurement & Orders"])
+app.include_router(inventory.router, prefix="/api/v1/inventory", tags=["Inventory & Assets"])

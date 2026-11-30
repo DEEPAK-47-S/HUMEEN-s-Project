@@ -26,6 +26,7 @@ class ExecutionResponse(BaseModel):
     conversation_id: Optional[str] = None
     user_id: Optional[str] = None
     agent_id: str
+    parent_execution_id: Optional[str] = None  # Set when this is a child (delegated) execution
     status: str
     instruction: str
     output: Optional[str] = None

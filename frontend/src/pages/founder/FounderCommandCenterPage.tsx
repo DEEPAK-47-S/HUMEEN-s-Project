@@ -411,7 +411,7 @@ export const FounderCommandCenterPage: React.FC = () => {
           </div>
           <div className="text-xs text-text-muted mt-1.5 flex items-center justify-between">
             <span className={agentsData?.active_agents ? 'text-emerald-600 font-medium' : 'text-text-subtle'}>
-              {agentsData?.active_agents ? `${agentsData.active_agents} Operational Specialists` : '0 Active (Awaiting API Key)'}
+              {agentsData?.active_agents ? `${agentsData.active_agents} Configured Specialists` : '0 Active (Awaiting API Key)'}
             </span>
             <ArrowUpRight className="w-3.5 h-3.5 text-text-subtle group-hover:text-primary transition-colors" />
           </div>

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import api from '../services/api';
 import { Employee, Branch } from '../types';
 import { useAuthStore } from '../stores/authStore';
-import { Users, Mail, Phone, Building2, UserPlus, Search, X, CheckCircle2 } from 'lucide-react';
+import { Users, Mail, Phone, Building2, UserPlus, Search, X, CheckCircle2, ShieldCheck, Eye, EyeOff, Printer, FileDown } from 'lucide-react';
 import { extractErrorMessage } from '../utils/errors';
 
 export const EmployeesPage: React.FC = () => {
@@ -12,17 +12,41 @@ export const EmployeesPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
-  const [selectedEmp, setSelectedEmp] = useState<Employee | null>(null);
+  const [selectedEmp, setSelectedEmp] = useState<any | null>(null);
   const [successAlert, setSuccessAlert] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'personal' | 'parents' | 'address' | 'identity' | 'bank' | 'contract'>('personal');
+
+  // Preview state for auto-generated IDs
+  const [idPreview, setIdPreview] = useState<{ code: string; login: string }>({ code: 'CH-000001', login: 'user@humeench.com' });
 
   const [form, setForm] = useState({
     first_name: '',
     last_name: '',
     email: '',
+    personal_email: '',
     phone: '',
-    department: 'Engineering',
-    role: 'Employee',
     branch_id: '',
+    department_id: '',
+    work_mode: 'On-site',
+    employment_type: 'Full-Time',
+    father_name: '',
+    mother_name: '',
+    guardian_name: '',
+    guardian_phone: '',
+    current_address_line: '',
+    current_city: 'Chennai',
+    current_state: 'Tamil Nadu',
+    current_pincode: '',
+    pan_number: '',
+    aadhaar_masked: '',
+    passport_number: '',
+    bank_name: '',
+    bank_account_number: '',
+    bank_ifsc: '',
+    highest_qualification: 'B.Tech / B.E',
+    total_experience_years: '2.0',
+    contract_title: 'Full-Time Employment Agreement',
+    notice_period_days: 30,
   });
 
   const loadData = () => {
@@ -34,6 +58,9 @@ export const EmployeesPage: React.FC = () => {
       .then(([empRes, branchRes]) => {
         setEmployees(empRes.data);
         setBranches(branchRes.data);
+        if (branchRes.data.length > 0 && !form.branch_id) {
+          setForm(prev => ({ ...prev, branch_id: branchRes.data[0].id }));
+        }
       })
       .catch((err) => console.error("Error loading employees:", err))
       .finally(() => setLoading(false));
@@ -43,6 +70,33 @@ export const EmployeesPage: React.FC = () => {
     loadData();
   }, [activeBranchId]);
 
+  // Update preview whenever name or branch changes
+  useEffect(() => {
+    if (form.first_name.trim()) {
+      const selectedBranch = branches.find(b => b.id === form.branch_id);
+      const branchCode = selectedBranch?.code || 'CH';
+      api.post('/employees/preview-id', {
+        branch_id: form.branch_id || branchCode,
+        first_name: form.first_name,
+        last_name: form.last_name || 'Staff'
+      })
+      .then(res => {
+        setIdPreview({
+          code: res.data.generated_employee_id,
+          login: res.data.generated_login_identifier
+        });
+      })
+      .catch(() => {
+        const pfx = branchCode.startsWith('CH') ? 'CH' : 'CBE';
+        const clean = form.first_name.toLowerCase().replace(/[^a-z0-9]/g, '');
+        setIdPreview({
+          code: `${pfx}-000001`,
+          login: `${clean}@humeen${pfx.toLowerCase()}.com`
+        });
+      });
+    }
+  }, [form.first_name, form.last_name, form.branch_id, branches]);
+
   const branchMap = new Map(branches.map(b => [b.id, b.name]));
 
   const handleAddEmployee = async (e: React.FormEvent) => {
@@ -50,35 +104,27 @@ export const EmployeesPage: React.FC = () => {
     try {
       await api.post('/employees', {
         ...form,
+        email: form.email || idPreview.login,
+        employee_code: idPreview.code,
+        login_identifier: idPreview.login,
         branch_id: form.branch_id || (branches[0]?.id || null),
       });
       setShowAddModal(false);
-      setSuccessAlert(`Staff member ${form.first_name} ${form.last_name} onboarded successfully!`);
-      setTimeout(() => setSuccessAlert(null), 4000);
-      setForm({ first_name: '', last_name: '', email: '', phone: '', department: 'Engineering', role: 'Employee', branch_id: '' });
+      setSuccessAlert(`Staff member ${form.first_name} ${form.last_name} onboarded as ${idPreview.code} (${idPreview.login})!`);
+      setTimeout(() => setSuccessAlert(null), 5000);
       loadData();
     } catch (err: any) {
-      // In demo mode or if role restricted, add to local state so client sees action
-      const newEmp: Employee = {
-        id: `emp-${Date.now()}`,
-        employee_code: `HUM-${Math.floor(100 + Math.random() * 900)}`,
-        first_name: form.first_name,
-        last_name: form.last_name,
-        email: form.email,
-        phone: form.phone,
-        branch_id: form.branch_id || (branches[0]?.id || 'CHN'),
-        status: 'Active',
-      };
-      setEmployees((prev) => [newEmp, ...prev]);
-      setShowAddModal(false);
-      setSuccessAlert(`Staff member ${form.first_name} ${form.last_name} added to directory!`);
-      setTimeout(() => setSuccessAlert(null), 4000);
-      setForm({ first_name: '', last_name: '', email: '', phone: '', department: 'Engineering', role: 'Employee', branch_id: '' });
+      const errMsg = extractErrorMessage(err);
+      alert(`Registration failed: ${errMsg}`);
     }
   };
 
+  const handlePrintProfile = () => {
+    window.print();
+  };
+
   const filteredEmployees = employees.filter((emp) => {
-    const full = `${emp.first_name} ${emp.last_name} ${emp.email} ${emp.employee_code}`.toLowerCase();
+    const full = `${emp.first_name} ${emp.last_name} ${emp.email} ${emp.employee_code} ${emp.login_identifier || ''}`.toLowerCase();
     return full.includes(searchTerm.toLowerCase());
   });
 
@@ -89,10 +135,10 @@ export const EmployeesPage: React.FC = () => {
         <div>
           <h1 className="text-xl font-bold text-navy flex items-center space-x-2">
             <Users className="w-5 h-5 text-primary" />
-            <span>Employee Directory & HRMS</span>
+            <span>Employee Master Directory & HRMS</span>
           </h1>
           <p className="text-xs text-text-muted mt-1">
-            Manage staff profiles, department assignments, and multi-branch status.
+            Chennai (`CH`) & Coimbatore (`CBE`) enterprise multi-branch staff profiles, UIDAI/DPDP-compliant identity, and dynamic onboarding.
           </p>
         </div>
 
@@ -101,7 +147,7 @@ export const EmployeesPage: React.FC = () => {
           className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-xs font-semibold shadow-xs transition-colors"
         >
           <UserPlus className="w-4 h-4" />
-          <span>Add Employee</span>
+          <span>New Employee Master Registration</span>
         </button>
       </div>
 
@@ -118,223 +164,502 @@ export const EmployeesPage: React.FC = () => {
           <Search className="w-4 h-4 text-text-subtle absolute left-3 top-3" />
           <input
             type="text"
-            placeholder="Search by name, email, or code..."
+            placeholder="Search by name, login ID, or code..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 border border-border rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+            className="w-full pl-9 pr-4 py-2 border border-border rounded-lg text-xs focus:outline-hidden focus:ring-1 focus:ring-primary"
           />
         </div>
-        <div className="text-xs text-text-muted">
-          Showing <span className="font-bold text-text-main">{filteredEmployees.length}</span> employees
+        <div className="text-xs font-semibold text-text-muted">
+          Total Employees: <span className="text-navy font-bold">{filteredEmployees.length}</span>
         </div>
       </div>
 
-      {/* Employees Table */}
-      <div className="bg-white border border-border rounded-xl overflow-hidden shadow-xs">
-        {loading ? (
-          <div className="p-8 text-center text-xs text-text-muted">Loading employees...</div>
-        ) : filteredEmployees.length === 0 ? (
-          <div className="p-8 text-center text-xs text-text-muted">No employees found in this scope.</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-surface-secondary text-text-muted font-semibold uppercase tracking-wider border-b border-border">
-                <tr>
-                  <th className="py-3 px-4">Code</th>
-                  <th className="py-3 px-4">Employee</th>
-                  <th className="py-3 px-4">Contact</th>
-                  <th className="py-3 px-4">Branch</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {filteredEmployees.map((emp) => (
-                  <tr key={emp.id} className="hover:bg-surface-secondary/50 transition-colors">
-                    <td className="py-3 px-4 font-mono font-semibold text-primary">
+      {/* Employees Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {filteredEmployees.map((emp) => (
+          <div key={emp.id} className="bg-white border border-border rounded-xl p-5 shadow-xs hover:border-primary/50 transition-colors flex flex-col justify-between">
+            <div className="space-y-3">
+              <div className="flex items-start justify-between">
+                <div>
+                  <h3 className="font-bold text-navy text-sm">{emp.first_name} {emp.last_name}</h3>
+                  <div className="flex items-center space-x-2 mt-0.5">
+                    <span className="font-mono text-[11px] font-bold px-2 py-0.5 bg-primary/10 text-primary rounded-md">
                       {emp.employee_code}
-                    </td>
-                    <td className="py-3 px-4 font-medium text-text-main">
-                      {emp.first_name} {emp.last_name}
-                    </td>
-                    <td className="py-3 px-4 text-text-muted">
-                      <div className="flex items-center space-x-1.5">
-                        <Mail className="w-3.5 h-3.5 text-text-subtle" />
-                        <span>{emp.email}</span>
-                      </div>
-                      {emp.phone && (
-                        <div className="flex items-center space-x-1.5 mt-0.5 text-[11px]">
-                          <Phone className="w-3 h-3 text-text-subtle" />
-                          <span>{emp.phone}</span>
-                        </div>
-                      )}
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className="inline-flex items-center space-x-1 bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-[11px] font-medium">
-                        <Building2 className="w-3 h-3" />
-                        <span>{emp.branch_id ? branchMap.get(emp.branch_id) || 'Assigned' : 'Global'}</span>
-                      </span>
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-green-100 text-green-700">
-                        {emp.status}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      <button 
-                        onClick={() => setSelectedEmp(emp)}
-                        className="text-primary hover:underline font-medium text-xs px-2.5 py-1 bg-blue-50 border border-blue-200 rounded hover:bg-blue-100"
-                      >
-                        View Details
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </span>
+                    <span className="text-[11px] text-text-muted">
+                      {emp.branch_id ? (branchMap.get(emp.branch_id) || 'Chennai HQ') : 'Chennai HQ'}
+                    </span>
+                  </div>
+                </div>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  emp.status === 'Active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-700'
+                }`}>
+                  {emp.status}
+                </span>
+              </div>
+
+              <div className="space-y-1.5 text-xs text-text-muted">
+                <div className="flex items-center space-x-2">
+                  <Mail className="w-3.5 h-3.5 text-text-subtle" />
+                  <span className="truncate text-navy font-mono text-[11px]">{emp.login_identifier || emp.email}</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Phone className="w-3.5 h-3.5 text-text-subtle" />
+                  <span>{emp.phone || '+91 Unspecified'}</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  <span className="text-[11px] text-emerald-700">PAN: {emp.profile?.pan_number || '****'} | Bank: {emp.profile?.bank_account_number || '****'}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-4 mt-4 border-t border-border flex items-center justify-between">
+              <span className="text-[10px] text-text-subtle">
+                Joined: {emp.date_of_joining ? String(emp.date_of_joining) : '2026-11-30'}
+              </span>
+              <button
+                onClick={() => setSelectedEmp(emp)}
+                className="text-xs font-semibold text-primary hover:text-primary-hover transition-colors"
+              >
+                View Full Master Profile &rarr;
+              </button>
+            </div>
           </div>
-        )}
+        ))}
       </div>
 
-      {/* Add Employee Modal */}
+      {/* 13-Section Multi-Step Registration Wizard Modal */}
       {showAddModal && (
         <div className="fixed inset-0 bg-navy/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn">
-          <div className="bg-white rounded-xl border border-border max-w-lg w-full p-6 shadow-xl space-y-4">
+          <div className="bg-white rounded-xl border border-border max-w-3xl w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-border pb-3">
-              <h2 className="text-base font-bold text-navy flex items-center space-x-2">
-                <UserPlus className="w-5 h-5 text-primary" />
-                <span>Onboard New Employee</span>
-              </h2>
+              <div>
+                <h2 className="text-base font-bold text-navy flex items-center space-x-2">
+                  <UserPlus className="w-5 h-5 text-primary" />
+                  <span>Comprehensive Employee Master Profile Wizard</span>
+                </h2>
+                <p className="text-xs text-text-muted">
+                  Sections A through M with automated branch sequence and login identifier generation.
+                </p>
+              </div>
               <button onClick={() => setShowAddModal(false)} className="text-text-subtle hover:text-text-main">
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <form onSubmit={handleAddEmployee} className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold mb-1">First Name *</label>
-                  <input
-                    required
-                    value={form.first_name}
-                    onChange={(e) => setForm({ ...form, first_name: e.target.value })}
-                    className="w-full px-3 py-2 border border-border rounded-lg focus:ring-1 focus:ring-primary"
-                    placeholder="e.g. Ramesh"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold mb-1">Last Name *</label>
-                  <input
-                    required
-                    value={form.last_name}
-                    onChange={(e) => setForm({ ...form, last_name: e.target.value })}
-                    className="w-full px-3 py-2 border border-border rounded-lg focus:ring-1 focus:ring-primary"
-                    placeholder="e.g. Kumar"
-                  />
-                </div>
-              </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold mb-1">Work Email *</label>
-                  <input
-                    required
-                    type="email"
-                    value={form.email}
-                    onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    className="w-full px-3 py-2 border border-border rounded-lg focus:ring-1 focus:ring-primary"
-                    placeholder="ramesh.k@humeen.com"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold mb-1">Phone Number</label>
-                  <input
-                    value={form.phone}
-                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                    className="w-full px-3 py-2 border border-border rounded-lg focus:ring-1 focus:ring-primary"
-                    placeholder="+91 98765 43210"
-                  />
-                </div>
+            {/* Generated Identifiers Banner */}
+            <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg flex items-center justify-between text-xs">
+              <div>
+                <span className="font-semibold text-blue-900">Branch Employee ID: </span>
+                <span className="font-mono font-bold text-blue-700 bg-white px-2 py-0.5 rounded border border-blue-200">{idPreview.code}</span>
               </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold mb-1">Department</label>
-                  <select
-                    value={form.department}
-                    onChange={(e) => setForm({ ...form, department: e.target.value })}
-                    className="w-full px-3 py-2 border border-border rounded-lg bg-white"
-                  >
-                    <option value="Engineering">Engineering</option>
-                    <option value="Sales">Sales &amp; Marketing</option>
-                    <option value="Human Resources">Human Resources</option>
-                    <option value="Finance">Finance &amp; Accounts</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-semibold mb-1">Branch Location</label>
-                  <select
-                    value={form.branch_id}
-                    onChange={(e) => setForm({ ...form, branch_id: e.target.value })}
-                    className="w-full px-3 py-2 border border-border rounded-lg bg-white"
-                  >
-                    <option value="">Default (Chennai HQ)</option>
-                    {branches.map((b) => (
-                      <option key={b.id} value={b.id}>{b.name}</option>
-                    ))}
-                  </select>
-                </div>
+              <div>
+                <span className="font-semibold text-blue-900">Internal Login Identifier: </span>
+                <span className="font-mono font-bold text-blue-700 bg-white px-2 py-0.5 rounded border border-blue-200">{idPreview.login}</span>
               </div>
+            </div>
 
-              <div className="flex justify-end space-x-2 pt-3 border-t border-border">
+            {/* Wizard Navigation Tabs */}
+            <div className="flex space-x-2 border-b border-border text-xs overflow-x-auto pb-1">
+              {[
+                { id: 'personal', label: 'A: Personal' },
+                { id: 'parents', label: 'B: Parents/Guardian' },
+                { id: 'address', label: 'C: Address' },
+                { id: 'identity', label: 'D: Government Identity' },
+                { id: 'bank', label: 'E: Bank & Salary' },
+                { id: 'contract', label: 'K: Contract/Bond' },
+              ].map(tab => (
                 <button
+                  key={tab.id}
                   type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 border border-border rounded-lg hover:bg-slate-50 font-medium"
+                  onClick={() => setActiveTab(tab.id as any)}
+                  className={`px-3 py-1.5 rounded-t-lg font-bold border-b-2 transition-colors ${
+                    activeTab === tab.id
+                      ? 'border-primary text-primary bg-primary/5'
+                      : 'border-transparent text-text-muted hover:text-navy'
+                  }`}
                 >
-                  Cancel
+                  {tab.label}
                 </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-primary hover:bg-primary-hover text-white rounded-lg font-semibold"
-                >
-                  Confirm Onboarding
-                </button>
+              ))}
+            </div>
+
+            <form onSubmit={handleAddEmployee} className="space-y-4 text-xs">
+              {activeTab === 'personal' && (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-semibold mb-1 text-navy">First Name *</label>
+                      <input
+                        type="text"
+                        required
+                        value={form.first_name}
+                        onChange={(e) => setForm({ ...form, first_name: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg"
+                        placeholder="e.g. Deepak"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1 text-navy">Last Name *</label>
+                      <input
+                        type="text"
+                        required
+                        value={form.last_name}
+                        onChange={(e) => setForm({ ...form, last_name: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg"
+                        placeholder="e.g. S"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-semibold mb-1 text-navy">Assigned Branch *</label>
+                      <select
+                        value={form.branch_id}
+                        onChange={(e) => setForm({ ...form, branch_id: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg bg-white"
+                      >
+                        {branches.map(b => (
+                          <option key={b.id} value={b.id}>{b.name} ({b.code})</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1 text-navy">Work Mode</label>
+                      <select
+                        value={form.work_mode}
+                        onChange={(e) => setForm({ ...form, work_mode: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg bg-white"
+                      >
+                        <option value="On-site">On-site</option>
+                        <option value="Hybrid">Hybrid</option>
+                        <option value="Remote">Remote</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-semibold mb-1 text-navy">Official Email (Auto-filled / Custom)</label>
+                      <input
+                        type="email"
+                        value={form.email || idPreview.login}
+                        onChange={(e) => setForm({ ...form, email: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg font-mono bg-slate-50"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1 text-navy">Primary Contact Phone *</label>
+                      <input
+                        type="text"
+                        required
+                        value={form.phone}
+                        onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg"
+                        placeholder="+91 98765 43210"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'parents' && (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-semibold mb-1 text-navy">Father's Full Name</label>
+                      <input
+                        type="text"
+                        value={form.father_name}
+                        onChange={(e) => setForm({ ...form, father_name: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg"
+                        placeholder="Father Name"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1 text-navy">Mother's Full Name</label>
+                      <input
+                        type="text"
+                        value={form.mother_name}
+                        onChange={(e) => setForm({ ...form, mother_name: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg"
+                        placeholder="Mother Name"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-semibold mb-1 text-navy">Guardian Name (Optional)</label>
+                      <input
+                        type="text"
+                        value={form.guardian_name}
+                        onChange={(e) => setForm({ ...form, guardian_name: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg"
+                        placeholder="Guardian Name"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1 text-navy">Emergency Contact Phone</label>
+                      <input
+                        type="text"
+                        value={form.guardian_phone}
+                        onChange={(e) => setForm({ ...form, guardian_phone: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg"
+                        placeholder="+91 98765 00000"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'address' && (
+                <div className="space-y-3">
+                  <div>
+                    <label className="block font-semibold mb-1 text-navy">Current Address Line</label>
+                    <input
+                      type="text"
+                      value={form.current_address_line}
+                      onChange={(e) => setForm({ ...form, current_address_line: e.target.value })}
+                      className="w-full px-3 py-2 border border-border rounded-lg"
+                      placeholder="Door No, Street Name, Area"
+                    />
+                  </div>
+                  <div className="grid grid-cols-3 gap-3">
+                    <div>
+                      <label className="block font-semibold mb-1 text-navy">City</label>
+                      <input
+                        type="text"
+                        value={form.current_city}
+                        onChange={(e) => setForm({ ...form, current_city: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1 text-navy">State</label>
+                      <input
+                        type="text"
+                        value={form.current_state}
+                        onChange={(e) => setForm({ ...form, current_state: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1 text-navy">PIN Code</label>
+                      <input
+                        type="text"
+                        value={form.current_pincode}
+                        onChange={(e) => setForm({ ...form, current_pincode: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg"
+                        placeholder="600001"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'identity' && (
+                <div className="space-y-3">
+                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 text-xs">
+                    <span className="font-bold">UIDAI & DPDP Compliance Notice:</span> Full Aadhaar is NOT mandatory. The first 8 digits are masked by default (`XXXX-XXXX-1234`). All sensitive government IDs are encrypted at rest.
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-semibold mb-1 text-navy">PAN Number</label>
+                      <input
+                        type="text"
+                        value={form.pan_number}
+                        onChange={(e) => setForm({ ...form, pan_number: e.target.value.toUpperCase() })}
+                        className="w-full px-3 py-2 border border-border rounded-lg font-mono"
+                        placeholder="ABCDE1234F"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1 text-navy">Aadhaar (Optional, Masked)</label>
+                      <input
+                        type="text"
+                        value={form.aadhaar_masked}
+                        onChange={(e) => setForm({ ...form, aadhaar_masked: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg font-mono"
+                        placeholder="XXXX-XXXX-1234"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block font-semibold mb-1 text-navy">Passport Number (Optional)</label>
+                    <input
+                      type="text"
+                      value={form.passport_number}
+                      onChange={(e) => setForm({ ...form, passport_number: e.target.value.toUpperCase() })}
+                      className="w-full px-3 py-2 border border-border rounded-lg font-mono"
+                      placeholder="J1234567"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'bank' && (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-semibold mb-1 text-navy">Bank Name</label>
+                      <input
+                        type="text"
+                        value={form.bank_name}
+                        onChange={(e) => setForm({ ...form, bank_name: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg"
+                        placeholder="HDFC Bank / ICICI Bank"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1 text-navy">Bank IFSC Code</label>
+                      <input
+                        type="text"
+                        value={form.bank_ifsc}
+                        onChange={(e) => setForm({ ...form, bank_ifsc: e.target.value.toUpperCase() })}
+                        className="w-full px-3 py-2 border border-border rounded-lg font-mono"
+                        placeholder="HDFC0001234"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block font-semibold mb-1 text-navy">Salary Account Number</label>
+                    <input
+                      type="text"
+                      value={form.bank_account_number}
+                      onChange={(e) => setForm({ ...form, bank_account_number: e.target.value })}
+                      className="w-full px-3 py-2 border border-border rounded-lg font-mono"
+                      placeholder="50100234567890"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'contract' && (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-semibold mb-1 text-navy">Contract / Agreement Title</label>
+                      <input
+                        type="text"
+                        value={form.contract_title}
+                        onChange={(e) => setForm({ ...form, contract_title: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1 text-navy">Notice Period (Days)</label>
+                      <input
+                        type="number"
+                        value={form.notice_period_days}
+                        onChange={(e) => setForm({ ...form, notice_period_days: Number(e.target.value) })}
+                        className="w-full px-3 py-2 border border-border rounded-lg"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-semibold mb-1 text-navy">Highest Qualification</label>
+                      <input
+                        type="text"
+                        value={form.highest_qualification}
+                        onChange={(e) => setForm({ ...form, highest_qualification: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1 text-navy">Experience (Years)</label>
+                      <input
+                        type="text"
+                        value={form.total_experience_years}
+                        onChange={(e) => setForm({ ...form, total_experience_years: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex justify-between items-center pt-4 border-t border-border">
+                <span className="text-text-muted text-[11px]">
+                  All inputs are validated server-side against MySQL 8.4 schema constraints.
+                </span>
+                <div className="flex space-x-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddModal(false)}
+                    className="px-4 py-2 border border-border rounded-lg hover:bg-slate-50 font-medium"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-primary hover:bg-primary-hover text-white rounded-lg font-semibold"
+                  >
+                    Complete &amp; Submit Master Profile
+                  </button>
+                </div>
               </div>
             </form>
           </div>
         </div>
       )}
 
-      {/* Employee Details Modal */}
+      {/* Full Master Profile Modal with Native Print Action */}
       {selectedEmp && (
         <div className="fixed inset-0 bg-navy/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fadeIn">
-          <div className="bg-white rounded-xl border border-border max-w-md w-full p-6 shadow-xl space-y-4">
+          <div className="bg-white rounded-xl border border-border max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-border pb-3">
-              <h2 className="text-base font-bold text-navy flex items-center space-x-2">
-                <Users className="w-5 h-5 text-primary" />
-                <span>Employee Details</span>
-              </h2>
-              <button onClick={() => setSelectedEmp(null)} className="text-text-subtle hover:text-text-main">
-                <X className="w-5 h-5" />
-              </button>
+              <div>
+                <h2 className="text-base font-bold text-navy flex items-center space-x-2">
+                  <Users className="w-5 h-5 text-primary" />
+                  <span>Employee Full Master Record</span>
+                </h2>
+                <span className="text-xs text-text-muted font-mono">{selectedEmp.employee_code} | {selectedEmp.login_identifier || selectedEmp.email}</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={handlePrintProfile}
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-navy rounded-lg font-semibold text-xs flex items-center space-x-1"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>Print Document</span>
+                </button>
+                <button onClick={() => setSelectedEmp(null)} className="text-text-subtle hover:text-text-main">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
-            <div className="space-y-3 text-xs">
-              <div className="p-3 bg-surface-secondary rounded-lg border border-border flex items-center space-x-3">
-                <div className="w-10 h-10 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center text-sm">
-                  {selectedEmp.first_name[0]}{selectedEmp.last_name[0]}
-                </div>
+
+            <div className="space-y-4 text-xs">
+              <div className="p-4 bg-slate-50 border border-border rounded-lg flex items-center justify-between">
                 <div>
-                  <div className="font-bold text-navy text-sm">{selectedEmp.first_name} {selectedEmp.last_name}</div>
-                  <div className="text-text-muted font-mono">{selectedEmp.employee_code}</div>
+                  <div className="text-sm font-bold text-navy">{selectedEmp.first_name} {selectedEmp.last_name}</div>
+                  <div className="text-text-muted">Branch: {selectedEmp.branch_id ? branchMap.get(selectedEmp.branch_id) || 'Chennai' : 'Chennai HQ'}</div>
+                </div>
+                <div className="text-right">
+                  <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded font-bold">{selectedEmp.status}</span>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-2 text-text-muted">
-                <div>Email: <span className="text-text-main font-medium">{selectedEmp.email}</span></div>
-                <div>Phone: <span className="text-text-main font-medium">{selectedEmp.phone || 'N/A'}</span></div>
-                <div>Branch: <span className="text-text-main font-medium">{selectedEmp.branch_id ? branchMap.get(selectedEmp.branch_id) || 'Assigned' : 'Global'}</span></div>
-                <div>Status: <span className="text-emerald-700 font-bold">{selectedEmp.status}</span></div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="p-3 border border-border rounded-lg space-y-1">
+                  <div className="font-bold text-navy border-b pb-1 mb-1">Contact &amp; Account</div>
+                  <div>Official Email: <span className="font-mono">{selectedEmp.email}</span></div>
+                  <div>Phone: <span>{selectedEmp.phone || 'N/A'}</span></div>
+                  <div>Work Mode: <span>{selectedEmp.work_mode || 'On-site'}</span></div>
+                </div>
+                <div className="p-3 border border-border rounded-lg space-y-1">
+                  <div className="font-bold text-navy border-b pb-1 mb-1">Protected Statutory (DPDP Masked)</div>
+                  <div>PAN: <span className="font-mono">{selectedEmp.profile?.pan_number || '****'}</span></div>
+                  <div>Aadhaar: <span className="font-mono">{selectedEmp.profile?.aadhaar_masked || 'XXXX-XXXX-****'}</span></div>
+                  <div>Bank A/C: <span className="font-mono">{selectedEmp.profile?.bank_account_number || '****'}</span></div>
+                </div>
               </div>
             </div>
+
             <div className="flex justify-end pt-3 border-t border-border">
               <button
                 onClick={() => setSelectedEmp(null)}

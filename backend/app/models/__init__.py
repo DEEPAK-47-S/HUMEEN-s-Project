@@ -38,6 +38,15 @@ from app.models.ai import (
     AIConversation, AIMessage, AIAgentExecution, AIToolExecution,
     AIUsageRecord, AIApproval, AIAgentEvent
 )
+from app.models.finance import (
+    Invoice, InvoiceItem, Payment, CashFlowEntry
+)
+from app.models.support import (
+    SupportCategory, SupportTicket, TicketComment
+)
+from app.models.procurement import (
+    Vendor, PurchaseRequest, PurchaseRequestItem, PurchaseOrder, InventoryItem, StockMovement
+)
 
 __all__ = [
     "Base",
@@ -58,5 +67,8 @@ __all__ = [
     "LeaveApproval", "LeaveAccrual",
     "PerformanceCycle", "KPI", "PerformanceGoal", "EmployeeReview", "ImprovementPlan",
     "AIConversation", "AIMessage", "AIAgentExecution", "AIToolExecution",
-    "AIUsageRecord", "AIApproval", "AIAgentEvent"
+    "AIUsageRecord", "AIApproval", "AIAgentEvent",
+    "Invoice", "InvoiceItem", "Payment", "CashFlowEntry",
+    "SupportCategory", "SupportTicket", "TicketComment",
+    "Vendor", "PurchaseRequest", "PurchaseRequestItem", "PurchaseOrder", "InventoryItem", "StockMovement"
 ]

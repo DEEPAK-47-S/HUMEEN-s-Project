@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, DateTime, Boolean, ForeignKey, Text
+from sqlalchemy import Column, String, DateTime, Boolean, ForeignKey, Text, Numeric, Integer
 from sqlalchemy.orm import relationship
 from app.database.session import Base
 
@@ -60,7 +60,13 @@ class Department(Base):
     branch_id = Column(String(36), ForeignKey("branches.id", ondelete="SET NULL"), nullable=True)
     name = Column(String(100), nullable=False) # Engineering, Sales, HR, Finance, Operations
     code = Column(String(30), nullable=False)
+    head_id = Column(String(36), nullable=True)
+    cost_center = Column(String(50), nullable=True)
+    budget = Column(Numeric(14, 2), default=0.0)
+    employee_capacity = Column(Integer, default=50)
+    is_active = Column(Boolean, default=True)
     created_at = Column(DateTime, default=utc_now)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
 
     company = relationship("Company", back_populates="departments")
     branch = relationship("Branch", back_populates="departments")

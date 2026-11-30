@@ -1,0 +1,29 @@
+{
+  "timestamp": "2026-11-29T22:45:07+0530",
+  "database_engine": "MySQL 8.4 LTS (InnoDB, port 3307)",
+  "database_name": "humeen_prod",
+  "total_virtual_users": 100,
+  "max_concurrent_in_flight_observed": 100,
+  "total_requests": 1000,
+  "successful_requests_200": 1000,
+  "failed_requests": 0,
+  "error_rate_pct": 0.0,
+  "total_test_duration_sec": 64.13,
+  "throughput_req_per_sec": 15.59,
+  "latency_metrics_ms": {
+    "min": 1350.1,
+    "p50": 2248.06,
+    "p90": 3740.69,
+    "p95": 30344.33,
+    "p99": 40180.52,
+    "max": 42673.15,
+    "mean": 4816.77
+  },
+  "mysql_84_telemetry": {
+    "max_used_connections": 75,
+    "threads_connected": 26,
+    "slow_queries_count": 0,
+    "innodb_row_lock_waits": 0,
+    "innodb_row_lock_time_avg_ms": 0.0
+  }
+}

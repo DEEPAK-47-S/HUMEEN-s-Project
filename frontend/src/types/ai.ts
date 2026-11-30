@@ -5,6 +5,7 @@ export interface AgentMetadata {
   id: string;
   display_name: string;
   department: string;
+  department_code?: string;
   description: string;
   module_status: ModuleStatus;
   agent_status: AgentStatus;

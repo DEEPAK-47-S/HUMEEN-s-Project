@@ -1,93 +1,193 @@
-import React, { useState } from 'react';
-import { Receipt, DollarSign, TrendingUp, TrendingDown, Plus, Download, FileText, CheckCircle, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import {
+  Receipt, DollarSign, TrendingUp, TrendingDown, Plus, Download,
+  CheckCircle, AlertCircle, Clock, CreditCard, RefreshCw, Check, ArrowDownLeft
+} from 'lucide-react';
+import api from '../../services/api';
+import { useAuthStore } from '../../stores/authStore';
+
+interface InvoiceItem {
+  id: string;
+  description: string;
+  quantity: number;
+  unit_price: number;
+  tax_amount: number;
+  total_amount: number;
+}
 
 interface Invoice {
   id: string;
-  invoiceNumber: string;
-  clientName: string;
-  amount: string;
-  gstAmount: string;
-  total: string;
-  issueDate: string;
-  dueDate: string;
-  status: 'PAID' | 'PENDING' | 'OVERDUE';
+  invoice_number: string;
+  client_name: string;
+  subtotal: number;
+  tax_amount: number;
+  total_amount: number;
+  paid_amount: number;
+  balance_due: number;
+  status: string;
+  issue_date: string;
+  due_date: string;
+  is_interstate: boolean;
+  notes?: string;
+  items?: InvoiceItem[];
+}
+
+interface CashFlowEntry {
+  id: string;
+  entry_type: string;
+  amount: number;
+  entry_date: string;
+  category: string;
+  bank_account: string;
+  description: string;
+  reference_id?: string;
 }
 
 export const FinancePage: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'invoices' | 'expenses' | 'gst'>('invoices');
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [notification, setNotification] = useState<string | null>(null);
+  const { user } = useAuthStore();
+  const isFounder = (user as any)?.role === 'FOUNDER' || (user as any)?.role === 'ADMIN' || user?.roles?.some(r => ['Founder', 'Super Admin', 'FOUNDER', 'ADMIN'].includes(r));
 
-  const [invoicesList, setInvoicesList] = useState<Invoice[]>([
-    {
-      id: 'inv-001',
-      invoiceNumber: 'INV-2026-081',
-      clientName: 'Apex Logistics Chennai Pvt Ltd',
-      amount: '₹3,50,000',
-      gstAmount: '₹63,000 (18% GST)',
-      total: '₹4,13,000',
-      issueDate: '2026-11-15',
-      dueDate: '2026-11-30',
-      status: 'PAID',
-    },
-    {
-      id: 'inv-002',
-      invoiceNumber: 'INV-2026-082',
-      clientName: 'Kovai Tex Machineries Ltd',
-      amount: '₹1,80,000',
-      gstAmount: '₹32,400 (18% GST)',
-      total: '₹2,12,400',
-      issueDate: '2026-11-20',
-      dueDate: '2026-12-05',
-      status: 'PENDING',
-    },
-    {
-      id: 'inv-003',
-      invoiceNumber: 'INV-2026-083',
-      clientName: 'Annur Agro Food Processors',
-      amount: '₹5,20,000',
-      gstAmount: '₹93,600 (18% GST)',
-      total: '₹6,13,600',
-      issueDate: '2026-10-25',
-      dueDate: '2026-11-10',
-      status: 'OVERDUE',
-    },
-  ]);
-
-  const [newInv, setNewInv] = useState({
-    clientName: '',
-    amount: '',
+  const [activeTab, setActiveTab] = useState<'invoices' | 'cash_flow'>('invoices');
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [cashFlow, setCashFlow] = useState<CashFlowEntry[]>([]);
+  const [summary, setSummary] = useState({
+    total_receivables: 0,
+    total_payables: 0,
+    net_operating_cash: 0,
   });
 
-  const handleExportGST = () => {
-    setNotification('GSTR-1 report exported successfully as CSV!');
-    setTimeout(() => setNotification(null), 3000);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notification, setNotification] = useState<string | null>(null);
+
+  // Filters
+  const [statusFilter, setStatusFilter] = useState<string>('');
+  const [searchTerm, setSearchTerm] = useState<string>('');
+
+  // Modals
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showPaymentModal, setShowPaymentModal] = useState<Invoice | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Form states
+  const [newInv, setNewInv] = useState({
+    clientName: '',
+    description: 'Enterprise IT Consultancy & Development Services',
+    amount: '',
+    isInterstate: false,
+  });
+
+  const [paymentForm, setPaymentForm] = useState({
+    amount: '',
+    paymentMode: 'NEFT / RTGS',
+    referenceNumber: '',
+  });
+
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const [sumRes, invRes] = await Promise.all([
+        api.get('/finance/summary').catch(() => ({ data: { total_receivables: 0, total_payables: 0, net_operating_cash: 0 } })),
+        api.get(`/finance/invoices${statusFilter ? `?status=${statusFilter}` : ''}${searchTerm ? `&search=${encodeURIComponent(searchTerm)}` : ''}`),
+      ]);
+
+      setSummary(sumRes.data);
+      const invoiceList = Array.isArray(invRes.data) ? invRes.data : (invRes.data?.invoices || []);
+      setInvoices(invoiceList);
+    } catch (err: any) {
+      setError(err?.response?.data?.detail || 'Failed to load financial records from backend.');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleCreateInvoice = (e: React.FormEvent) => {
+  const fetchCashFlow = async () => {
+    try {
+      const res = await api.get('/finance/cash-flow');
+      setCashFlow(res.data || []);
+    } catch (err: any) {
+      console.error('Failed to load cash flow', err);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, [statusFilter]);
+
+  useEffect(() => {
+    if (activeTab === 'cash_flow') {
+      fetchCashFlow();
+    }
+  }, [activeTab]);
+
+  const handleCreateInvoice = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newInv.clientName || !newInv.amount) return;
-    const numAmt = parseFloat(newInv.amount) || 100000;
-    const gst = Math.round(numAmt * 0.18);
-    const total = numAmt + gst;
 
-    const created: Invoice = {
-      id: `inv-00${invoicesList.length + 1}`,
-      invoiceNumber: `INV-2026-0${80 + invoicesList.length + 1}`,
-      clientName: newInv.clientName,
-      amount: `₹${numAmt.toLocaleString('en-IN')}`,
-      gstAmount: `₹${gst.toLocaleString('en-IN')} (18% GST)`,
-      total: `₹${total.toLocaleString('en-IN')}`,
-      issueDate: new Date().toISOString().slice(0, 10),
-      dueDate: new Date(Date.now() + 15 * 86400000).toISOString().slice(0, 10),
-      status: 'PENDING'
-    };
+    try {
+      setSubmitting(true);
+      const decAmount = parseFloat(newInv.amount);
 
-    setInvoicesList([created, ...invoicesList]);
-    setShowCreateModal(false);
-    setNewInv({ clientName: '', amount: '' });
-    setNotification(`Invoice ${created.invoiceNumber} created successfully!`);
-    setTimeout(() => setNotification(null), 3000);
+      await api.post('/finance/invoices', {
+        client_name: newInv.clientName,
+        due_days: 30,
+        place_of_supply: newInv.isInterstate ? 'Karnataka' : 'Tamil Nadu',
+        is_interstate: newInv.isInterstate,
+        items: [
+          {
+            description: newInv.description,
+            hsn_sac_code: '998313',
+            quantity: 1.0,
+            unit_price: decAmount,
+            tax_rate: 18.0,
+          },
+        ],
+      });
+
+      setShowCreateModal(false);
+      setNewInv({ clientName: '', description: 'Enterprise IT Consultancy & Development Services', amount: '', isInterstate: false });
+      setNotification('Tax invoice draft successfully created and persisted in database.');
+      fetchData();
+    } catch (err: any) {
+      alert(err?.response?.data?.detail || 'Failed to create invoice.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleApproveInvoice = async (invoiceId: string) => {
+    try {
+      await api.post(`/finance/invoices/${invoiceId}/approve`, { notes: 'Approved for issuance by Founder' });
+      setNotification('Invoice approved and officially issued! Ready for customer payment.');
+      fetchData();
+    } catch (err: any) {
+      alert(err?.response?.data?.detail || 'Approval failed.');
+    }
+  };
+
+  const handleRecordPayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!showPaymentModal || !paymentForm.amount) return;
+
+    try {
+      setSubmitting(true);
+      await api.post(`/finance/invoices/${showPaymentModal.id}/payments`, {
+        amount: parseFloat(paymentForm.amount),
+        payment_mode: paymentForm.paymentMode,
+        reference_number: paymentForm.referenceNumber,
+      });
+
+      setShowPaymentModal(null);
+      setPaymentForm({ amount: '', paymentMode: 'NEFT / RTGS', referenceNumber: '' });
+      setNotification('Payment recorded successfully! Balance updated and cash flow entry generated.');
+      fetchData();
+    } catch (err: any) {
+      alert(err?.response?.data?.detail || 'Payment recording failed.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -100,19 +200,19 @@ export const FinancePage: React.FC = () => {
             <h1 className="text-2xl font-bold text-gray-900">Finance & Accounting</h1>
           </div>
           <p className="text-sm text-gray-500 mt-1">
-            Track enterprise billings, 18% GST invoices, cash flow, and monthly profit & loss.
+            Real database-backed enterprise invoicing, dynamic GST (18%), atomic payments, and cash flow ledgers.
           </p>
         </div>
         <div className="flex items-center space-x-3">
-          <button 
+          <button
             type="button"
-            onClick={handleExportGST}
-            className="inline-flex items-center space-x-2 bg-white border border-border hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-xs"
+            onClick={fetchData}
+            className="inline-flex items-center space-x-1.5 bg-white border border-border hover:bg-gray-50 text-gray-700 px-3 py-2 rounded-lg text-sm font-medium transition-colors shadow-xs"
           >
-            <Download className="w-4 h-4" />
-            <span>Export GST GSTR-1</span>
+            <RefreshCw className="w-4 h-4" />
+            <span>Refresh</span>
           </button>
-          <button 
+          <button
             type="button"
             onClick={() => setShowCreateModal(true)}
             className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm"
@@ -130,33 +230,33 @@ export const FinancePage: React.FC = () => {
         </div>
       )}
 
-      {/* Metrics Row */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-xl border border-border shadow-xs">
-          <div className="text-xs font-semibold text-text-muted uppercase">Monthly Revenue (Nov 2026)</div>
-          <div className="text-2xl font-bold text-gray-900 mt-2">₹12,39,000</div>
-          <div className="flex items-center space-x-1 text-xs text-emerald-600 font-medium mt-1">
-            <TrendingUp className="w-3.5 h-3.5" />
-            <span>+14.2% vs last month</span>
-          </div>
+      {error && (
+        <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold rounded-lg flex items-center justify-between">
+          <span>{error}</span>
+          <button onClick={() => setError(null)} className="text-rose-600 hover:text-rose-900 font-bold">×</button>
         </div>
+      )}
+
+      {/* Metrics Row */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white p-5 rounded-xl border border-border shadow-xs">
           <div className="text-xs font-semibold text-text-muted uppercase">Pending Receivables</div>
-          <div className="text-2xl font-bold text-amber-600 mt-2">₹8,26,000</div>
-          <div className="text-xs text-text-muted mt-1">2 invoices awaiting clearance</div>
-        </div>
-        <div className="bg-white p-5 rounded-xl border border-border shadow-xs">
-          <div className="text-xs font-semibold text-text-muted uppercase">Operating Expenses</div>
-          <div className="text-2xl font-bold text-gray-900 mt-2">₹5,40,000</div>
-          <div className="flex items-center space-x-1 text-xs text-rose-500 font-medium mt-1">
-            <TrendingDown className="w-3.5 h-3.5" />
-            <span>Under planned budget</span>
+          <div className="text-2xl font-bold text-amber-600 mt-2">
+            ₹{(summary.total_receivables ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
           </div>
+          <div className="text-xs text-text-muted mt-1">Outstanding customer invoice balances</div>
         </div>
         <div className="bg-white p-5 rounded-xl border border-border shadow-xs">
-          <div className="text-xs font-semibold text-text-muted uppercase">GST Liability (18%)</div>
-          <div className="text-2xl font-bold text-primary mt-2">₹1,89,000</div>
-          <div className="text-xs text-emerald-600 font-medium mt-1">Input Credit adjusted</div>
+          <div className="text-xs font-semibold text-text-muted uppercase">Net Operating Cash</div>
+          <div className="text-2xl font-bold text-emerald-600 mt-2">
+            ₹{(summary.net_operating_cash ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+          </div>
+          <div className="text-xs text-emerald-600 font-medium mt-1">Cleared bank receipts</div>
+        </div>
+        <div className="bg-white p-5 rounded-xl border border-border shadow-xs">
+          <div className="text-xs font-semibold text-text-muted uppercase">GST Tax System</div>
+          <div className="text-2xl font-bold text-primary mt-2">18.00% GST</div>
+          <div className="text-xs text-text-muted mt-1">Intra-State: CGST 9% + SGST 9% | Inter-State: IGST 18%</div>
         </div>
       </div>
 
@@ -171,115 +271,356 @@ export const FinancePage: React.FC = () => {
           Invoices & Receivables
         </button>
         <button
-          onClick={() => setActiveTab('expenses')}
+          onClick={() => setActiveTab('cash_flow')}
           className={`pb-3 text-sm font-medium border-b-2 transition-colors ${
-            activeTab === 'expenses' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-700'
+            activeTab === 'cash_flow' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-700'
           }`}
         >
-          Operational Expenses
-        </button>
-        <button
-          onClick={() => setActiveTab('gst')}
-          className={`pb-3 text-sm font-medium border-b-2 transition-colors ${
-            activeTab === 'gst' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-700'
-          }`}
-        >
-          GST & Compliance (TN 33)
+          Cash Flow & Bank Ledger
         </button>
       </div>
 
-      {/* Table Content */}
-      <div className="bg-white border border-border rounded-xl shadow-xs overflow-hidden">
-        <table className="w-full text-sm text-left">
-          <thead className="bg-gray-50 text-xs font-semibold text-gray-500 uppercase border-b border-border">
-            <tr>
-              <th className="px-6 py-3">Invoice #</th>
-              <th className="px-6 py-3">Client Name</th>
-              <th className="px-6 py-3">Taxable Value</th>
-              <th className="px-6 py-3">GST (18%)</th>
-              <th className="px-6 py-3">Total Amount</th>
-              <th className="px-6 py-3">Due Date</th>
-              <th className="px-6 py-3">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {invoicesList.map((inv) => (
-              <tr key={inv.id} className="hover:bg-gray-50 transition-colors">
-                <td className="px-6 py-4 font-mono font-medium text-primary">{inv.invoiceNumber}</td>
-                <td className="px-6 py-4 font-medium text-gray-900">{inv.clientName}</td>
-                <td className="px-6 py-4 text-gray-700 font-mono">{inv.amount}</td>
-                <td className="px-6 py-4 text-gray-500 font-mono text-xs">{inv.gstAmount}</td>
-                <td className="px-6 py-4 text-gray-900 font-mono font-semibold">{inv.total}</td>
-                <td className="px-6 py-4 text-gray-600">{inv.dueDate}</td>
-                <td className="px-6 py-4">
-                  <span
-                    className={`inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                      inv.status === 'PAID'
-                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                        : inv.status === 'PENDING'
-                        ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                        : 'bg-rose-50 text-rose-700 border border-rose-200'
-                    }`}
-                  >
-                    {inv.status === 'PAID' ? (
-                      <CheckCircle className="w-3 h-3" />
-                    ) : (
-                      <AlertCircle className="w-3 h-3" />
-                    )}
-                    <span>{inv.status}</span>
-                  </span>
-                </td>
+      {/* INVOICES TAB */}
+      {activeTab === 'invoices' && (
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="flex items-center space-x-2 w-full sm:w-auto">
+              <input
+                type="text"
+                placeholder="Search by client or invoice #..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && fetchData()}
+                className="text-xs px-3 py-2 border border-border rounded-lg w-full sm:w-64 focus:outline-none focus:ring-1 focus:ring-primary"
+              />
+              <button
+                type="button"
+                onClick={fetchData}
+                className="px-3 py-2 text-xs bg-gray-100 hover:bg-gray-200 rounded-lg text-gray-700 font-medium"
+              >
+                Search
+              </button>
+            </div>
+            <div className="flex items-center space-x-2">
+              <span className="text-xs text-gray-500">Filter status:</span>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="text-xs px-3 py-1.5 border border-border rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-primary"
+              >
+                <option value="">All Statuses</option>
+                <option value="draft">Draft</option>
+                <option value="issued">Issued</option>
+                <option value="partially paid">Partially Paid</option>
+                <option value="paid">Paid</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="bg-white border border-border rounded-xl shadow-xs overflow-hidden">
+            {loading ? (
+              <div className="p-8 text-center text-sm text-gray-500">Loading invoices from database...</div>
+            ) : invoices.length === 0 ? (
+              <div className="p-8 text-center text-sm text-gray-500">No invoices found matching criteria.</div>
+            ) : (
+              <table className="w-full text-sm text-left">
+                <thead className="bg-gray-50 text-xs font-semibold text-gray-500 uppercase border-b border-border">
+                  <tr>
+                    <th className="px-6 py-3">Invoice #</th>
+                    <th className="px-6 py-3">Client Entity</th>
+                    <th className="px-6 py-3">Subtotal</th>
+                    <th className="px-6 py-3">GST Tax</th>
+                    <th className="px-6 py-3">Total Amount</th>
+                    <th className="px-6 py-3">Balance Due</th>
+                    <th className="px-6 py-3">Status</th>
+                    <th className="px-6 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {invoices.map((inv) => (
+                    <tr key={inv.id} className="hover:bg-gray-50 transition-colors">
+                      <td className="px-6 py-4 font-mono font-medium text-primary">{inv.invoice_number}</td>
+                      <td className="px-6 py-4 font-medium text-gray-900">
+                        {inv.client_name}
+                        {inv.is_interstate && <span className="ml-1 text-[10px] bg-blue-100 text-blue-700 px-1 rounded">IGST</span>}
+                      </td>
+                      <td className="px-6 py-4 text-gray-700 font-mono">₹{Number(inv.subtotal).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
+                      <td className="px-6 py-4 text-gray-500 font-mono text-xs">₹{Number(inv.tax_amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
+                      <td className="px-6 py-4 text-gray-900 font-mono font-semibold">₹{Number(inv.total_amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
+                      <td className="px-6 py-4 text-amber-700 font-mono font-semibold">
+                        ₹{(inv.balance_due != null ? Number(inv.balance_due) : (Number(inv.total_amount || 0) - Number(inv.paid_amount || 0))).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      </td>
+                      <td className="px-6 py-4">
+                        <span
+                          className={`inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                            inv.status === 'Paid'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : inv.status === 'Partially Paid'
+                              ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                              : inv.status === 'Issued'
+                              ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                              : 'bg-gray-100 text-gray-700 border border-gray-300'
+                          }`}
+                        >
+                          {inv.status === 'Paid' ? <CheckCircle className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
+                          <span>{inv.status}</span>
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-right space-x-1 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            window.print();
+                          }}
+                          title="Print / Save PDF"
+                          className="px-2 py-1 text-xs bg-slate-100 hover:bg-slate-200 text-navy rounded font-medium border border-border"
+                        >
+                          Print / PDF
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const recipient = prompt("Enter client billing email to dispatch invoice:", "billing@client.com");
+                            if (!recipient) return;
+                            try {
+                              const res = await api.post(`/finance/invoices/${inv.id}/send`, { channel: "EMAIL", recipient });
+                              if (res.data.status === "CONFIG_PENDING") {
+                                alert(`[Configuration Required] ${res.data.message}`);
+                              } else {
+                                alert(res.data.message);
+                              }
+                            } catch (e: any) {
+                              alert("Email dispatch error: " + (e?.response?.data?.detail || e.message));
+                            }
+                          }}
+                          title="Email Invoice"
+                          className="px-2 py-1 text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 rounded font-medium border border-blue-200"
+                        >
+                          Email
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const recipient = prompt("Enter verified client phone for WhatsApp notification (+91...):", "+919876543210");
+                            if (!recipient) return;
+                            try {
+                              const res = await api.post(`/finance/invoices/${inv.id}/send`, { channel: "WHATSAPP", recipient });
+                              if (res.data.status === "CONFIG_PENDING") {
+                                alert(`[Configuration Required] ${res.data.message}`);
+                              } else {
+                                alert(res.data.message);
+                              }
+                            } catch (e: any) {
+                              alert("WhatsApp dispatch error: " + (e?.response?.data?.detail || e.message));
+                            }
+                          }}
+                          title="Send WhatsApp Notification"
+                          className="px-2 py-1 text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded font-medium border border-emerald-200"
+                        >
+                          WhatsApp
+                        </button>
+                        {['draft', 'pending_approval'].includes((inv.status || '').toLowerCase()) && isFounder && (
+                          <button
+                            type="button"
+                            onClick={() => handleApproveInvoice(inv.id)}
+                            className="px-2.5 py-1 text-xs bg-emerald-600 hover:bg-emerald-700 text-white rounded font-medium shadow-xs"
+                          >
+                            Approve (Level B)
+                          </button>
+                        )}
+                        {(inv.status === 'Issued' || inv.status === 'Partially Paid') && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowPaymentModal(inv);
+                              setPaymentForm({ amount: String(inv.balance_due), paymentMode: 'NEFT / RTGS', referenceNumber: '' });
+                            }}
+                            className="px-2.5 py-1 text-xs bg-primary hover:bg-primary-hover text-white rounded font-medium shadow-xs"
+                          >
+                            Pay
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* CASH FLOW TAB */}
+      {activeTab === 'cash_flow' && (
+        <div className="bg-white border border-border rounded-xl shadow-xs overflow-hidden">
+          <table className="w-full text-sm text-left">
+            <thead className="bg-gray-50 text-xs font-semibold text-gray-500 uppercase border-b border-border">
+              <tr>
+                <th className="px-6 py-3">Date</th>
+                <th className="px-6 py-3">Category</th>
+                <th className="px-6 py-3">Bank Account</th>
+                <th className="px-6 py-3">Description</th>
+                <th className="px-6 py-3">Reference #</th>
+                <th className="px-6 py-3 text-right">Amount</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {cashFlow.map((cf) => (
+                <tr key={cf.id} className="hover:bg-gray-50 transition-colors">
+                  <td className="px-6 py-4 text-gray-600 font-mono text-xs">{cf.entry_date}</td>
+                  <td className="px-6 py-4 font-medium text-gray-900">{cf.category}</td>
+                  <td className="px-6 py-4 text-gray-600 text-xs">{cf.bank_account}</td>
+                  <td className="px-6 py-4 text-gray-700">{cf.description}</td>
+                  <td className="px-6 py-4 font-mono text-xs text-primary">{cf.reference_id || 'N/A'}</td>
+                  <td className={`px-6 py-4 font-mono font-semibold text-right ${cf.entry_type === 'INFLOW' ? 'text-emerald-600' : 'text-rose-600'}`}>
+                    {cf.entry_type === 'INFLOW' ? '+' : '-'}₹{Number(cf.amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                  </td>
+                </tr>
+              ))}
+              {cashFlow.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-6 py-8 text-center text-gray-500">No cash flow entries recorded yet.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
 
-      {/* Create Invoice Modal */}
+      {/* CREATE INVOICE MODAL */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy/40 backdrop-blur-xs">
           <div className="bg-white rounded-lg border border-border shadow-xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-border pb-3">
-              <h3 className="text-base font-bold text-navy">Generate New Client Invoice</h3>
+              <h3 className="text-base font-bold text-navy">Generate New GST Tax Invoice</h3>
               <button onClick={() => setShowCreateModal(false)} className="text-text-muted hover:text-text-main text-lg font-bold">×</button>
             </div>
             <form onSubmit={handleCreateInvoice} className="space-y-3">
               <div>
                 <label className="block text-xs font-semibold text-text-main mb-1">Client Entity Name</label>
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   required
-                  placeholder="e.g. Coimbatore Textile Automation Ltd" 
+                  placeholder="e.g. Coimbatore Textile Automation Ltd"
                   value={newInv.clientName}
                   onChange={(e) => setNewInv({ ...newInv, clientName: e.target.value })}
                   className="w-full text-xs p-2 border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-text-main mb-1">Taxable Amount (₹ INR)</label>
-                <input 
-                  type="number" 
+                <label className="block text-xs font-semibold text-text-main mb-1">Service Line Description</label>
+                <input
+                  type="text"
                   required
-                  placeholder="250000" 
+                  value={newInv.description}
+                  onChange={(e) => setNewInv({ ...newInv, description: e.target.value })}
+                  className="w-full text-xs p-2 border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-text-main mb-1">Taxable Amount (₹ INR)</label>
+                <input
+                  type="number"
+                  required
+                  placeholder="250000"
                   value={newInv.amount}
                   onChange={(e) => setNewInv({ ...newInv, amount: e.target.value })}
                   className="w-full text-xs p-2 border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
                 />
-                <span className="text-[10px] text-text-muted mt-1 block">18% GST (CGST 9% + SGST 9%) will be calculated automatically.</span>
+              </div>
+              <div className="flex items-center space-x-2 pt-1">
+                <input
+                  type="checkbox"
+                  id="interstate"
+                  checked={newInv.isInterstate}
+                  onChange={(e) => setNewInv({ ...newInv, isInterstate: e.target.checked })}
+                  className="rounded text-primary focus:ring-primary"
+                />
+                <label htmlFor="interstate" className="text-xs text-gray-700 font-medium">Inter-State Supply (IGST 18% instead of CGST+SGST)</label>
               </div>
               <div className="flex items-center justify-end space-x-2 pt-3 border-t border-border">
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   onClick={() => setShowCreateModal(false)}
                   className="px-3 py-1.5 text-xs border border-border rounded text-text-muted hover:bg-surface-secondary"
                 >
                   Cancel
                 </button>
-                <button 
+                <button
                   type="submit"
-                  className="px-4 py-1.5 text-xs bg-primary hover:bg-primary-hover text-white rounded font-semibold shadow-xs"
+                  disabled={submitting}
+                  className="px-4 py-1.5 text-xs bg-primary hover:bg-primary-hover text-white rounded font-semibold shadow-xs disabled:opacity-50"
                 >
-                  Confirm &amp; Issue
+                  {submitting ? 'Creating...' : 'Create Draft'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* RECORD PAYMENT MODAL */}
+      {showPaymentModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy/40 backdrop-blur-xs">
+          <div className="bg-white rounded-lg border border-border shadow-xl max-w-md w-full p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <div>
+                <h3 className="text-base font-bold text-navy">Record Customer Receipt</h3>
+                <div className="text-xs text-gray-500 font-mono mt-0.5">{showPaymentModal.invoice_number} — Balance: ₹{Number(showPaymentModal.balance_due).toLocaleString('en-IN')}</div>
+              </div>
+              <button onClick={() => setShowPaymentModal(null)} className="text-text-muted hover:text-text-main text-lg font-bold">×</button>
+            </div>
+            <form onSubmit={handleRecordPayment} className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-text-main mb-1">Receipt Amount (₹ INR)</label>
+                <input
+                  type="number"
+                  required
+                  step="0.01"
+                  max={Number(showPaymentModal.balance_due)}
+                  value={paymentForm.amount}
+                  onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })}
+                  className="w-full text-xs p-2 border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-text-main mb-1">Payment Channel</label>
+                <select
+                  value={paymentForm.paymentMode}
+                  onChange={(e) => setPaymentForm({ ...paymentForm, paymentMode: e.target.value })}
+                  className="w-full text-xs p-2 border border-border rounded bg-white focus:outline-none focus:ring-1 focus:ring-primary"
+                >
+                  <option value="NEFT / RTGS">NEFT / RTGS</option>
+                  <option value="Bank Transfer">Bank Transfer</option>
+                  <option value="Cheque">Cheque</option>
+                  <option value="UPI">UPI</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-text-main mb-1">UTR / Bank Reference Number</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. UTR-HDFC-998811"
+                  value={paymentForm.referenceNumber}
+                  onChange={(e) => setPaymentForm({ ...paymentForm, referenceNumber: e.target.value })}
+                  className="w-full text-xs p-2 border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary font-mono"
+                />
+              </div>
+              <div className="flex items-center justify-end space-x-2 pt-3 border-t border-border">
+                <button
+                  type="button"
+                  onClick={() => setShowPaymentModal(null)}
+                  className="px-3 py-1.5 text-xs border border-border rounded text-text-muted hover:bg-surface-secondary"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-4 py-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white rounded font-semibold shadow-xs disabled:opacity-50"
+                >
+                  {submitting ? 'Recording...' : 'Confirm Receipt'}
                 </button>
               </div>
             </form>

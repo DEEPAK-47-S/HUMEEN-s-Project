@@ -26,24 +26,54 @@ from app.ai.services.usage_service import UsageService
 from app.ai.services.approval_service import ApprovalService
 from app.ai.provider import OpenAIProviderProtocol, LiveOpenAIResponsesProvider
 from app.ai.tools import execute_tool, APPROVED_LEVEL_B_EXECUTORS
-from app.ai.agents.hr_agent import HRAgent
-from app.ai.agents.crm_agent import CRMAgent
-from app.ai.agents.project_agent import ProjectAgent
+from app.ai.agents.hr_agent import HRAgent, AttendanceAgent, LeaveAgent, RecruitmentAgent
+from app.ai.agents.crm_agent import CRMAgent, PipelineAgent
+from app.ai.agents.venture_agent import ClientAgent, DealAgent
+from app.ai.agents.project_agent import ProjectAgent, TaskDeliveryAgent
+from app.ai.agents.finance_agent import FinanceAgent, InvoiceAgent, PaymentAgent
+from app.ai.agents.security_agent import SecurityGovernanceAgent, AuditComplianceAgent
+from app.ai.agents.operations_agent import OperationsAgent, InventoryAgent
+from app.ai.agents.support_agent import SupportAgent, SLAAgent
+from app.ai.agents.automation_agent import AutomationAgent
 from app.ai.orchestrator import FounderOrchestrator
 
 logger = logging.getLogger("humeen.ai.runner")
 
 AGENT_DEFINITIONS = {
     FounderOrchestrator.AGENT_ID: FounderOrchestrator,
-    HRAgent.AGENT_ID: HRAgent,
+    FounderOrchestrator.NEXUS_AGENT_ID: FounderOrchestrator,
     CRMAgent.AGENT_ID: CRMAgent,
+    PipelineAgent.AGENT_ID: PipelineAgent,
+    ClientAgent.AGENT_ID: ClientAgent,
+    DealAgent.AGENT_ID: DealAgent,
+    FinanceAgent.AGENT_ID: FinanceAgent,
+    InvoiceAgent.AGENT_ID: InvoiceAgent,
+    PaymentAgent.AGENT_ID: PaymentAgent,
+    HRAgent.AGENT_ID: HRAgent,
+    AttendanceAgent.AGENT_ID: AttendanceAgent,
+    LeaveAgent.AGENT_ID: LeaveAgent,
+    RecruitmentAgent.AGENT_ID: RecruitmentAgent,
     ProjectAgent.AGENT_ID: ProjectAgent,
+    TaskDeliveryAgent.AGENT_ID: TaskDeliveryAgent,
+    SecurityGovernanceAgent.AGENT_ID: SecurityGovernanceAgent,
+    AuditComplianceAgent.AGENT_ID: AuditComplianceAgent,
+    OperationsAgent.AGENT_ID: OperationsAgent,
+    InventoryAgent.AGENT_ID: InventoryAgent,
+    SupportAgent.AGENT_ID: SupportAgent,
+    SLAAgent.AGENT_ID: SLAAgent,
+    AutomationAgent.AGENT_ID: AutomationAgent,
 }
 
 DELEGATION_TARGETS = {
     "dispatch_hr_agent": HRAgent.AGENT_ID,
     "dispatch_crm_agent": CRMAgent.AGENT_ID,
+    "dispatch_venture_agent": ClientAgent.AGENT_ID,
     "dispatch_project_agent": ProjectAgent.AGENT_ID,
+    "dispatch_finance_agent": FinanceAgent.AGENT_ID,
+    "dispatch_support_agent": SupportAgent.AGENT_ID,
+    "dispatch_operations_agent": OperationsAgent.AGENT_ID,
+    "dispatch_security_agent": SecurityGovernanceAgent.AGENT_ID,
+    "dispatch_automation_agent": AutomationAgent.AGENT_ID,
 }
 
 
@@ -114,7 +144,7 @@ class AIRunner:
 
         # 3. Handle Unconfigured State Honestly (zero-key safe mode)
         resolved_provider = provider or cls._provider_override
-        if not ai_config.OPENAI_ENABLED:
+        if not resolved_provider and not ai_config.OPENAI_ENABLED:
             raise AIDisabledException()
 
         if resolved_provider is None and not ai_config.is_configured():

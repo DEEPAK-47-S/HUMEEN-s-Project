@@ -1,0 +1,305 @@
+from typing import List, Optional, Dict, Any
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy.orm import Session
+from sqlalchemy import func
+from decimal import Decimal
+
+from app.database.session import get_db
+from app.models.core import Company
+from app.models.identity import User
+from app.models.finance import Invoice, InvoiceItem, Payment, CashFlowEntry
+from app.schemas.finance import (
+    InvoiceCreate, InvoiceUpdate, InvoiceResponse,
+    PaymentCreate, PaymentResponse,
+    CashFlowResponse, FinanceSummaryResponse
+)
+from app.services.finance_service import FinanceService
+from app.middleware.auth_middleware import (
+    get_current_user, require_roles, get_branch_scope, get_user_roles
+)
+
+router = APIRouter()
+
+FINANCE_ROLES = ["Founder", "Super Admin", "Finance Manager", "Branch Manager"]
+FOUNDER_ROLES = ["Founder", "Super Admin"]
+
+
+def _get_company_id(db: Session) -> str:
+    comp = db.query(Company).first()
+    if not comp:
+        raise HTTPException(status_code=400, detail="Company not configured")
+    return comp.id
+
+
+# ---------------- DASHBOARD SUMMARY ----------------
+@router.get("/summary", response_model=FinanceSummaryResponse)
+def get_finance_summary(
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(require_roles(FINANCE_ROLES)),
+    db: Session = Depends(get_db),
+):
+    comp_id = _get_company_id(db)
+    summary = FinanceService.get_financial_summary(
+        db=db,
+        company_id=comp_id,
+        branch_id=branch_scope,
+    )
+    return summary
+
+
+# ---------------- INVOICES ----------------
+@router.get("/invoices")
+def list_invoices(
+    status: Optional[str] = None,
+    client_id: Optional[str] = None,
+    search: Optional[str] = None,
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(require_roles(FINANCE_ROLES)),
+    db: Session = Depends(get_db),
+):
+    comp_id = _get_company_id(db)
+    query = db.query(Invoice).filter(Invoice.company_id == comp_id)
+
+    if branch_scope:
+        query = query.filter(Invoice.branch_id == branch_scope)
+    if status:
+        query = query.filter(func.lower(Invoice.status) == status.lower())
+    if client_id:
+        query = query.filter(Invoice.client_id == client_id)
+    if search:
+        s = f"%{search}%"
+        query = query.filter(
+            (Invoice.invoice_number.ilike(s)) | (Invoice.client_name.ilike(s))
+        )
+
+    total = query.count()
+    invoices = (
+        query.order_by(Invoice.created_at.desc())
+        .offset((page - 1) * limit)
+        .limit(limit)
+        .all()
+    )
+
+    return {
+        "total": total,
+        "page": page,
+        "limit": limit,
+        "invoices": [InvoiceResponse.from_orm(inv) for inv in invoices],
+    }
+
+
+@router.get("/invoices/{invoice_id}", response_model=InvoiceResponse)
+def get_invoice_detail(
+    invoice_id: str,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(require_roles(FINANCE_ROLES)),
+    db: Session = Depends(get_db),
+):
+    comp_id = _get_company_id(db)
+    query = db.query(Invoice).filter(Invoice.id == invoice_id, Invoice.company_id == comp_id)
+    if branch_scope:
+        query = query.filter(Invoice.branch_id == branch_scope)
+    invoice = query.first()
+
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    return invoice
+
+
+@router.post("/invoices", response_model=InvoiceResponse, status_code=status.HTTP_201_CREATED)
+def create_invoice(
+    payload: InvoiceCreate,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(require_roles(FINANCE_ROLES)),
+    db: Session = Depends(get_db),
+):
+    comp_id = _get_company_id(db)
+    target_branch = branch_scope or payload.branch_id or current_user.default_branch_id
+
+    # Format items for FinanceService
+    items_data = [item.dict() for item in payload.items]
+
+    try:
+        inv = FinanceService.create_invoice_draft(
+            db=db,
+            company_id=comp_id,
+            client_name=payload.client_name,
+            items=items_data,
+            branch_id=target_branch,
+            client_id=payload.client_id,
+            place_of_supply=payload.place_of_supply,
+            is_interstate=payload.is_interstate,
+            due_days=payload.due_days,
+            notes=payload.notes,
+            user_id=current_user.id,
+        )
+        return inv
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.put("/invoices/{invoice_id}", response_model=InvoiceResponse)
+def update_invoice_draft(
+    invoice_id: str,
+    payload: InvoiceUpdate,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(require_roles(FINANCE_ROLES)),
+    db: Session = Depends(get_db),
+):
+    comp_id = _get_company_id(db)
+    query = db.query(Invoice).filter(Invoice.id == invoice_id, Invoice.company_id == comp_id)
+    if branch_scope:
+        query = query.filter(Invoice.branch_id == branch_scope)
+    invoice = query.first()
+
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    if invoice.status != "Draft":
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot edit invoice in '{invoice.status}' status. Only Draft invoices may be modified.",
+        )
+
+    if payload.client_name is not None:
+        invoice.client_name = payload.client_name
+    if payload.place_of_supply is not None:
+        invoice.place_of_supply = payload.place_of_supply
+    if payload.is_interstate is not None:
+        invoice.is_interstate = payload.is_interstate
+    if payload.gstin is not None:
+        invoice.gstin = payload.gstin
+    if payload.notes is not None:
+        invoice.notes = payload.notes
+
+    db.commit()
+    db.refresh(invoice)
+    return invoice
+
+
+@router.post("/invoices/{invoice_id}/approve", response_model=InvoiceResponse)
+def approve_invoice(
+    invoice_id: str,
+    notes: Optional[str] = None,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(require_roles(FOUNDER_ROLES)),  # Enforce Level B Founder approval
+    db: Session = Depends(get_db),
+):
+    comp_id = _get_company_id(db)
+    try:
+        inv = FinanceService.approve_invoice(
+            db=db,
+            company_id=comp_id,
+            invoice_id=invoice_id,
+            user_id=current_user.id,
+            notes=notes,
+        )
+        return inv
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+# ---------------- PAYMENTS ----------------
+@router.get("/invoices/{invoice_id}/payments", response_model=List[PaymentResponse])
+def get_invoice_payments(
+    invoice_id: str,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(require_roles(FINANCE_ROLES)),
+    db: Session = Depends(get_db),
+):
+    comp_id = _get_company_id(db)
+    invoice = db.query(Invoice).filter(Invoice.id == invoice_id, Invoice.company_id == comp_id).first()
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+
+    payments = (
+        db.query(Payment)
+        .filter(Payment.invoice_id == invoice_id, Payment.company_id == comp_id)
+        .order_by(Payment.payment_date.desc())
+        .all()
+    )
+    return payments
+
+
+@router.post("/invoices/{invoice_id}/payments", response_model=PaymentResponse, status_code=status.HTTP_201_CREATED)
+def record_payment(
+    invoice_id: str,
+    payload: PaymentCreate,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(require_roles(FINANCE_ROLES)),
+    db: Session = Depends(get_db),
+):
+    comp_id = _get_company_id(db)
+    try:
+        payment = FinanceService.record_payment(
+            db=db,
+            company_id=comp_id,
+            invoice_id=invoice_id,
+            amount=payload.amount,
+            payment_mode=payload.payment_mode,
+            reference_number=payload.reference_number,
+            notes=payload.notes,
+            user_id=current_user.id,
+        )
+        return payment
+    except ValueError as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+# ---------------- CASH FLOW ----------------
+@router.get("/cash-flow", response_model=List[CashFlowResponse])
+def get_cash_flow(
+    limit: int = Query(50, ge=1, le=200),
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(require_roles(FINANCE_ROLES)),
+    db: Session = Depends(get_db),
+):
+    comp_id = _get_company_id(db)
+    query = db.query(CashFlowEntry).filter(CashFlowEntry.company_id == comp_id)
+    if branch_scope:
+        query = query.filter(CashFlowEntry.branch_id == branch_scope)
+
+    entries = query.order_by(CashFlowEntry.entry_date.desc(), CashFlowEntry.created_at.desc()).limit(limit).all()
+    return entries
+
+
+# ---------------- INVOICE NOTIFICATIONS & DISPATCH (EMAIL / WHATSAPP) ----------------
+from app.services.invoice_communication_service import InvoiceCommunicationAdapter
+from pydantic import BaseModel
+
+class InvoiceDispatchPayload(BaseModel):
+    channel: str # "EMAIL" or "WHATSAPP"
+    recipient: str
+
+@router.post("/invoices/{invoice_id}/send")
+def dispatch_invoice_notification(
+    invoice_id: str,
+    payload: InvoiceDispatchPayload,
+    current_user: User = Depends(require_roles(FINANCE_ROLES)),
+    db: Session = Depends(get_db),
+):
+    inv = db.query(Invoice).filter(Invoice.id == invoice_id).first()
+    if not inv:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+
+    if payload.channel.upper() == "EMAIL":
+        result = InvoiceCommunicationAdapter.send_invoice_email(
+            recipient_email=payload.recipient,
+            invoice_number=inv.invoice_number,
+            customer_name=inv.customer_name,
+            amount=float(inv.total_amount),
+        )
+    elif payload.channel.upper() == "WHATSAPP":
+        result = InvoiceCommunicationAdapter.send_invoice_whatsapp(
+            recipient_phone=payload.recipient,
+            invoice_number=inv.invoice_number,
+            customer_name=inv.customer_name,
+            amount=float(inv.total_amount),
+        )
+    else:
+        raise HTTPException(status_code=400, detail="Unsupported channel. Must be EMAIL or WHATSAPP.")
+
+    return result

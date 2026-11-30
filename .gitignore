@@ -29,18 +29,21 @@ ENV/
 env/
 .env.local
 
+# Environment variables
+.env
+backend/.env
+backend/.env.*
+frontend/.env
+*.env.production
+
 # Databases & Local state
 *.db
 *.sqlite
 *.sqlite3
+*.rdb
+*.backup*
 humeen.db
 backend/humeen.db
-
-# Environment variables
-.env
-backend/.env
-frontend/.env
-*.env.production
 
 # Node / Frontend
 node_modules/

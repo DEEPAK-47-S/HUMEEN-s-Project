@@ -25,6 +25,7 @@ class AgentMetadata(BaseModel):
     id: str
     display_name: str
     department: str
+    department_code: Optional[str] = None
     description: str
     module_status: ModuleStatus
     agent_status: AgentStatus

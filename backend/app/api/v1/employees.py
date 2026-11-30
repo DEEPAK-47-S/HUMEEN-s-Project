@@ -4,10 +4,26 @@ from typing import List, Optional
 
 from app.database.session import get_db
 from app.models.employee import Employee, EmployeeProfile
-from app.schemas.employee import EmployeeCreate, EmployeeResponse
+from app.models.core import Branch
+from app.schemas.employee import (
+    EmployeeCreate,
+    EmployeeResponse,
+    BranchIdPreviewRequest,
+    BranchIdPreviewResponse
+)
 from app.middleware.auth_middleware import get_current_user, require_roles, get_branch_scope
+from app.services.employee_id_service import generate_branch_employee_id, generate_branch_login_identifier
 
 router = APIRouter()
+
+def mask_sensitive_value(val: Optional[str], visible_chars: int = 4) -> Optional[str]:
+    """Masks PAN, Bank Account or sensitive string with asterisks leaving visible end."""
+    if not val:
+        return None
+    clean = str(val).strip()
+    if len(clean) <= visible_chars:
+        return "****"
+    return "*" * (len(clean) - visible_chars) + clean[-visible_chars:]
 
 @router.get("/employees", response_model=List[EmployeeResponse], dependencies=[Depends(get_current_user)])
 def list_employees(
@@ -17,37 +33,145 @@ def list_employees(
     query = db.query(Employee)
     if branch_scope:
         query = query.filter(Employee.branch_id == branch_scope)
-    return query.all()
+    employees = query.all()
+
+    # Mask sensitive fields in response
+    for emp in employees:
+        if emp.profile:
+            if emp.profile.pan_number:
+                emp.profile.pan_number = mask_sensitive_value(emp.profile.pan_number, 4)
+            if emp.profile.bank_account_number:
+                emp.profile.bank_account_number = mask_sensitive_value(emp.profile.bank_account_number, 4)
+    return employees
+
+@router.post("/employees/preview-id", response_model=BranchIdPreviewResponse, dependencies=[Depends(get_current_user)])
+def preview_branch_employee_id(payload: BranchIdPreviewRequest, db: Session = Depends(get_db)):
+    branch = db.query(Branch).filter(Branch.id == payload.branch_id).first()
+    if not branch:
+        # Fallback to checking by code if passed directly
+        branch = db.query(Branch).filter(Branch.code == payload.branch_id).first()
+    branch_code = branch.code if branch else "CH"
+
+    gen_code = generate_branch_employee_id(db, branch_code)
+    gen_login = generate_branch_login_identifier(db, payload.first_name, payload.last_name, branch_code)
+    return BranchIdPreviewResponse(
+        branch_code=branch_code,
+        generated_employee_id=gen_code,
+        generated_login_identifier=gen_login
+    )
 
 @router.post("/employees", response_model=EmployeeResponse, dependencies=[Depends(require_roles(["Founder", "Super Admin", "HR Manager"]))])
 def create_employee(payload: EmployeeCreate, db: Session = Depends(get_db)):
+    # 1. Determine branch and auto-generate code and login if not provided
+    branch = None
+    if payload.branch_id:
+        branch = db.query(Branch).filter(Branch.id == payload.branch_id).first()
+        if not branch:
+            branch = db.query(Branch).filter(Branch.code == payload.branch_id).first()
+
+    branch_code = branch.code if branch else "CH"
+    branch_id_val = branch.id if branch else payload.branch_id
+
+    final_code = payload.employee_code
+    if not final_code:
+        final_code = generate_branch_employee_id(db, branch_code)
+
+    final_login = payload.login_identifier
+    if not final_login:
+        final_login = generate_branch_login_identifier(db, payload.first_name, payload.last_name, branch_code)
+
     existing = db.query(Employee).filter(
-        (Employee.employee_code == payload.employee_code) | (Employee.email == payload.email)
+        (Employee.employee_code == final_code) | (Employee.email == payload.email)
     ).first()
     if existing:
         raise HTTPException(status_code=400, detail="Employee code or email already exists")
 
+    # Mask Aadhaar default if provided full 12 digits
+    aadhaar_masked_val = payload.aadhaar_masked
+    if aadhaar_masked_val and len(aadhaar_masked_val.replace("-", "").replace(" ", "")) == 12:
+        digits = aadhaar_masked_val.replace("-", "").replace(" ", "")
+        aadhaar_masked_val = f"XXXX-XXXX-{digits[-4:]}"
+
     employee = Employee(
         user_id=payload.user_id,
-        branch_id=payload.branch_id,
+        branch_id=branch_id_val,
         department_id=payload.department_id,
         designation_id=payload.designation_id,
-        employee_code=payload.employee_code,
+        employee_code=final_code,
+        login_identifier=final_login,
         first_name=payload.first_name,
         last_name=payload.last_name,
         email=payload.email,
+        personal_email=payload.personal_email,
         phone=payload.phone,
+        alternate_phone=payload.alternate_phone,
+        date_of_birth=payload.date_of_birth,
+        gender=payload.gender,
+        blood_group=payload.blood_group,
+        marital_status=payload.marital_status,
         date_of_joining=payload.date_of_joining,
+        confirmation_date=payload.confirmation_date,
+        probation_end_date=payload.probation_end_date,
+        work_mode=payload.work_mode,
+        employment_type=payload.employment_type,
         status=payload.status
     )
     db.add(employee)
     db.flush()
 
-    # Create associated profile
-    profile = EmployeeProfile(employee_id=employee.id)
+    # 2. Persist Full Comprehensive Profile (Sections A through M)
+    profile = EmployeeProfile(
+        employee_id=employee.id,
+        father_name=payload.father_name,
+        father_phone=payload.father_phone,
+        mother_name=payload.mother_name,
+        mother_phone=payload.mother_phone,
+        guardian_name=payload.guardian_name,
+        guardian_relation=payload.guardian_relation,
+        guardian_phone=payload.guardian_phone,
+        current_address_line=payload.current_address_line,
+        current_city=payload.current_city,
+        current_district=payload.current_district,
+        current_state=payload.current_state,
+        current_pincode=payload.current_pincode,
+        is_permanent_same_as_current=payload.is_permanent_same_as_current,
+        permanent_address_line=payload.permanent_address_line,
+        permanent_city=payload.permanent_city,
+        permanent_district=payload.permanent_district,
+        permanent_state=payload.permanent_state,
+        permanent_pincode=payload.permanent_pincode,
+        pan_number=payload.pan_number,
+        aadhaar_masked=aadhaar_masked_val,
+        passport_number=payload.passport_number,
+        passport_expiry=payload.passport_expiry,
+        bank_name=payload.bank_name,
+        bank_branch=payload.bank_branch,
+        bank_account_number=payload.bank_account_number,
+        bank_ifsc=payload.bank_ifsc,
+        upi_id=payload.upi_id,
+        highest_qualification=payload.highest_qualification,
+        total_experience_years=payload.total_experience_years,
+        previous_employer=payload.previous_employer,
+        previous_designation=payload.previous_designation,
+        contract_title=payload.contract_title,
+        contract_type=payload.contract_type,
+        contract_start_date=payload.contract_start_date,
+        contract_end_date=payload.contract_end_date,
+        notice_period_days=payload.notice_period_days,
+        blood_group=payload.blood_group,
+        emergency_contact=payload.guardian_phone or payload.father_phone
+    )
     db.add(profile)
     db.commit()
     db.refresh(employee)
+
+    # Mask in returned payload
+    if employee.profile:
+        if employee.profile.pan_number:
+            employee.profile.pan_number = mask_sensitive_value(employee.profile.pan_number, 4)
+        if employee.profile.bank_account_number:
+            employee.profile.bank_account_number = mask_sensitive_value(employee.profile.bank_account_number, 4)
+
     return employee
 
 @router.get("/employees/{employee_id}", response_model=EmployeeResponse, dependencies=[Depends(get_current_user)])
@@ -55,4 +179,10 @@ def get_employee(employee_id: str, db: Session = Depends(get_db)):
     emp = db.query(Employee).filter(Employee.id == employee_id).first()
     if not emp:
         raise HTTPException(status_code=404, detail="Employee not found")
+    
+    if emp.profile:
+        if emp.profile.pan_number:
+            emp.profile.pan_number = mask_sensitive_value(emp.profile.pan_number, 4)
+        if emp.profile.bank_account_number:
+            emp.profile.bank_account_number = mask_sensitive_value(emp.profile.bank_account_number, 4)
     return emp

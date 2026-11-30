@@ -10,7 +10,11 @@ from app.database.session import Base
 import app.models  # noqa: F401
 
 config = context.config
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
+env_db_url = os.environ.get("DATABASE_URL") or os.environ.get("MYSQL_URL")
+if env_db_url:
+    config.set_main_option("sqlalchemy.url", env_db_url)
+elif not config.get_main_option("sqlalchemy.url"):
+    config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
@@ -29,8 +33,9 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 def run_migrations_online() -> None:
+    db_url = config.get_main_option("sqlalchemy.url") or settings.DATABASE_URL
     connectable = create_engine(
-        settings.DATABASE_URL,
+        db_url,
         poolclass=pool.NullPool,
     )
     with connectable.connect() as connection:

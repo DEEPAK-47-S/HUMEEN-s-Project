@@ -42,6 +42,7 @@ import { SupportDeskPage } from './pages/support/SupportDeskPage';
 import { ITManagementPage } from './pages/it/ITManagementPage';
 import { DocumentManagementPage } from './pages/documents/DocumentManagementPage';
 import { AnalyticsPage } from './pages/analytics/AnalyticsPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 
 const ProtectedLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const token = useAuthStore((state) => state.token);
@@ -242,6 +243,12 @@ export default function App() {
         <Route path="/analytics" element={<ProtectedLayout><AnalyticsPage /></ProtectedLayout>} />
         <Route path="/automation" element={<ProtectedLayout><WorkflowOverviewPage /></ProtectedLayout>} />
 
+        {/* Canonical Founder Redirects for Legacy / Alternative Routes */}
+        <Route path="/founder/command-center" element={<Navigate to="/founder" replace />} />
+        <Route path="/founder/ai-chat" element={<Navigate to="/founder/chat" replace />} />
+        <Route path="/founder/conversations" element={<Navigate to="/founder/chat" replace />} />
+        <Route path="/founder/ai-usage" element={<Navigate to="/founder/usage" replace />} />
+
         <Route
           path="/ai"
           element={
@@ -257,14 +264,14 @@ export default function App() {
           element={
             <ProtectedLayout>
               <FounderGuard>
-                <FounderCommandCenterPage />
+                <NotFoundPage />
               </FounderGuard>
             </ProtectedLayout>
           }
         />
 
-        {/* Fallback */}
-        <Route path="*" element={<ProtectedLayout><DashboardPage /></ProtectedLayout>} />
+        {/* Fallback 404 */}
+        <Route path="*" element={<ProtectedLayout><NotFoundPage /></ProtectedLayout>} />
       </Routes>
     </BrowserRouter>
   );

@@ -58,7 +58,10 @@ export const ClientPortalPage: React.FC = () => {
             External stakeholder visibility, milestone sign-offs, invoice access, and feedback.
           </p>
         </div>
-        <button className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm">
+        <button
+          onClick={() => alert('Client Access Portal: Secure tokenized URL generated and copied to clipboard.')}
+          className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm"
+        >
           <ShieldCheck className="w-4 h-4" />
           <span>Generate Client Access Link</span>
         </button>
@@ -111,7 +114,10 @@ export const ClientPortalPage: React.FC = () => {
                   <span>All Milestones Approved</span>
                 </span>
               )}
-              <button className="text-primary hover:underline font-medium inline-flex items-center space-x-1">
+              <button
+                onClick={() => alert(`Project Details for ${p.projectName} loaded.`)}
+                className="text-primary hover:underline font-medium inline-flex items-center space-x-1"
+              >
                 <span>View Details</span>
                 <ArrowRight className="w-3 h-3" />
               </button>

@@ -54,37 +54,164 @@ interface ChatMessageItem {
 }
 
 const AVAILABLE_AGENTS = [
+  // D01 — Vanguard
   {
     id: 'founder_orchestrator',
-    name: 'Founder Orchestrator',
-    badge: 'Executive',
-    description: 'Autonomous central coordinator. Delegates to HR, CRM & Project specialists.'
+    name: 'NEXUS Central AI Manager',
+    badge: 'D01 Vanguard',
+    description: 'Autonomous central orchestrator. Parses requests, coordinates 10 departments, and synthesizes executive rollups.'
   },
-  {
-    id: 'hr_specialist',
-    name: 'HR & People Operations',
-    badge: 'Human Resources',
-    description: 'Specialist for headcount, attendance, leaves, recruitment & appraisals.'
-  },
+  // D02 — Hunter
   {
     id: 'crm_specialist',
-    name: 'CRM & Sales Pipeline',
-    badge: 'Sales & CRM',
-    description: 'Specialist for leads, deals, 8-stage pipeline & client conversions.'
+    name: 'Lead Ingestion & Qualification',
+    badge: 'D02 Hunter',
+    description: 'Inbound leads, enrichment, prospect qualification scoring, and lead updates.'
   },
   {
+    id: 'pipeline_specialist',
+    name: 'Sales Pipeline Velocity',
+    badge: 'D02 Hunter',
+    description: '8-stage sales pipeline velocity, stage conversions, and funnel bottlenecks.'
+  },
+  // D03 — Venture
+  {
+    id: 'client_specialist',
+    name: 'Client Account Specialist',
+    badge: 'D03 Venture',
+    description: 'Enterprise client relationships, accounts, and stakeholder directories.'
+  },
+  {
+    id: 'deal_specialist',
+    name: 'Commercial Deals & Quotations',
+    badge: 'D03 Venture',
+    description: 'Commercial contract proposals, deal valuation, and deal closing (Level B).'
+  },
+  // D04 — Atlas
+  {
+    id: 'finance_specialist',
+    name: 'Financial Accounting Specialist',
+    badge: 'D04 Atlas',
+    description: 'General ledger, receivables, payables, and period cash balance rollups.'
+  },
+  {
+    id: 'invoice_specialist',
+    name: 'Tax Invoicing & GST Specialist',
+    badge: 'D04 Atlas',
+    description: '18% GST tax invoices, interstate IGST, draft generation, and invoice release (Level B).'
+  },
+  {
+    id: 'payment_specialist',
+    name: 'Payments & Reconciliation',
+    badge: 'D04 Atlas',
+    description: 'Payment receipts, bank collections, and outstanding invoice reconciliation (Level B).'
+  },
+  // D05 — Aura
+  {
+    id: 'hr_specialist',
+    name: 'People Operations Specialist',
+    badge: 'D05 Aura',
+    description: 'Workforce headcount, active employee directory, department breakdown, and profile updates.'
+  },
+  {
+    id: 'attendance_specialist',
+    name: 'Attendance & Shift Specialist',
+    badge: 'D05 Aura',
+    description: 'Clock-in/out records, late arrivals, half-day exceptions, and attendance corrections (Level B).'
+  },
+  {
+    id: 'leave_specialist',
+    name: 'Leave & Time-Off Specialist',
+    badge: 'D05 Aura',
+    description: 'Leave balance quotas (Earned, Casual, Sick), applications, and approvals/rejections (Level B).'
+  },
+  {
+    id: 'recruitment_specialist',
+    name: 'Talent & Recruitment Specialist',
+    badge: 'D05 Aura',
+    description: 'ATS job openings, candidate screening stages, and talent acquisition.'
+  },
+  // D06 — Forge
+  {
     id: 'project_specialist',
-    name: 'Project & Engineering',
-    badge: 'Operations',
-    description: 'Specialist for tasks, overdue milestones, developer workload & DWRs.'
+    name: 'Engineering Delivery Specialist',
+    badge: 'D06 Forge',
+    description: 'Engineering project delivery, milestones, progress %, and project creation (Level B).'
+  },
+  {
+    id: 'task_delivery_specialist',
+    name: 'Task & DWR Specialist',
+    badge: 'D06 Forge',
+    description: 'Sprint tasks, overdue deliverables, workload distribution, and Daily Work Reports (DWR).'
+  },
+  // D07 — Sentinel
+  {
+    id: 'security_governance_specialist',
+    name: 'Security & RBAC Governance',
+    badge: 'D07 Sentinel',
+    description: 'Security posture, role permissions, and dual-custody Level B compliance verification.'
+  },
+  {
+    id: 'audit_compliance_specialist',
+    name: 'Audit & Compliance Specialist',
+    badge: 'D07 Sentinel',
+    description: 'Audit logs, system event history, and AI execution traces.'
+  },
+  // D08 — Helm
+  {
+    id: 'operations_specialist',
+    name: 'Procurement & Vendor Specialist',
+    badge: 'D08 Helm',
+    description: 'Vendor directory, purchase requisitions, and purchase order issuance (Level B).'
+  },
+  {
+    id: 'inventory_specialist',
+    name: 'Hardware Assets & Inventory',
+    badge: 'D08 Helm',
+    description: 'IT hardware assets, SKU tracking, reorder thresholds, and Stock IN/OUT operations.'
+  },
+  // D09 — Echo
+  {
+    id: 'support_specialist',
+    name: 'Customer Support Specialist',
+    badge: 'D09 Echo',
+    description: 'Service desk tickets, issue triage, customer communications, and resolution.'
+  },
+  {
+    id: 'sla_specialist',
+    name: 'SLA Escalation Specialist',
+    badge: 'D09 Echo',
+    description: 'SLA breach tracking (Critical 4h, High 12h, Medium 24h, Low 48h) and priority escalation.'
+  },
+  // D10 — Beacon
+  {
+    id: 'automation_specialist',
+    name: 'Scheduled Workflows Specialist',
+    badge: 'D10 Beacon',
+    description: 'Automated Celery jobs, recurring workflow orchestration, and executive morning digests.'
   }
 ];
 
 const PROMPT_SUGGESTIONS = [
   {
-    label: 'Company Overview',
+    label: 'Company Overview (NEXUS)',
     prompt: 'Provide an executive summary of current operations across all departments and branches.',
     agent: 'founder_orchestrator'
+  },
+  {
+    label: 'Finance & Invoicing',
+    prompt: 'Review outstanding receivables, total payables, and check current bank cash flow.',
+    agent: 'finance_specialist'
+  },
+  {
+    label: 'Support SLA Status',
+    prompt: 'Check for any critical or high support tickets nearing or past their SLA deadline.',
+    agent: 'sla_specialist'
+  },
+  {
+    label: 'Hardware Inventory',
+    prompt: 'Show current hardware inventory levels and flag any items at or below reorder threshold.',
+    agent: 'inventory_specialist'
   },
   {
     label: 'HR & Attendance',
@@ -92,14 +219,9 @@ const PROMPT_SUGGESTIONS = [
     agent: 'hr_specialist'
   },
   {
-    label: 'Sales Pipeline',
-    prompt: 'Review the current 8-stage CRM sales pipeline, total leads, and won deal revenue.',
-    agent: 'crm_specialist'
-  },
-  {
-    label: 'Engineering Tasks',
-    prompt: 'Identify any overdue project tasks, blockers, and developer daily work reports.',
-    agent: 'project_specialist'
+    label: 'Security & Governance',
+    prompt: 'Inspect current company security posture and list any pending Level B approvals.',
+    agent: 'security_governance_specialist'
   }
 ];
 

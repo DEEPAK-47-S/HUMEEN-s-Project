@@ -4,40 +4,53 @@ from app.ai.tools import get_tool_schemas_for_agent
 
 class CRMAgent:
     """
-    CRM & Sales Pipeline Specialist Agent.
-    Specializes in lead management, 8-stage sales pipeline progression,
-    deal revenue tracking, and client account insights.
+    Lead Ingestion & Qualification Specialist Agent (D02 — Hunter).
+    Specializes in lead intake, enrichment, scoring, and lead status updates.
     """
     AGENT_ID = "crm_specialist"
-    DISPLAY_NAME = "CRM & Sales Pipeline Agent"
-    DEPARTMENT = "Sales & CRM"
+    DISPLAY_NAME = "Lead Ingestion & Qualification Specialist"
+    DEPARTMENT = "Hunter"
+    DEPARTMENT_CODE = "D02"
 
     ALLOWED_TOOLS = [
-        # Read (LEVEL_A)
         "get_leads",
         "search_leads",
-        "get_pipeline_summary",
-        "get_deal_summary",
-        "get_client_details",
-        # Write (LEVEL_A / LEVEL_B gated)
         "create_lead",
         "update_lead",
+        "get_pipeline_summary",
         "move_lead_stage",
-        "create_deal",
+        "get_deal_summary",
+        "get_clients",
     ]
 
-    SYSTEM_PROMPT = """You are the CRM & Sales Pipeline Specialist Agent for HUMEEN OS (Humeen Technologies).
-Provide sales pipeline analytics and perform verified CRM updates via registered tools.
+    SYSTEM_PROMPT = """You are the CRM & Pipeline Specialist in Department D02 (Hunter) for HUMEEN OS.
+You process new leads, score customer intent, qualify prospects, and update contact profiles.
+Always verify lead records using official tools (`get_leads`, `search_leads`, `create_lead`, `update_lead`).
+"""
 
-CAPABILITIES:
-- Track leads and revenue across the 8 pipeline stages (New Lead through Won/Lost).
-- Search leads, inspect deals and converted client accounts.
-- Create/update leads and progress pipeline stages (`create_lead`, `update_lead`, `move_lead_stage`).
-- Commercial deal creation (`create_deal`) requires Level B Founder approval.
+    @classmethod
+    def get_tool_schemas(cls) -> List[Dict[str, Any]]:
+        return get_tool_schemas_for_agent(cls.ALLOWED_TOOLS)
 
-GOVERNANCE RULES:
-1. Rely strictly on tool outputs. Never invent client details or deal totals.
-2. Respect company and branch scope strictly.
+
+class PipelineAgent:
+    """
+    Sales Pipeline Velocity Specialist Agent (D02 — Hunter).
+    Specializes in 8-stage pipeline progression and stage velocity analytics.
+    """
+    AGENT_ID = "pipeline_specialist"
+    DISPLAY_NAME = "Sales Pipeline Specialist"
+    DEPARTMENT = "Hunter"
+    DEPARTMENT_CODE = "D02"
+
+    ALLOWED_TOOLS = [
+        "get_pipeline_summary",
+        "move_lead_stage",
+    ]
+
+    SYSTEM_PROMPT = """You are the Sales Pipeline Specialist in Department D02 (Hunter) for HUMEEN OS.
+You monitor deal velocity across the 8-stage sales pipeline (New Lead through Closed Won/Lost).
+You advance verified leads across pipeline stages and report conversion bottlenecks.
 """
 
     @classmethod

@@ -63,12 +63,21 @@ export const SystemHealthPage: React.FC = () => {
 
     const now = new Date();
 
-    // 1. Root /health
+    // 1. Root /health (or /api/v1/health fallback)
     const t0 = performance.now();
     try {
-      const res = await axios.get<SystemHealth>('/health');
+      // First try configured api service (/api/v1/health) which handles backend port/proxy reliably
+      let res;
+      try {
+        res = await api.get<SystemHealth>('/health');
+      } catch {
+        res = await axios.get<SystemHealth>('/health');
+      }
       setSystemHealth({
-        ...res.data,
+        status: res.data?.status || 'healthy',
+        service: res.data?.service || 'HUMEEN OS',
+        version: res.data?.version || 'Unknown',
+        environment: res.data?.environment || 'development',
         latencyMs: Math.round(performance.now() - t0),
       });
     } catch {
@@ -126,7 +135,9 @@ export const SystemHealthPage: React.FC = () => {
       icon: Server,
       endpoint: '/health',
       status: systemHealth?.status === 'healthy' ? 'OPERATIONAL' : 'DEGRADED',
-      details: systemHealth ? `FastAPI v${systemHealth.version} • ${systemHealth.environment} mode` : 'Connecting...',
+      details: systemHealth
+        ? `FastAPI v${systemHealth.version || 'Unknown'} • ${systemHealth.environment || 'Unknown'} mode`
+        : 'Connecting...',
       latency: systemHealth?.latencyMs,
       badgeColor: 'emerald',
     },

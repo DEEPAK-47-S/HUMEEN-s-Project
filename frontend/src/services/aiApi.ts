@@ -19,6 +19,11 @@ export const aiApi = {
     return res.data;
   },
 
+  getCommandCenterMetrics: async (): Promise<any> => {
+    const res = await api.get('/ai/command-center/metrics');
+    return res.data;
+  },
+
   listAgents: async (): Promise<AgentRegistryResponse> => {
     const res = await api.get('/ai/agents');
     return res.data;

@@ -115,3 +115,36 @@ class ConversationService:
         db.commit()
         db.refresh(msg)
         return msg
+
+    @staticmethod
+    def search_conversations(
+        db: Session,
+        user_id: str,
+        query: str,
+        company_id: Optional[str] = None,
+        limit: int = 20,
+    ) -> List[AIConversation]:
+        """Search conversations by title or message content within user and company scope."""
+        q = (
+            db.query(AIConversation)
+            .filter(
+                AIConversation.user_id == user_id,
+                AIConversation.title.ilike(f"%{query}%"),
+            )
+        )
+        if company_id:
+            q = q.filter(AIConversation.company_id == company_id)
+        return q.order_by(AIConversation.updated_at.desc()).limit(limit).all()
+
+    @staticmethod
+    def delete_conversation(
+        db: Session,
+        conversation_id: str,
+        user_id: str,
+        company_id: Optional[str] = None,
+    ) -> bool:
+        """Deletes a conversation and all its cascade-related messages and executions."""
+        conv = ConversationService.get_conversation(db, conversation_id, user_id, company_id=company_id)
+        db.delete(conv)
+        db.commit()
+        return True

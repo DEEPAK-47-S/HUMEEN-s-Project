@@ -215,6 +215,121 @@ def list_registered_agents(
     )
 
 
+@router.get("/command-center/metrics", tags=["Founder Command Center"])
+def get_command_center_metrics(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(FOUNDER_ROLE_LIST)),
+):
+    """
+    Live real-time dynamic dashboard metrics for Founder AI Command Center.
+    Aggregates verified telemetry across agents, executions, approvals, budget, and audits.
+    """
+    from app.ai.schemas.agent import AgentStatus
+    from app.models.ai import AIAgentExecution, AIApproval
+    from app.models.identity import AuditLog
+    from app.models.workflow import WorkflowDefinition
+
+    from app.ai.registry import IMPLEMENTED_AGENT_IDS
+
+    comp_id = _get_default_company_id(db)
+    all_agents = agent_registry.list_all()
+    operational_agents = len([a for a in all_agents if a.id in IMPLEMENTED_AGENT_IDS])
+    not_ready_agents = len([a for a in all_agents if a.agent_status == AgentStatus.NOT_READY])
+    partial_agents = len([a for a in all_agents if a.agent_status in (AgentStatus.AVAILABLE, AgentStatus.CONFIGURED)])
+
+    total_executions = db.query(AIAgentExecution).count()
+    active_executions = db.query(AIAgentExecution).filter(AIAgentExecution.status == "RUNNING").count()
+    completed_executions = db.query(AIAgentExecution).filter(AIAgentExecution.status == "COMPLETED").count()
+    failed_executions = db.query(AIAgentExecution).filter(AIAgentExecution.status == "FAILED").count()
+    waiting_approvals_exec = db.query(AIAgentExecution).filter(AIAgentExecution.status == "WAITING_APPROVAL").count()
+
+    pending_approvals = db.query(AIApproval).filter(AIApproval.company_id == comp_id, AIApproval.status == "PENDING").count()
+    approved_approvals = db.query(AIApproval).filter(AIApproval.company_id == comp_id, AIApproval.status == "APPROVED").count()
+    rejected_approvals = db.query(AIApproval).filter(AIApproval.company_id == comp_id, AIApproval.status == "REJECTED").count()
+
+    budget = BudgetService.get_budget_status(db, comp_id)
+
+    workflows = db.query(WorkflowDefinition).filter(WorkflowDefinition.company_id == comp_id).all()
+    active_workflows = len([w for w in workflows if w.status == "ACTIVE"])
+
+    recent_execs = (
+        db.query(AIAgentExecution)
+        .order_by(AIAgentExecution.started_at.desc())
+        .limit(10)
+        .all()
+    )
+
+    recent_audit = (
+        db.query(AuditLog)
+        .order_by(AuditLog.created_at.desc())
+        .limit(10)
+        .all()
+    )
+
+    return {
+        "agents": {
+            "total_registered": len(all_agents),
+            "operational": operational_agents,
+            "partial": partial_agents,
+            "not_ready": not_ready_agents,
+        },
+        "executions": {
+            "total": total_executions,
+            "active": active_executions,
+            "completed": completed_executions,
+            "failed": failed_executions,
+            "waiting_approval": waiting_approvals_exec,
+        },
+        "approvals": {
+            "pending": pending_approvals,
+            "approved": approved_approvals,
+            "rejected": rejected_approvals,
+        },
+        "provider": {
+            "status": "ACTIVE" if ai_config.OPENAI_ENABLED and ai_config.is_configured() else "NOT_CONFIGURED",
+            "is_enabled": ai_config.OPENAI_ENABLED,
+            "is_configured": ai_config.is_configured(),
+            "default_model": ai_config.OPENAI_DEFAULT_MODEL,
+            "realtime_model": ai_config.OPENAI_REALTIME_MODEL,
+            "realtime_enabled": ai_config.OPENAI_REALTIME_ENABLED,
+            "masked_key": ai_config.get_masked_key(),
+        },
+        "budget": {
+            "daily_spent_usd": float(budget.daily_spent_usd),
+            "daily_budget_usd": float(budget.daily_budget_usd),
+            "daily_remaining_usd": float(budget.daily_remaining_usd),
+            "monthly_spent_usd": float(budget.monthly_spent_usd),
+            "monthly_budget_usd": float(budget.monthly_budget_usd),
+            "monthly_remaining_usd": float(budget.monthly_remaining_usd),
+            "budget_limit_exceeded": budget.budget_limit_exceeded,
+        },
+        "workflows": {
+            "total": len(workflows),
+            "active": active_workflows,
+        },
+        "recent_activity": [
+            {
+                "id": rx.id,
+                "agent_id": rx.agent_id,
+                "status": rx.status,
+                "instruction": rx.instruction[:80] + "..." if len(rx.instruction) > 80 else rx.instruction,
+                "duration_ms": rx.duration_ms,
+                "started_at": str(rx.started_at),
+            }
+            for rx in recent_execs
+        ],
+        "recent_audit_events": [
+            {
+                "action": ra.action,
+                "entity_type": ra.entity_type,
+                "details": ra.details,
+                "created_at": str(ra.created_at),
+            }
+            for ra in recent_audit
+        ],
+    }
+
+
 # ---------------- USAGE & BUDGET ----------------
 @router.get("/usage", response_model=BudgetStatusResponse, tags=["AI Foundation"])
 def get_ai_usage_and_budget(
@@ -264,6 +379,17 @@ def get_conversation_messages(
 ):
     comp_id = _get_default_company_id(db)
     return ConversationService.get_messages(db, conversation_id, current_user.id, company_id=comp_id)
+
+
+@router.delete("/conversations/{conversation_id}", tags=["AI Foundation"])
+def delete_conversation(
+    conversation_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(FOUNDER_ROLE_LIST)),
+):
+    comp_id = _get_default_company_id(db)
+    ConversationService.delete_conversation(db, conversation_id, current_user.id, company_id=comp_id)
+    return {"status": "DELETED", "conversation_id": conversation_id}
 
 
 # ---------------- EXECUTIONS ----------------

@@ -45,6 +45,41 @@ from app.ai.tools.write_tools import (
     assign_project_member,
     update_milestone,
 )
+from app.ai.tools.finance_tools import (
+    get_financial_summary,
+    get_invoices,
+    get_cash_flow_summary,
+    create_invoice_draft,
+    approve_invoice,
+    get_invoice_payments,
+    record_payment_receipt,
+)
+from app.ai.tools.support_tools import (
+    get_support_tickets,
+    create_support_ticket,
+    update_ticket_status,
+    get_sla_breach_report,
+    escalate_ticket,
+)
+from app.ai.tools.operations_tools import (
+    get_purchase_requests,
+    get_inventory_summary,
+    create_purchase_request,
+    approve_purchase_request,
+    get_vendors,
+    get_inventory_items,
+    log_stock_movement,
+)
+from app.ai.tools.security_tools import (
+    get_security_posture,
+    get_role_permissions,
+    get_audit_logs,
+    inspect_execution_trace,
+)
+from app.ai.tools.automation_tools import (
+    get_scheduled_workflows,
+    trigger_automation_digest,
+)
 
 # Registry of executable backend tool functions (Read + Implemented Write)
 TOOL_REGISTRY: Dict[str, Callable] = {
@@ -68,6 +103,7 @@ TOOL_REGISTRY: Dict[str, Callable] = {
     "get_pipeline_summary": get_pipeline_summary,
     "get_deal_summary": get_deal_summary,
     "get_client_details": get_client_details,
+    "get_clients": get_client_details,
     # CRM Write Tools
     "create_lead": create_lead,
     "update_lead": update_lead,
@@ -86,6 +122,41 @@ TOOL_REGISTRY: Dict[str, Callable] = {
     "update_task": update_task,
     "assign_project_member": assign_project_member,
     "update_milestone": update_milestone,
+
+    # Finance Tools
+    "get_financial_summary": get_financial_summary,
+    "get_invoices": get_invoices,
+    "get_cash_flow_summary": get_cash_flow_summary,
+    "create_invoice_draft": create_invoice_draft,
+    "approve_invoice": approve_invoice,
+    "get_invoice_payments": get_invoice_payments,
+    "record_payment_receipt": record_payment_receipt,
+
+    # Support Tools
+    "get_support_tickets": get_support_tickets,
+    "create_support_ticket": create_support_ticket,
+    "update_ticket_status": update_ticket_status,
+    "get_sla_breach_report": get_sla_breach_report,
+    "escalate_ticket": escalate_ticket,
+
+    # Operations & Inventory Tools
+    "get_purchase_requests": get_purchase_requests,
+    "get_inventory_summary": get_inventory_summary,
+    "create_purchase_request": create_purchase_request,
+    "approve_purchase_request": approve_purchase_request,
+    "get_vendors": get_vendors,
+    "get_inventory_items": get_inventory_items,
+    "log_stock_movement": log_stock_movement,
+
+    # Security & Governance Tools
+    "get_security_posture": get_security_posture,
+    "get_role_permissions": get_role_permissions,
+    "get_audit_logs": get_audit_logs,
+    "inspect_execution_trace": inspect_execution_trace,
+
+    # Automation Tools
+    "get_scheduled_workflows": get_scheduled_workflows,
+    "trigger_automation_digest": trigger_automation_digest,
 }
 
 # Explicit allowlist of Level B write tools permitted after human approval
@@ -96,6 +167,9 @@ APPROVED_LEVEL_B_EXECUTORS: Dict[str, Callable] = {
     "update_employee_record": update_employee_record,
     "create_deal": create_deal,
     "create_project": create_project,
+    "approve_invoice": approve_invoice,
+    "record_payment_receipt": record_payment_receipt,
+    "approve_purchase_request": approve_purchase_request,
 }
 
 # OpenAI Responses API Function Schemas (flat format: {"type": "function", "name": ..., "description": ..., "parameters": ...})
@@ -524,6 +598,329 @@ RESPONSES_TOOL_SCHEMAS: Dict[str, Dict[str, Any]] = {
                 "title": {"type": "string"},
             },
             "required": ["milestone_id"],
+        },
+    },
+
+    # ---------------- FINANCE TOOLS ----------------
+    "get_financial_summary": {
+        "type": "function",
+        "name": "get_financial_summary",
+        "description": "Retrieve high-level financial health: total receivables, payables, and revenue.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "branch_id": {"type": "string", "description": "Optional branch ID filter."},
+            },
+        },
+    },
+    "get_invoices": {
+        "type": "function",
+        "name": "get_invoices",
+        "description": "List tax invoices filtered by status or client.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "status": {"type": "string", "description": "Optional invoice status filter (e.g. Paid, Pending)."},
+                "client_id": {"type": "string", "description": "Optional client ID filter."},
+            },
+        },
+    },
+    "get_cash_flow_summary": {
+        "type": "function",
+        "name": "get_cash_flow_summary",
+        "description": "Retrieve active bank balances and monthly operational cash flow.",
+        "parameters": {
+            "type": "object",
+            "properties": {},
+        },
+    },
+    "create_invoice_draft": {
+        "type": "function",
+        "name": "create_invoice_draft",
+        "description": "Prepares a compliant GST tax invoice draft with automatic 18% GST calculation.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "client_name": {"type": "string", "description": "Client company or individual name."},
+                "taxable_amount": {"type": "number", "description": "Taxable subtotal before GST."},
+                "description": {"type": "string", "description": "Description of billed services or goods."},
+            },
+            "required": ["client_name", "taxable_amount"],
+        },
+    },
+    "approve_invoice": {
+        "type": "function",
+        "name": "approve_invoice",
+        "description": "Releases payment on an invoice (Level B - Requires Human Approval).",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "invoice_id": {"type": "string", "description": "ID of invoice to approve for release."},
+                "notes": {"type": "string", "description": "Optional audit justification notes."},
+            },
+            "required": ["invoice_id"],
+        },
+    },
+
+    # ---------------- SUPPORT TOOLS ----------------
+    "get_support_tickets": {
+        "type": "function",
+        "name": "get_support_tickets",
+        "description": "List customer service desk tickets filtered by status or priority.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "status": {"type": "string", "description": "OPEN, IN_PROGRESS, or RESOLVED."},
+                "priority": {"type": "string", "description": "LOW, MEDIUM, HIGH, or CRITICAL."},
+            },
+        },
+    },
+    "create_support_ticket": {
+        "type": "function",
+        "name": "create_support_ticket",
+        "description": "Log a new customer support ticket.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "title": {"type": "string", "description": "Summary title of the issue."},
+                "category": {"type": "string", "description": "Issue category (e.g. IT, Billing, Infrastructure)."},
+                "priority": {"type": "string", "description": "Ticket priority (LOW, MEDIUM, HIGH, CRITICAL)."},
+            },
+            "required": ["title", "category"],
+        },
+    },
+    "update_ticket_status": {
+        "type": "function",
+        "name": "update_ticket_status",
+        "description": "Update the status of an existing support ticket.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "ticket_id": {"type": "string", "description": "ID of the ticket."},
+                "new_status": {"type": "string", "description": "Updated status (e.g. IN_PROGRESS, RESOLVED, CLOSED)."},
+            },
+            "required": ["ticket_id", "new_status"],
+        },
+    },
+
+    # ---------------- OPERATIONS TOOLS ----------------
+    "get_purchase_requests": {
+        "type": "function",
+        "name": "get_purchase_requests",
+        "description": "List purchase requests filtered by status.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "status": {"type": "string", "description": "APPROVED, PENDING, or COMPLETED."},
+            },
+        },
+    },
+    "get_inventory_summary": {
+        "type": "function",
+        "name": "get_inventory_summary",
+        "description": "Retrieve IT hardware asset inventory, allocations, and warranty status.",
+        "parameters": {
+            "type": "object",
+            "properties": {},
+        },
+    },
+    "create_purchase_request": {
+        "type": "function",
+        "name": "create_purchase_request",
+        "description": "Draft a new purchase request for equipment or services.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "vendor_name": {"type": "string", "description": "Target vendor name."},
+                "item_description": {"type": "string", "description": "Description of items/services requested."},
+                "estimated_budget": {"type": "number", "description": "Estimated total cost."},
+            },
+            "required": ["vendor_name", "item_description", "estimated_budget"],
+        },
+    },
+    "approve_purchase_request": {
+        "type": "function",
+        "name": "approve_purchase_request",
+        "description": "Approve purchase requisition and generate official Purchase Order (Level B - Human Approval Required).",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "pr_id": {"type": "string", "description": "Purchase request UUID."},
+                "notes": {"type": "string", "description": "Approval notes."},
+            },
+            "required": ["pr_id"],
+        },
+    },
+    "get_clients": {
+        "type": "function",
+        "name": "get_clients",
+        "description": "List enterprise client accounts, industries, and commercial totals.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "client_id": {"type": "string", "description": "Optional specific client ID."},
+                "branch_id": {"type": "string", "description": "Optional branch ID."},
+            },
+            "required": [],
+        },
+    },
+    "get_invoice_payments": {
+        "type": "function",
+        "name": "get_invoice_payments",
+        "description": "Retrieve all recorded payments and transaction receipts for an invoice.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "invoice_id": {"type": "string", "description": "ID of invoice to inspect."},
+            },
+            "required": ["invoice_id"],
+        },
+    },
+    "record_payment_receipt": {
+        "type": "function",
+        "name": "record_payment_receipt",
+        "description": "Record an inbound customer payment against an invoice (Level B - Human Approval Required).",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "invoice_id": {"type": "string", "description": "Target invoice ID."},
+                "amount": {"type": "number", "description": "Amount received in INR."},
+                "payment_mode": {"type": "string", "description": "NEFT, RTGS, UPI, or Card."},
+                "reference_number": {"type": "string", "description": "Bank transaction reference number."},
+            },
+            "required": ["invoice_id", "amount"],
+        },
+    },
+    "get_vendors": {
+        "type": "function",
+        "name": "get_vendors",
+        "description": "List registered suppliers and procurement vendors.",
+        "parameters": {
+            "type": "object",
+            "properties": {},
+            "required": [],
+        },
+    },
+    "get_inventory_items": {
+        "type": "function",
+        "name": "get_inventory_items",
+        "description": "List hardware inventory items with current physical stock and reorder thresholds.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "category": {"type": "string", "description": "Hardware category filter."},
+                "search": {"type": "string", "description": "Keyword search query."},
+            },
+            "required": [],
+        },
+    },
+    "log_stock_movement": {
+        "type": "function",
+        "name": "log_stock_movement",
+        "description": "Log an inbound batch receipt (IN) or staff equipment assignment (OUT).",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "item_code": {"type": "string", "description": "Hardware SKU / Item code."},
+                "movement_type": {"type": "string", "description": "IN or OUT."},
+                "quantity": {"type": "integer", "description": "Number of units."},
+                "notes": {"type": "string", "description": "Assignment or batch notes."},
+            },
+            "required": ["item_code", "movement_type", "quantity"],
+        },
+    },
+    "get_sla_breach_report": {
+        "type": "function",
+        "name": "get_sla_breach_report",
+        "description": "Identify open service desk tickets that are breached or nearing SLA deadlines.",
+        "parameters": {
+            "type": "object",
+            "properties": {},
+            "required": [],
+        },
+    },
+    "escalate_ticket": {
+        "type": "function",
+        "name": "escalate_ticket",
+        "description": "Escalate a support ticket to CRITICAL priority with 4h SLA.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "ticket_id": {"type": "string", "description": "Ticket ID or number to escalate."},
+                "escalation_reason": {"type": "string", "description": "Reason for urgent escalation."},
+            },
+            "required": ["ticket_id"],
+        },
+    },
+    "get_security_posture": {
+        "type": "function",
+        "name": "get_security_posture",
+        "description": "Inspect company security health, active sessions, and Level B dual-custody approval queue.",
+        "parameters": {
+            "type": "object",
+            "properties": {},
+            "required": [],
+        },
+    },
+    "get_role_permissions": {
+        "type": "function",
+        "name": "get_role_permissions",
+        "description": "Inspect RBAC capability matrix and tool policy levels.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "role_name": {"type": "string", "description": "Optional specific role name to query."},
+            },
+            "required": [],
+        },
+    },
+    "get_audit_logs": {
+        "type": "function",
+        "name": "get_audit_logs",
+        "description": "Inspect system audit logs for compliance, security events, and entity mutations.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "entity_type": {"type": "string", "description": "Optional entity type filter."},
+                "limit": {"type": "integer", "description": "Max entries to retrieve."},
+            },
+            "required": [],
+        },
+    },
+    "inspect_execution_trace": {
+        "type": "function",
+        "name": "inspect_execution_trace",
+        "description": "Deep-inspect an AI agent execution, its sub-tool invocations, and audit events.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "execution_id": {"type": "string", "description": "Execution UUID."},
+            },
+            "required": ["execution_id"],
+        },
+    },
+    "get_scheduled_workflows": {
+        "type": "function",
+        "name": "get_scheduled_workflows",
+        "description": "List automated scheduled workflows and execution frequencies.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "status": {"type": "string", "description": "ACTIVE or INACTIVE."},
+            },
+            "required": [],
+        },
+    },
+    "trigger_automation_digest": {
+        "type": "function",
+        "name": "trigger_automation_digest",
+        "description": "Trigger an executive briefing digest across active operational departments.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "branch_id": {"type": "string", "description": "Optional branch ID."},
+            },
+            "required": [],
         },
     },
 }

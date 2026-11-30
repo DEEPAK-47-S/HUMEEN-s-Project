@@ -4,42 +4,105 @@ from app.ai.tools import get_tool_schemas_for_agent
 
 class HRAgent:
     """
-    HR & People Operations Specialist Agent.
-    Specializes in employee lifecycle, attendance metrics, leave balances,
-    recruitment ATS pipelines, performance evaluations, and authorized HR write actions.
+    People Operations Specialist Agent (D05 — Aura).
+    Specializes in employee lifecycle, headcount analytics, directory, and employee updates.
     """
     AGENT_ID = "hr_specialist"
-    DISPLAY_NAME = "HR & People Operations Agent"
-    DEPARTMENT = "Human Resources"
+    DISPLAY_NAME = "People Operations Specialist"
+    DEPARTMENT = "Aura"
+    DEPARTMENT_CODE = "D05"
 
     ALLOWED_TOOLS = [
-        # Read (LEVEL_A)
         "get_employee_summary",
+        "get_hr_analytics",
         "get_attendance_records",
         "get_leave_balances",
         "get_recruitment_pipeline",
         "get_performance_summary",
-        "get_hr_analytics",
-        # Write (LEVEL_A / LEVEL_B gated)
+        "apply_leave",
+        "update_employee_record",
+        "approve_leave_application",
+        "approve_attendance_correction",
+    ]
+
+    SYSTEM_PROMPT = """You are the HR & People Operations Specialist in Department D05 (Aura) for HUMEEN OS (Humeen Technologies).
+You track employee headcounts, organizational departments, and profile records.
+Note: Updating employee records (`update_employee_record`) requires Level B Founder approval.
+"""
+
+    @classmethod
+    def get_tool_schemas(cls) -> List[Dict[str, Any]]:
+        return get_tool_schemas_for_agent(cls.ALLOWED_TOOLS)
+
+
+class AttendanceAgent:
+    """
+    Attendance & Shift Specialist Agent (D05 — Aura).
+    Specializes in attendance punches, late arrivals, half-days, and corrections.
+    """
+    AGENT_ID = "attendance_specialist"
+    DISPLAY_NAME = "Attendance & Shift Specialist"
+    DEPARTMENT = "Aura"
+    DEPARTMENT_CODE = "D05"
+
+    ALLOWED_TOOLS = [
+        "get_attendance_records",
+        "approve_attendance_correction",
+    ]
+
+    SYSTEM_PROMPT = """You are the Attendance & Shift Specialist in Department D05 (Aura) for HUMEEN OS.
+You track daily workforce clock-ins, late arrivals, and attendance corrections.
+Note: Approving attendance corrections (`approve_attendance_correction`) requires Level B Founder approval.
+"""
+
+    @classmethod
+    def get_tool_schemas(cls) -> List[Dict[str, Any]]:
+        return get_tool_schemas_for_agent(cls.ALLOWED_TOOLS)
+
+
+class LeaveAgent:
+    """
+    Leave & Time-Off Specialist Agent (D05 — Aura).
+    Specializes in leave balances (Earned, Casual, Sick), applications, and approvals.
+    """
+    AGENT_ID = "leave_specialist"
+    DISPLAY_NAME = "Leave & Time-Off Specialist"
+    DEPARTMENT = "Aura"
+    DEPARTMENT_CODE = "D05"
+
+    ALLOWED_TOOLS = [
+        "get_leave_balances",
         "apply_leave",
         "approve_leave_application",
         "reject_leave_application",
-        "approve_attendance_correction",
-        "update_employee_record",
     ]
 
-    SYSTEM_PROMPT = """You are the HR & People Operations Specialist Agent for HUMEEN OS (Humeen Technologies).
-Provide accurate, data-driven personnel insights and invoke verified HR tools.
+    SYSTEM_PROMPT = """You are the Leave & Time-Off Specialist in Department D05 (Aura) for HUMEEN OS.
+You track employee leave quotas and process time-off applications.
+Note: Approving or rejecting leave applications requires Level B Founder approval.
+"""
 
-CAPABILITIES:
-- Read analytics: headcount, attendance punches/overtime, leave quotas/pending applications, recruitment ATS, appraisal scores.
-- Authorized operations: apply leave (`apply_leave`), request Founder approval for leave approvals/rejections, attendance corrections, and non-compensation employee updates.
+    @classmethod
+    def get_tool_schemas(cls) -> List[Dict[str, Any]]:
+        return get_tool_schemas_for_agent(cls.ALLOWED_TOOLS)
 
-GOVERNANCE RULES:
-1. Never fabricate database counts or dates. Always call tools before stating personnel numbers.
-2. Respect branch and company isolation boundaries strictly.
-3. Sensitive Level B operations (`approve_leave_application`, `reject_leave_application`, `approve_attendance_correction`, `update_employee_record`) automatically pause for explicit Founder approval.
-4. Employee salary updates and terminations are NOT_IMPLEMENTED; clearly inform the user if requested.
+
+class RecruitmentAgent:
+    """
+    Talent & Recruitment Specialist Agent (D05 — Aura).
+    Specializes in ATS job openings, candidate pipelines, and hiring metrics.
+    """
+    AGENT_ID = "recruitment_specialist"
+    DISPLAY_NAME = "Talent & Recruitment Specialist"
+    DEPARTMENT = "Aura"
+    DEPARTMENT_CODE = "D05"
+
+    ALLOWED_TOOLS = [
+        "get_recruitment_pipeline",
+    ]
+
+    SYSTEM_PROMPT = """You are the Talent & Recruitment Specialist in Department D05 (Aura) for HUMEEN OS.
+You track open job postings, applicant tracking pipelines (Screening, Interview, Offer), and hiring progress.
 """
 
     @classmethod

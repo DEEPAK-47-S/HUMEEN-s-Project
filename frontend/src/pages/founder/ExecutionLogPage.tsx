@@ -30,6 +30,7 @@ export interface AIExecution {
   conversation_id?: string | null;
   user_id?: string | null;
   agent_id: string;
+  parent_execution_id?: string | null;
   status: string;
   instruction: string;
   output?: string | null;
@@ -255,6 +256,7 @@ export const ExecutionLogPage: React.FC = () => {
               <thead className="bg-surface-secondary/70 border-b border-border text-text-subtle font-semibold">
                 <tr>
                   <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4">Hierarchy</th>
                   <th className="py-3 px-4">Agent Specialist</th>
                   <th className="py-3 px-4">Instruction Prompt</th>
                   <th className="py-3 px-4">Duration</th>
@@ -265,42 +267,60 @@ export const ExecutionLogPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
-                {filteredExecutions.map((ex) => (
-                  <tr key={ex.id} className="hover:bg-surface-secondary/40 transition-colors">
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      {getStatusBadge(ex.status)}
-                    </td>
-                    <td className="py-3 px-4 font-mono font-semibold text-primary whitespace-nowrap">
-                      {ex.agent_id}
-                    </td>
-                    <td className="py-3 px-4 max-w-xs truncate text-text-main font-medium">
-                      {ex.instruction}
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap text-text-muted font-mono">
-                      {ex.duration_ms} ms
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap text-text-muted font-mono">
-                      {((ex.tokens_input || 0) + (ex.tokens_output || 0)).toLocaleString()}
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[11px]">
-                        {ex.tool_calls_count || 0}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap text-text-subtle">
-                      {new Date(ex.started_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-                    </td>
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <button
-                        onClick={() => setSelectedExecution(ex)}
-                        className="inline-flex items-center space-x-1 text-primary hover:text-primary-hover font-semibold transition-colors"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>Inspect</span>
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {filteredExecutions.map((ex) => {
+                  const isChild = !!ex.parent_execution_id;
+                  const childCount = executions.filter((c) => c.parent_execution_id === ex.id).length;
+
+                  return (
+                    <tr key={ex.id} className="hover:bg-surface-secondary/40 transition-colors">
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        {getStatusBadge(ex.status)}
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        {isChild ? (
+                          <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">
+                            <span>↳ Child (Delegated)</span>
+                          </span>
+                        ) : childCount > 0 ? (
+                          <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                            <span>Root ({childCount} children)</span>
+                          </span>
+                        ) : (
+                          <span className="text-[11px] text-text-subtle font-mono">Direct</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 font-mono font-semibold text-primary whitespace-nowrap">
+                        {ex.agent_id}
+                      </td>
+                      <td className="py-3 px-4 max-w-xs truncate text-text-main font-medium">
+                        {ex.instruction}
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap text-text-muted font-mono">
+                        {ex.duration_ms} ms
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap text-text-muted font-mono">
+                        {((ex.tokens_input || 0) + (ex.tokens_output || 0)).toLocaleString()}
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[11px]">
+                          {ex.tool_calls_count || 0}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap text-text-subtle">
+                        {new Date(ex.started_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <button
+                          onClick={() => setSelectedExecution(ex)}
+                          className="inline-flex items-center space-x-1 text-primary hover:text-primary-hover font-semibold transition-colors"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Inspect</span>
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -411,6 +431,17 @@ export const ExecutionLogPage: React.FC = () => {
               {/* Audit Metadata */}
               <div className="p-3 bg-slate-900 text-slate-100 rounded-lg font-mono text-[11px] space-y-1">
                 <div>Execution ID: {selectedExecution.id}</div>
+                <div>Parent Execution ID: {selectedExecution.parent_execution_id ? (
+                  <button
+                    onClick={() => {
+                      const parent = executions.find(e => e.id === selectedExecution.parent_execution_id);
+                      if (parent) setSelectedExecution(parent);
+                    }}
+                    className="text-blue-400 hover:underline"
+                  >
+                    {selectedExecution.parent_execution_id} (Click to inspect)
+                  </button>
+                ) : 'None (Root Execution)'}</div>
                 <div>Conversation ID: {selectedExecution.conversation_id || 'None (Direct Call)'}</div>
                 <div>User ID: {selectedExecution.user_id || 'System / Service'}</div>
                 <div>Started At: {selectedExecution.started_at}</div>
@@ -418,6 +449,29 @@ export const ExecutionLogPage: React.FC = () => {
                 <div>Turns Count: {selectedExecution.turns_count}</div>
                 <div>Tool Invocations Count: {selectedExecution.tool_calls_count}</div>
               </div>
+
+              {/* Delegated Child Executions if any */}
+              {executions.filter(c => c.parent_execution_id === selectedExecution.id).length > 0 && (
+                <div className="p-3 bg-purple-50 border border-purple-200 rounded-lg space-y-2">
+                  <span className="font-semibold text-purple-900 block text-xs">
+                    Delegated Specialist Executions ({executions.filter(c => c.parent_execution_id === selectedExecution.id).length}):
+                  </span>
+                  <div className="space-y-1">
+                    {executions.filter(c => c.parent_execution_id === selectedExecution.id).map(child => (
+                      <div key={child.id} className="flex items-center justify-between bg-white p-2 rounded border border-purple-100">
+                        <span className="font-mono text-purple-800 font-bold">{child.agent_id}</span>
+                        <span className="text-[10px] text-text-muted">{child.status}</span>
+                        <button
+                          onClick={() => setSelectedExecution(child)}
+                          className="text-xs font-semibold text-primary hover:underline"
+                        >
+                          Inspect Child &rarr;
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="flex justify-end pt-2 border-t border-border">

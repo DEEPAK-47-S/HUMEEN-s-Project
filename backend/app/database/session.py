@@ -31,8 +31,8 @@ elif is_mysql:
     engine_kwargs.update({
         "pool_pre_ping": True,
         "pool_recycle": 1800,      # Recycle connections before MySQL wait_timeout
-        "pool_size": 10,           # Steady-state connection pool size
-        "max_overflow": 20,        # Burst headroom
+        "pool_size": 25,           # Steady-state connection pool size for enterprise concurrency
+        "max_overflow": 50,        # Burst headroom for 100+ concurrent users
         "pool_timeout": 30,        # Max wait for available connection
     })
 else:

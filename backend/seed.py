@@ -223,6 +223,159 @@ def seed_database():
                     db.add(EmployeeProfile(employee_id=emp.id))
                     print(f"Seeded staff: {email} ({role_name}) in {'Chennai' if br_id == chennai_branch.id else 'Coimbatore'}")
 
+        # 8. Seed Baseline Finance, Support & Procurement records
+        from app.models.finance import Invoice, InvoiceItem, Payment, CashFlowEntry
+        from app.models.support import SupportTicket
+        from app.models.procurement import Vendor, PurchaseRequest, PurchaseOrder, InventoryItem
+        from decimal import Decimal
+
+        founder_user = db.query(User).filter(User.email == "founder@humeen.com").first()
+        f_user_id = founder_user.id if founder_user else None
+
+        # Baseline Invoices
+        if not db.query(Invoice).filter(Invoice.company_id == company.id).first():
+            inv1 = Invoice(
+                company_id=company.id,
+                branch_id=chennai_branch.id,
+                client_name="Cognizant Technology Solutions",
+                invoice_number="INV-2026-0001",
+                status="Paid",
+                issue_date=date(2026, 1, 15),
+                due_date=date(2026, 2, 15),
+                currency="INR",
+                subtotal=Decimal("450000.00"),
+                tax_amount=Decimal("81000.00"),
+                total_amount=Decimal("531000.00"),
+                paid_amount=Decimal("531000.00"),
+                balance_due=Decimal("0.00"),
+                is_interstate=False,
+                created_by=f_user_id,
+            )
+            db.add(inv1)
+            db.flush()
+            db.add(InvoiceItem(
+                invoice_id=inv1.id,
+                description="Enterprise Cloud Architecture & Consulting",
+                quantity=Decimal("1.00"),
+                unit_price=Decimal("450000.00"),
+                tax_rate=Decimal("18.00"),
+                cgst_rate=Decimal("9.00"),
+                sgst_rate=Decimal("9.00"),
+                cgst_amount=Decimal("40500.00"),
+                sgst_amount=Decimal("40500.00"),
+                tax_amount=Decimal("81000.00"),
+                total_amount=Decimal("531000.00"),
+            ))
+            # Payment and Cash entry
+            db.add(Payment(
+                company_id=company.id,
+                branch_id=chennai_branch.id,
+                invoice_id=inv1.id,
+                payment_number="PAY-2026-0001",
+                amount=Decimal("531000.00"),
+                payment_date=date(2026, 1, 20),
+                payment_mode="Bank Transfer",
+                reference_number="NEFT-SEED-0001",
+                status="Completed",
+                recorded_by=f_user_id,
+            ))
+            db.add(CashFlowEntry(
+                company_id=company.id,
+                branch_id=chennai_branch.id,
+                entry_type="INFLOW",
+                amount=Decimal("531000.00"),
+                entry_date=date(2026, 1, 20),
+                category="Customer Payment",
+                description="Payment for INV-2026-0001",
+                reference_id="PAY-2026-0001",
+            ))
+
+            inv2 = Invoice(
+                company_id=company.id,
+                branch_id=chennai_branch.id,
+                client_name="Zoho Corporation",
+                invoice_number="INV-2026-0002",
+                status="Issued",
+                issue_date=date(2026, 2, 1),
+                due_date=date(2026, 3, 1),
+                currency="INR",
+                subtotal=Decimal("320000.00"),
+                tax_amount=Decimal("57600.00"),
+                total_amount=Decimal("377600.00"),
+                paid_amount=Decimal("0.00"),
+                balance_due=Decimal("377600.00"),
+                is_interstate=False,
+                created_by=f_user_id,
+            )
+            db.add(inv2)
+            db.flush()
+            db.add(InvoiceItem(
+                invoice_id=inv2.id,
+                description="FastAPI Backend Microservices Engineering",
+                quantity=Decimal("1.00"),
+                unit_price=Decimal("320000.00"),
+                tax_rate=Decimal("18.00"),
+                cgst_rate=Decimal("9.00"),
+                sgst_rate=Decimal("9.00"),
+                cgst_amount=Decimal("28800.00"),
+                sgst_amount=Decimal("28800.00"),
+                tax_amount=Decimal("57600.00"),
+                total_amount=Decimal("377600.00"),
+            ))
+            print("Seeded baseline Invoices and cash flow entries")
+
+        # Baseline Support Tickets
+        if not db.query(SupportTicket).filter(SupportTicket.company_id == company.id).first():
+            db.add(SupportTicket(
+                company_id=company.id,
+                branch_id=chennai_branch.id,
+                ticket_number="SUP-2026-0001",
+                title="VPN access credential reset for remote staff",
+                category="IT",
+                priority="MEDIUM",
+                status="RESOLVED",
+                contact_name="Kavitha R.",
+                contact_email="kavitha.r@humeen.com",
+                created_by=f_user_id,
+            ))
+            db.add(SupportTicket(
+                company_id=company.id,
+                branch_id=cbe_branch.id,
+                ticket_number="SUP-2026-0002",
+                title="Client portal tax invoice download error",
+                category="Billing",
+                priority="HIGH",
+                status="OPEN",
+                contact_name="Zoho Admin",
+                contact_email="admin@zoho.com",
+                created_by=f_user_id,
+            ))
+            print("Seeded baseline Support Tickets")
+
+        # Baseline Procurement & Inventory
+        if not db.query(Vendor).filter(Vendor.company_id == company.id).first():
+            dell = Vendor(company_id=company.id, name="Dell Technologies India", gstin="33AABCD1234E1Z5")
+            db.add(dell)
+            db.flush()
+            pr1 = PurchaseRequest(
+                company_id=company.id,
+                branch_id=chennai_branch.id,
+                pr_number="PR-2026-0001",
+                title="10x Developer High-Performance Workstations",
+                vendor_id=dell.id,
+                vendor_name=dell.name,
+                estimated_budget=Decimal("850000.00"),
+                status="APPROVED",
+                requested_by=f_user_id,
+            )
+            db.add(pr1)
+
+            # Baseline inventory items
+            db.add(InventoryItem(company_id=company.id, branch_id=chennai_branch.id, item_code="DEV-LAPTOP-01", name="MacBook Pro M3 16-inch", category="Laptops & Workstations", current_stock=86, unit_cost=Decimal("180000.00")))
+            db.add(InventoryItem(company_id=company.id, branch_id=chennai_branch.id, item_code="MON-4K-02", name="Dell UltraSharp 27-inch 4K", category="Monitors & Peripherals", current_stock=42, unit_cost=Decimal("35000.00")))
+            db.add(InventoryItem(company_id=company.id, branch_id=cbe_branch.id, item_code="NET-SWITCH-01", name="Cisco Catalyst 24-Port Switch", category="Network Equipment", current_stock=14, unit_cost=Decimal("65000.00")))
+            print("Seeded baseline Procurement & Inventory items")
+
         db.commit()
         print("\nDatabase seeding successfully completed!")
     except Exception as e:
