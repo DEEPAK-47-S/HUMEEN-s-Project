@@ -28,10 +28,21 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS configuration
+# CORS configuration with strict allowed origins including Vercel preview
+allowed_origins = [
+    "https://humeen-s-project-aaocfhrm4-deepakumar1.vercel.app",
+    "https://humeen-s-project-git-demo-preview-deepakumar1.vercel.app",
+    "https://humeen-s-project-deepakumar1.vercel.app",
+    "https://humeen-s-project.vercel.app",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+if os.getenv("FRONTEND_ORIGINS"):
+    allowed_origins.extend([o.strip() for o in os.getenv("FRONTEND_ORIGINS", "").split(",") if o.strip()])
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], # In production, restrict to configured domains
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
