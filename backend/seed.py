@@ -104,7 +104,7 @@ def seed_database():
             chennai_branch = Branch(
                 company_id=company.id,
                 name="Chennai Branch",
-                code="CHN",
+                code="CH",
                 address="OMR IT Corridor, Chennai, Tamil Nadu, India",
                 is_active=True,
             )

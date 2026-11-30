@@ -377,7 +377,7 @@ export const DashboardPage: React.FC = () => {
               <h2 className="text-sm font-bold text-navy">Corporate Telemetry</h2>
               <div className="p-3 bg-surface-secondary border border-border rounded-lg text-xs space-y-1.5">
                 <div className="font-semibold text-navy flex items-center justify-between">
-                  <span>Chennai Headquarters (CHN)</span>
+                  <span>Chennai Headquarters (CH)</span>
                   <span className="text-[10px] bg-blue-100 text-primary px-1.5 py-0.5 rounded">HQ</span>
                 </div>
                 <div className="text-text-muted text-[11px]">OMR IT Corridor • Engineering, Sales & Executive</div>
