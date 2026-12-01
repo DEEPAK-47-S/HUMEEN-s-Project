@@ -179,7 +179,18 @@ export const PayrollPage: React.FC = () => {
                   <button 
                     type="button"
                     onClick={() => {
-                      setNotification(`Payslip for ${s.name} (${s.code}) downloaded successfully!`);
+                      const netPay = Number(s.basic) + Number(s.hra) + Number(s.allowance) - Number(s.deductions);
+                      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Payslip - ${s.code}</title><style>body{font-family:system-ui,sans-serif;padding:40px;color:#0f172a}h1{color:#1e3a8a}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #cbd5e1;padding:10px;text-align:left}</style></head><body><h1>HUMEEN TECHNOLOGIES — OFFICIAL PAYSLIP</h1><p><strong>Employee:</strong> ${s.name} (${s.code})</p><p><strong>Branch:</strong> ${s.branch} &bull; <strong>Status:</strong> ${s.status}</p><table><tr><th>Earnings / Deductions</th><th>Amount (INR)</th></tr><tr><td>Basic Salary</td><td>₹${Number(s.basic).toLocaleString()}</td></tr><tr><td>HRA</td><td>₹${Number(s.hra).toLocaleString()}</td></tr><tr><td>Allowances</td><td>₹${Number(s.allowance).toLocaleString()}</td></tr><tr><td>PF &amp; TDS Deductions</td><td>-₹${Number(s.deductions).toLocaleString()}</td></tr><tr><th>Net Pay</th><th>₹${Number(netPay).toLocaleString()}</th></tr></table></body></html>`;
+                      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = `payslip-${s.code}.html`;
+                      document.body.appendChild(a);
+                      a.click();
+                      document.body.removeChild(a);
+                      URL.revokeObjectURL(url);
+                      setNotification(`Payslip for ${s.name} (${s.code}) downloaded.`);
                       setTimeout(() => setNotification(null), 3000);
                     }}
                     className="text-xs font-semibold text-primary hover:text-primary-hover inline-flex items-center space-x-1 transition-colors"
