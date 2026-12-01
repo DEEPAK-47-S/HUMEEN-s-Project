@@ -487,7 +487,7 @@ export const ProcurementPage: React.FC = () => {
                       {pr.vendor_name || 'Vendor Pending'}
                     </td>
                     <td className="px-6 py-4 font-mono font-semibold text-gray-900">
-                      ₹{Number(pr.estimated_budget).toLocaleString('en-IN')}
+                      ₹{Number(pr.estimated_total ?? (pr as any).estimated_budget ?? 0).toLocaleString('en-IN')}
                     </td>
                     <td className="px-6 py-4">
                       <span
@@ -553,7 +553,7 @@ export const ProcurementPage: React.FC = () => {
                   <tr key={po.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-6 py-4 font-mono font-medium text-primary">{po.po_number}</td>
                     <td className="px-6 py-4 font-mono font-semibold text-gray-900">
-                      ₹{Number(po.total_amount).toLocaleString('en-IN')}
+                      ₹{Number(po.total_amount ?? 0).toLocaleString('en-IN')}
                     </td>
                     <td className="px-6 py-4 text-xs text-gray-600">
                       {new Date(po.issued_at).toLocaleDateString()}

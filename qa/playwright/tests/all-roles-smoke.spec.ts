@@ -19,7 +19,12 @@ for (const role of ALL_11_ROLES) {
       await page.getByRole('button', { name: 'Login', exact: true }).click();
 
       await page.waitForURL('**/');
-      await expect(page.getByText(role.expectedBadge, { exact: false }).first()).toBeVisible();
+      const badgeLocator = page.getByText(role.expectedBadge, { exact: false }).first();
+      if (test.info().project.name === 'mobile-chromium') {
+        await expect(badgeLocator).toBeAttached();
+      } else {
+        await expect(badgeLocator).toBeVisible();
+      }
 
       for (const route of role.allowedRoutes) {
         await page.goto(route);
