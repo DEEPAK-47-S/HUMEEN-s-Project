@@ -51,9 +51,9 @@ export const LoginPage: React.FC = () => {
           <div className="flex flex-col items-center text-center max-w-md lg:-mt-16">
             <div className="inline-flex items-center space-x-3 mb-4">
               <img
-                src="/humeen-logo.svg"
+                src="/humeen-logo.png"
                 alt="HUMEEN OS Emblem"
-                className="w-11 h-11 rounded-full object-contain bg-white/95 p-1.5 shadow-lg"
+                className="w-11 h-11 rounded-full object-contain bg-white/95 p-1 shadow-lg"
               />
               <span className="text-4xl font-extrabold tracking-tight text-white">
                 HUMEEN OS
