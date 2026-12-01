@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import api from '../../services/api';
 import { extractErrorMessage } from '../../utils/errors';
 
 interface WorkflowSummary {
@@ -63,21 +64,18 @@ const WorkflowOverviewPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [triggeringId, setTriggeringId] = useState<string | null>(null);
 
-  const token = localStorage.getItem('humeen_token') || localStorage.getItem('token');
-  const headers: HeadersInit = token ? { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } : {};
-
   const fetchData = async () => {
     try {
       setLoading(true);
       const [sumRes, wfRes, runRes] = await Promise.all([
-        fetch(`${API_BASE}/workflow-summary`, { headers }),
-        fetch(`${API_BASE}/workflows`, { headers }),
-        fetch(`${API_BASE}/workflow-runs`, { headers }),
+        api.get('/ai/workflow-summary'),
+        api.get('/ai/workflows'),
+        api.get('/ai/workflow-runs'),
       ]);
 
-      if (sumRes.ok) setSummary(await sumRes.json());
-      if (wfRes.ok) setWorkflows(await wfRes.json());
-      if (runRes.ok) setRuns(await runRes.json());
+      setSummary(sumRes.data);
+      setWorkflows(wfRes.data);
+      setRuns(runRes.data);
       setError(null);
     } catch (e) {
       setError('Failed to load workflow data');
@@ -92,24 +90,7 @@ const WorkflowOverviewPage: React.FC = () => {
     setTriggeringId(workflowId);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE}/workflows/${workflowId}/run`, {
-        method: 'POST',
-        headers: {
-          ...headers,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({}),
-      });
-      if (!res.ok) {
-        let errData: any;
-        try {
-          errData = await res.json();
-        } catch {
-          errData = res.statusText;
-        }
-        setError(extractErrorMessage(errData, 'Failed to trigger workflow'));
-        return;
-      }
+      await api.post(`/ai/workflows/${workflowId}/run`, {});
       await fetchData();
     } catch (e: any) {
       setError(extractErrorMessage(e, 'Failed to trigger workflow'));
