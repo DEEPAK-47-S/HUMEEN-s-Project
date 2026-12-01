@@ -18,6 +18,7 @@ import { RecruitmentPage } from './pages/hrms/RecruitmentPage';
 import { PerformancePage } from './pages/performance/PerformancePage';
 import { FounderGuard } from './components/auth/FounderGuard';
 import { FounderCommandCenterPage } from './pages/founder/FounderCommandCenterPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { AgentManagementPage } from './pages/founder/AgentManagementPage';
 import { AIChatPage } from './pages/founder/AIChatPage';
 import { ApprovalCenterPage } from './pages/founder/ApprovalCenterPage';
@@ -241,6 +242,7 @@ export default function App() {
         <Route path="/it" element={<ProtectedLayout><ITManagementPage /></ProtectedLayout>} />
         <Route path="/documents" element={<ProtectedLayout><DocumentManagementPage /></ProtectedLayout>} />
         <Route path="/analytics" element={<ProtectedLayout><AnalyticsPage /></ProtectedLayout>} />
+        <Route path="/settings" element={<ProtectedLayout><SettingsPage /></ProtectedLayout>} />
         <Route path="/automation" element={<ProtectedLayout><WorkflowOverviewPage /></ProtectedLayout>} />
 
         {/* Canonical Founder Redirects for Legacy / Alternative Routes */}

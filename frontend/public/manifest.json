@@ -1,0 +1,15 @@
+{
+  "name": "HUMEEN OS — Enterprise Unified ERP",
+  "short_name": "HUMEEN OS",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#0002D5",
+  "icons": [
+    {
+      "src": "/humeen-logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

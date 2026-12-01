@@ -73,6 +73,7 @@ export const Sidebar: React.FC = () => {
         { label: 'Support & Helpdesk', path: '/support', icon: LifeBuoy },
         { label: 'IT & Software Dev', path: '/it', icon: Terminal },
         { label: 'BI & Analytics', path: '/analytics', icon: BarChart3 },
+        { label: 'Account Settings', path: '/settings', icon: ShieldCheck },
       ]
     },
     ...(isFounder ? [
