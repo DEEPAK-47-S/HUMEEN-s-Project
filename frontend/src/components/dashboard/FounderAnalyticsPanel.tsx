@@ -1,0 +1,300 @@
+import React, { useEffect, useState } from 'react';
+import api from '../../services/api';
+import { Calendar, Clock, PieChart, History, RotateCcw, Building2 } from 'lucide-react';
+
+interface PieSlice {
+  name: string;
+  value: number;
+}
+
+interface TimelineEvent {
+  id: string;
+  timestamp: string | null;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  actor_id: string | null;
+  details: any;
+}
+
+interface FounderAnalyticsData {
+  period: string;
+  branch_filter: string;
+  start_date: string;
+  end_date: string;
+  as_of: string | null;
+  currency: string;
+  timezone: string;
+  historical_note: string | null;
+  summary: {
+    invoiced_revenue: number;
+    paid_revenue: number;
+    total_leads: number;
+    total_employees: number;
+    total_projects: number;
+    open_tickets: number;
+  };
+  pie_charts: Record<string, PieSlice[]>;
+  timeline_events: TimelineEvent[];
+}
+
+const COLORS = ['#2563eb', '#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444'];
+
+const DonutCard: React.FC<{ title: string; slices: PieSlice[]; isCurrency?: boolean }> = ({
+  title,
+  slices,
+  isCurrency = false,
+}) => {
+  const total = slices.reduce((acc, s) => acc + (s.value || 0), 0);
+
+  return (
+    <div className="bg-white border border-border rounded-xl p-4 shadow-xs">
+      <div className="flex items-center justify-between mb-3">
+        <h4 className="text-xs font-bold text-navy">{title}</h4>
+        <PieChart className="w-3.5 h-3.5 text-primary" />
+      </div>
+
+      {total === 0 ? (
+        <div className="py-6 text-center text-[11px] text-text-muted bg-surface-secondary rounded-lg">
+          No records for selected period
+        </div>
+      ) : (
+        <div className="flex items-center space-x-4">
+          <svg viewBox="0 0 36 36" className="w-20 h-20 flex-shrink-0 -rotate-90">
+            {(() => {
+              let cumulative = 0;
+              return slices.map((s, idx) => {
+                const pct = (s.value / total) * 100;
+                const dashArray = `${pct} ${100 - pct}`;
+                const dashOffset = -cumulative;
+                cumulative += pct;
+                return (
+                  <circle
+                    key={s.name}
+                    cx="18"
+                    cy="18"
+                    r="15.915"
+                    fill="transparent"
+                    stroke={COLORS[idx % COLORS.length]}
+                    strokeWidth="4.5"
+                    strokeDasharray={dashArray}
+                    strokeDashoffset={dashOffset}
+                  />
+                );
+              });
+            })()}
+          </svg>
+          <div className="flex-1 space-y-1.5 min-w-0">
+            {slices.map((s, idx) => {
+              const pct = ((s.value / total) * 100).toFixed(1);
+              return (
+                <div key={s.name} className="flex items-center justify-between text-[11px]">
+                  <div className="flex items-center space-x-1.5 truncate">
+                    <span
+                      className="w-2 h-2 rounded-full flex-shrink-0"
+                      style={{ backgroundColor: COLORS[idx % COLORS.length] }}
+                    />
+                    <span className="text-text-main truncate">{s.name}</span>
+                  </div>
+                  <span className="font-semibold text-navy ml-2">
+                    {isCurrency ? `₹${s.value.toLocaleString('en-IN')}` : s.value} ({pct}%)
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const FounderAnalyticsPanel: React.FC = () => {
+  const [period, setPeriod] = useState<'daily' | 'monthly' | 'yearly'>('monthly');
+  const [branchFilter, setBranchFilter] = useState<string>('ALL');
+  const [asOfDate, setAsOfDate] = useState<string>('');
+  const [asOfTime, setAsOfTime] = useState<string>('10:30');
+  const [analytics, setAnalytics] = useState<FounderAnalyticsData | null>(null);
+  const [loading, setLoading] = useState<boolean>(false);
+
+  const fetchAnalytics = async () => {
+    setLoading(true);
+    try {
+      const params: Record<string, string> = { period };
+      if (branchFilter !== 'ALL') params.branch_id = branchFilter;
+      if (asOfDate) {
+        params.as_of = `${asOfDate}T${asOfTime || '23:59'}:00`;
+      }
+      const res = await api.get('/dashboard/founder-analytics', { params });
+      setAnalytics(res.data);
+    } catch {
+      // Handled gracefully if non-Founder
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchAnalytics();
+  }, [period, branchFilter, asOfDate, asOfTime]);
+
+  return (
+    <div className="space-y-5 mt-6">
+      {/* Controls Bar */}
+      <div className="bg-white border border-border rounded-xl p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-bold text-navy flex items-center space-x-2">
+            <History className="w-4 h-4 text-primary" />
+            <span>Founder Exclusive Analytics &amp; Historical As-Of Timeline</span>
+          </h2>
+          <p className="text-[11px] text-text-muted mt-0.5">
+            Real-time MySQL aggregations • Asia/Kolkata (IST)
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Period Selector */}
+          <div className="flex bg-surface-secondary p-0.5 rounded-lg border border-border text-xs">
+            {(['daily', 'monthly', 'yearly'] as const).map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => setPeriod(p)}
+                className={`px-2.5 py-1 rounded-md font-semibold capitalize transition-colors ${
+                  period === p ? 'bg-primary text-white' : 'text-text-muted hover:text-navy'
+                }`}
+              >
+                {p}
+              </button>
+            ))}
+          </div>
+
+          {/* Branch Filter */}
+          <div className="flex items-center space-x-1 bg-surface-secondary px-2 py-1 rounded-lg border border-border text-xs">
+            <Building2 className="w-3.5 h-3.5 text-text-muted" />
+            <select
+              value={branchFilter}
+              onChange={(e) => setBranchFilter(e.target.value)}
+              className="bg-transparent text-xs font-semibold text-navy focus:outline-none"
+            >
+              <option value="ALL">All Branches</option>
+              <option value="CH">Chennai (CH)</option>
+              <option value="CBE">Coimbatore (CBE)</option>
+            </select>
+          </div>
+
+          {/* Historical As-Of Date & Time */}
+          <div className="flex items-center space-x-1.5 bg-surface-secondary px-2.5 py-1 rounded-lg border border-border text-xs">
+            <Calendar className="w-3.5 h-3.5 text-primary" />
+            <input
+              type="date"
+              value={asOfDate}
+              onChange={(e) => setAsOfDate(e.target.value)}
+              className="bg-transparent text-xs text-navy focus:outline-none"
+              aria-label="Historical As-Of Date"
+            />
+            <Clock className="w-3.5 h-3.5 text-primary ml-1" />
+            <input
+              type="time"
+              value={asOfTime}
+              onChange={(e) => setAsOfTime(e.target.value)}
+              disabled={!asOfDate}
+              className="bg-transparent text-xs text-navy focus:outline-none disabled:opacity-40"
+              aria-label="Historical As-Of Time"
+            />
+            {asOfDate && (
+              <button
+                type="button"
+                onClick={() => setAsOfDate('')}
+                className="ml-1 text-[11px] font-semibold text-primary hover:underline flex items-center"
+              >
+                <RotateCcw className="w-3 h-3 mr-0.5" />
+                Live
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {asOfDate && (
+        <div className="bg-blue-50 border border-blue-200 text-blue-900 px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center justify-between">
+          <span>
+            Viewing company state as of {asOfDate} at {asOfTime} IST
+          </span>
+          {analytics?.historical_note && (
+            <span className="text-amber-700 bg-amber-100 px-2 py-0.5 rounded text-[11px]">
+              {analytics.historical_note}
+            </span>
+          )}
+        </div>
+      )}
+
+      {loading && !analytics ? (
+        <div className="p-8 text-center text-xs text-text-muted">Loading MySQL analytics...</div>
+      ) : analytics ? (
+        <>
+          {/* Pie Charts Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <DonutCard
+              title="Revenue by Branch"
+              slices={analytics.pie_charts.revenue_by_branch || []}
+              isCurrency
+            />
+            <DonutCard
+              title="Employees by Branch"
+              slices={analytics.pie_charts.employees_by_branch || []}
+            />
+            <DonutCard
+              title="Employees by Department"
+              slices={analytics.pie_charts.employees_by_department || []}
+            />
+            <DonutCard
+              title="Projects by Status"
+              slices={analytics.pie_charts.projects_by_status || []}
+            />
+            <DonutCard
+              title="Leads by Sales Stage"
+              slices={analytics.pie_charts.leads_by_stage || []}
+            />
+            <DonutCard
+              title="Invoices by Status"
+              slices={analytics.pie_charts.invoices_by_status || []}
+            />
+          </div>
+
+          {/* Chronological Historical Timeline */}
+          <div className="bg-white border border-border rounded-xl p-4 shadow-xs">
+            <h3 className="text-xs font-bold text-navy mb-3">
+              Chronological Company Timeline ({analytics.timeline_events.length} events)
+            </h3>
+            {analytics.timeline_events.length === 0 ? (
+              <div className="py-6 text-center text-xs text-text-muted bg-surface-secondary rounded-lg">
+                Historical data unavailable for this period
+              </div>
+            ) : (
+              <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                {analytics.timeline_events.map((ev) => (
+                  <div
+                    key={ev.id}
+                    className="flex items-start justify-between p-2.5 rounded-lg bg-surface-secondary border border-border/60 text-xs"
+                  >
+                    <div>
+                      <span className="font-bold text-navy">{ev.action}</span>
+                      <span className="text-text-muted ml-2">
+                        ({ev.entity_type}
+                        {ev.entity_id ? ` • ${ev.entity_id.slice(0, 8)}` : ''})
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-text-subtle whitespace-nowrap ml-3">
+                      {ev.timestamp ? new Date(ev.timestamp).toLocaleString('en-IN') : ''}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+};
