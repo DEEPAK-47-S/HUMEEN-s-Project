@@ -1,6 +1,6 @@
 import os
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from app.config.settings import settings
@@ -74,6 +74,40 @@ def healthcheck():
         "version": settings.VERSION,
         "environment": settings.ENVIRONMENT
     }
+
+
+class ConnectionManager:
+    def __init__(self):
+        self.active_connections: list[WebSocket] = []
+
+    async def connect(self, websocket: WebSocket):
+        await websocket.accept()
+        self.active_connections.append(websocket)
+
+    def disconnect(self, websocket: WebSocket):
+        if websocket in self.active_connections:
+            self.active_connections.remove(websocket)
+
+    async def broadcast(self, message: str):
+        for conn in list(self.active_connections):
+            try:
+                await conn.send_text(message)
+            except Exception:
+                self.disconnect(conn)
+
+
+ws_manager = ConnectionManager()
+
+
+@app.websocket("/ws/updates")
+async def websocket_updates(websocket: WebSocket):
+    await ws_manager.connect(websocket)
+    try:
+        while True:
+            data = await websocket.receive_text()
+            await ws_manager.broadcast(data)
+    except WebSocketDisconnect:
+        ws_manager.disconnect(websocket)
 
 # Register API v1 Routers
 app.include_router(auth.router, prefix="/api/v1/auth", tags=["Authentication & Access"])

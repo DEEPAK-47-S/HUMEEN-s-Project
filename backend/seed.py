@@ -384,6 +384,80 @@ def seed_database():
             db.add(InventoryItem(company_id=company.id, branch_id=cbe_branch.id, item_code="NET-SWITCH-01", name="Cisco Catalyst 24-Port Switch", category="Network Equipment", current_stock=14, unit_cost=Decimal("65000.00")))
             print("Seeded baseline Procurement & Inventory items")
 
+        # 9. Seed 2-Year (2025-2026) Synthetic ERP Data (Invoices, Leads, Projects, Tickets, AuditLogs)
+        from app.models.crm import Lead
+        from app.models.projects import Project
+        from app.models.identity import AuditLog
+        from datetime import datetime
+
+        if db.query(Lead).filter(Lead.company_id == company.id).count() == 0:
+            sample_leads = [
+                ("Zoho Corp India", "Aravind Raj", "aravind@zohocorp-demo.com", "Qualified", Decimal("650000.00"), chennai_branch.id),
+                ("Freshworks Enterprise", "Divya Menon", "divya@freshworks-demo.com", "Proposal", Decimal("920000.00"), chennai_branch.id),
+                ("LMW Coimbatore", "Suresh Babu", "suresh@lmw-demo.com", "Negotiation", Decimal("480000.00"), cbe_branch.id),
+                ("Roots Industries", "Karthik S", "karthik@roots-demo.com", "Won", Decimal("750000.00"), cbe_branch.id),
+                ("TVS Digital", "Nandini R", "nandini@tvs-demo.com", "New", Decimal("340000.00"), chennai_branch.id),
+            ]
+            for cname, contact, email, stage, val, br_id in sample_leads:
+                db.add(Lead(
+                    company_id=company.id,
+                    branch_id=br_id,
+                    company_name=cname,
+                    contact_name=contact,
+                    email=email,
+                    stage=stage,
+                    estimated_value=val,
+                    created_at=datetime(2025, 8, 15, 10, 30),
+                ))
+
+        if db.query(Project).filter(Project.company_id == company.id).count() == 0:
+            sample_projects = [
+                ("HUMEEN Cloud Migration", "PRJ-2025-01", "Completed", chennai_branch.id, datetime(2025, 3, 10, 9, 0)),
+                ("Coimbatore IoT ERP", "PRJ-2025-02", "In Progress", cbe_branch.id, datetime(2025, 9, 5, 11, 15)),
+                ("AI Copilot Rollout", "PRJ-2026-01", "Active", chennai_branch.id, datetime(2026, 2, 1, 10, 0)),
+                ("FinTech GST Automation", "PRJ-2026-02", "In Progress", cbe_branch.id, datetime(2026, 6, 20, 14, 30)),
+            ]
+            for pname, pcode, pstatus, br_id, pcreated in sample_projects:
+                db.add(Project(
+                    company_id=company.id,
+                    branch_id=br_id,
+                    name=pname,
+                    code=pcode,
+                    status=pstatus,
+                    created_at=pcreated,
+                ))
+
+        if db.query(Invoice).filter(Invoice.company_id == company.id).count() < 6:
+            hist_invoices = [
+                ("INV-2025-0001", "Zoho Corp India", "Paid", date(2025, 3, 15), Decimal("320000.00"), Decimal("320000.00"), chennai_branch.id),
+                ("INV-2025-0002", "LMW Coimbatore", "Paid", date(2025, 7, 20), Decimal("410000.00"), Decimal("410000.00"), cbe_branch.id),
+                ("INV-2025-0003", "Roots Industries", "Paid", date(2025, 11, 15), Decimal("280000.00"), Decimal("280000.00"), cbe_branch.id),
+                ("INV-2026-0002", "Freshworks Enterprise", "Issued", date(2026, 4, 10), Decimal("540000.00"), Decimal("0.00"), chennai_branch.id),
+            ]
+            for inum, cname, istatus, idate, itotal, ipaid, br_id in hist_invoices:
+                if not db.query(Invoice).filter(Invoice.invoice_number == inum).first():
+                    db.add(Invoice(
+                        company_id=company.id,
+                        branch_id=br_id,
+                        client_name=cname,
+                        invoice_number=inum,
+                        status=istatus,
+                        issue_date=idate,
+                        due_date=idate,
+                        currency="INR",
+                        subtotal=itotal,
+                        tax_amount=Decimal("0.00"),
+                        total_amount=itotal,
+                        paid_amount=ipaid,
+                        balance_due=itotal - ipaid,
+                        created_by=f_user_id,
+                    ))
+
+        if db.query(AuditLog).filter(AuditLog.action == "HISTORICAL_MILESTONE").count() == 0:
+            db.add(AuditLog(user_id=f_user_id, action="HISTORICAL_MILESTONE", entity_type="Company", entity_id=company.id, details={"note": "2025 Q1 Operations Started"}, created_at=datetime(2025, 3, 15, 10, 30)))
+            db.add(AuditLog(user_id=f_user_id, action="HISTORICAL_MILESTONE", entity_type="Branch", entity_id=cbe_branch.id, details={"note": "Coimbatore Hub Expanded"}, created_at=datetime(2025, 11, 15, 10, 30)))
+            db.add(AuditLog(user_id=f_user_id, action="HISTORICAL_MILESTONE", entity_type="Project", entity_id="PRJ-2026-01", details={"note": "AI Copilot Rollout"}, created_at=datetime(2026, 2, 1, 10, 0)))
+
         db.commit()
         print("\nDatabase seeding successfully completed!")
     except Exception as e:

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { MessageSquare, Send, Hash, Pin } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { MessageSquare, Send, Hash, Pin, Plus, Trash2 } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 
 interface Announcement {
@@ -18,8 +18,39 @@ export const CommunicationPage: React.FC = () => {
     user?.roles?.some((r) => ['Founder', 'Super Admin', 'HR Manager', 'Branch Manager'].includes(r))
   );
   const [activeChannel, setActiveChannel] = useState('all-company');
+  const [channels, setChannels] = useState([
+    { id: 'all-company', label: 'announcements', count: 2 },
+    { id: 'eng', label: 'engineering-ai', count: 0 },
+    { id: 'sales', label: 'sales-growth', count: 5 },
+    { id: 'chennai', label: 'chennai-hq-hub', count: 0 },
+    { id: 'cbe', label: 'coimbatore-hub', count: 1 },
+  ]);
+  const [newChannelName, setNewChannelName] = useState('');
   const [newTitle, setNewTitle] = useState('');
   const [newContent, setNewContent] = useState('');
+  const wsRef = useRef<WebSocket | null>(null);
+
+  useEffect(() => {
+    const apiUrl = import.meta.env.VITE_API_URL || 'https://fastapi-backend-production-d56af28a.up.railway.app';
+    const wsUrl = apiUrl.replace(/^http/, 'ws') + '/ws/updates';
+    const ws = new WebSocket(wsUrl);
+    wsRef.current = ws;
+    ws.onmessage = (event) => {
+      try {
+        const msg = JSON.parse(event.data);
+        if (msg.type === 'NEW_ANNOUNCEMENT' && msg.payload) {
+          setAnnouncements((prev) => (prev.some((a) => a.id === msg.payload.id) ? prev : [msg.payload, ...prev]));
+        } else if (msg.type === 'CHANNEL_CREATED' && msg.payload) {
+          setChannels((prev) => (prev.some((c) => c.id === msg.payload.id) ? prev : [...prev, msg.payload]));
+        } else if (msg.type === 'CHANNEL_DELETED' && msg.id) {
+          setChannels((prev) => prev.filter((c) => c.id !== msg.id));
+        }
+      } catch {
+        // Ignore malformed ws frames
+      }
+    };
+    return () => ws.close();
+  }, []);
   const [announcements, setAnnouncements] = useState<Announcement[]>([
     {
       id: 'ann-1',
@@ -54,8 +85,25 @@ export const CommunicationPage: React.FC = () => {
       isPinned: false,
     };
     setAnnouncements((prev) => [item, ...prev]);
+    wsRef.current?.send(JSON.stringify({ type: 'NEW_ANNOUNCEMENT', payload: item }));
     setNewTitle('');
     setNewContent('');
+  };
+
+  const handleCreateChannel = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = newChannelName.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-');
+    if (!clean) return;
+    const ch = { id: `ch-${Date.now()}`, label: clean, count: 0 };
+    setChannels((prev) => [...prev, ch]);
+    wsRef.current?.send(JSON.stringify({ type: 'CHANNEL_CREATED', payload: ch }));
+    setNewChannelName('');
+  };
+
+  const handleDeleteChannel = (id: string) => {
+    setChannels((prev) => prev.filter((c) => c.id !== id));
+    if (activeChannel === id) setActiveChannel('all-company');
+    wsRef.current?.send(JSON.stringify({ type: 'CHANNEL_DELETED', id }));
   };
 
   return (
@@ -109,33 +157,53 @@ export const CommunicationPage: React.FC = () => {
         {/* Left Channels List */}
         <div className="bg-white border border-border rounded-xl p-4 shadow-xs space-y-4">
           <div className="text-xs font-semibold text-text-muted uppercase px-2">Channels</div>
-          <div className="space-y-1">
-            {[
-              { id: 'all-company', name: 'announcements', unread: 2 },
-              { id: 'eng-general', name: 'engineering-ai', unread: 0 },
-              { id: 'sales-leads', name: 'sales-growth', unread: 5 },
-              { id: 'chennai-hq', name: 'chennai-hq-hub', unread: 0 },
-              { id: 'cbe-hub', name: 'coimbatore-hub', unread: 1 },
-            ].map((c) => (
+          {canPostAnnouncement && (
+            <form onSubmit={handleCreateChannel} className="flex items-center space-x-1.5">
+              <input
+                type="text"
+                value={newChannelName}
+                onChange={(e) => setNewChannelName(e.target.value)}
+                placeholder="new-channel"
+                className="flex-1 min-w-0 px-2.5 py-1.5 text-xs border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary"
+              />
               <button
+                type="submit"
+                title="Create Channel"
+                className="p-1.5 rounded-lg bg-primary text-white hover:bg-primary-hover transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+              </button>
+            </form>
+          )}
+          <div className="space-y-1">
+            {channels.map((c) => (
+              <div
                 key={c.id}
-                onClick={() => setActiveChannel(c.id)}
                 className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors ${
                   activeChannel === c.id
                     ? 'bg-primary-light text-primary font-semibold'
                     : 'text-gray-600 hover:bg-gray-50'
                 }`}
               >
-                <div className="flex items-center space-x-2">
-                  <Hash className="w-4 h-4 text-gray-400" />
-                  <span>{c.name}</span>
-                </div>
-                {c.unread > 0 && (
-                  <span className="px-1.5 py-0.2 bg-primary text-white text-[10px] font-bold rounded-full">
-                    {c.unread}
-                  </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveChannel(c.id)}
+                  className="flex items-center space-x-2 flex-1 text-left truncate"
+                >
+                  <Hash className="w-3.5 h-3.5 flex-shrink-0" />
+                  <span className="truncate">{c.label}</span>
+                </button>
+                {canPostAnnouncement && c.id !== 'all-company' && (
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteChannel(c.id)}
+                    title="Delete Channel"
+                    className="text-gray-400 hover:text-red-600 ml-1"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
                 )}
-              </button>
+              </div>
             ))}
           </div>
         </div>
