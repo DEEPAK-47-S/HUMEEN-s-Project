@@ -1171,3 +1171,53 @@ def preview_lead_calling_compliance(
         "supported_accents": ["Tamil (Coimbatore/Chennai colloquial)", "Indian English"],
     }
 
+
+@router.post("/configure-key", summary="Founder-Only OpenAI API Key Verification & Activation")
+def configure_openai_key(
+    payload: dict,
+    current_user: User = Depends(require_roles(FOUNDER_ROLE_LIST)),
+    db: Session = Depends(get_db),
+):
+    import os
+    import httpx
+    from app.config.settings import settings
+    from app.models.identity import AuditLog
+
+    api_key = (payload.get("api_key") or "").strip()
+    if not api_key.startswith("sk-") or len(api_key) < 20:
+        raise HTTPException(status_code=400, detail="Invalid OpenAI API key format (must start with sk-)")
+
+    try:
+        with httpx.Client(timeout=10.0) as client:
+            resp = client.get(
+                "https://api.openai.com/v1/models",
+                headers={"Authorization": f"Bearer {api_key}"},
+            )
+            if resp.status_code != 200:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"OpenAI rejected the API key (HTTP {resp.status_code}). Please check your key.",
+                )
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Failed to verify key with OpenAI: {exc}")
+
+    settings.OPENAI_API_KEY = api_key
+    os.environ["OPENAI_API_KEY"] = api_key
+
+    db.add(AuditLog(
+        user_id=current_user.id,
+        action="AI_KEY_CONFIGURED",
+        entity_type="SystemConfig",
+        entity_id="OPENAI_API_KEY",
+        details={"masked_key": f"sk-...{api_key[-4:]}"},
+    ))
+    db.commit()
+
+    return {
+        "status": "verified",
+        "masked_key": f"sk-...{api_key[-4:]}",
+        "message": "OpenAI API key verified and activated across all 21 AI agents and Voice Copilot.",
+    }
+

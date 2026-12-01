@@ -27,6 +27,7 @@ import {
   X
 } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
+import api from '../../services/api';
 import aiApi from '../../services/aiApi';
 import {
   AIHealthResponse,
@@ -73,6 +74,29 @@ export const FounderCommandCenterPage: React.FC = () => {
 
   const [budgetData, setBudgetData] = useState<BudgetStatus | null>(null);
   const [budgetError, setBudgetError] = useState<string | null>(null);
+
+  const [apiKeyInput, setApiKeyInput] = useState<string>('');
+  const [keySaving, setKeySaving] = useState<boolean>(false);
+  const [keyMessage, setKeyMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const handleConfigureKey = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!apiKeyInput.trim()) return;
+    setKeySaving(true);
+    setKeyMessage(null);
+    try {
+      const res = await api.post('/ai/configure-key', { api_key: apiKeyInput.trim() });
+      setKeyMessage({ type: 'ok', text: res.data.message || `Verified (${res.data.masked_key})` });
+      setApiKeyInput('');
+    } catch (err: any) {
+      setKeyMessage({
+        type: 'err',
+        text: err?.response?.data?.detail || 'Failed to verify OpenAI API key',
+      });
+    } finally {
+      setKeySaving(false);
+    }
+  };
 
   const [executions, setExecutions] = useState<AIExecution[]>([]);
   const [executionsError, setExecutionsError] = useState<string | null>(null);
@@ -203,6 +227,40 @@ export const FounderCommandCenterPage: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-12">
+      {/* ── Founder OpenAI API Key Setup & Verification ────────────────────────── */}
+      <form
+        onSubmit={handleConfigureKey}
+        className="bg-white border border-border rounded-xl p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      >
+        <div className="text-xs">
+          <div className="font-bold text-navy">OpenAI API Key Configuration (Founder Only)</div>
+          <div className="text-text-muted">
+            Enter your <code className="bg-slate-100 px-1 rounded">sk-...</code> key to verify with OpenAI and activate all 21 AI Agents &amp; Voice Copilot.
+          </div>
+          {keyMessage && (
+            <div className={`mt-1.5 font-semibold ${keyMessage.type === 'ok' ? 'text-emerald-600' : 'text-red-600'}`}>
+              {keyMessage.text}
+            </div>
+          )}
+        </div>
+        <div className="flex items-center space-x-2">
+          <input
+            type="password"
+            value={apiKeyInput}
+            onChange={(e) => setApiKeyInput(e.target.value)}
+            placeholder="sk-proj-..."
+            className="px-3 py-2 text-xs border border-border rounded-lg w-56 focus:outline-none focus:ring-2 focus:ring-primary"
+          />
+          <button
+            type="submit"
+            disabled={keySaving || !apiKeyInput.trim()}
+            className="px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-colors disabled:opacity-50 whitespace-nowrap"
+          >
+            {keySaving ? 'Verifying...' : 'Verify & Activate AI'}
+          </button>
+        </div>
+      </form>
+
       {/* ── Top Header & Subsystem Status ────────────────────────────────────────── */}
       <div className="bg-white border border-border rounded-xl p-6 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
