@@ -191,6 +191,8 @@ def seed_database():
             ("Meera", "Krishnan", "meera.k@humeencbe.com", "Pm@2026", "CBE-000006", cbe_branch.id, "ENG", "Project Manager"),
             ("Karthik", "Natarajan", "karthik.n@humeench.com", "Lead@2026", "CH-000007", chennai_branch.id, "ENG", "Team Lead"),
             ("Ananya", "Client", "ananya.c@humeench.com", "Client@2026", "CH-000008", chennai_branch.id, "OPS", "Client"),
+            ("Vikram", "SysAdmin", "vikram.sa@humeench.com", "SysAdmin@2026", "CH-000009", chennai_branch.id, "ENG", "Super Admin"),
+            ("Ramesh", "Manager", "ramesh.m@humeencbe.com", "Manager@2026", "CBE-000009", cbe_branch.id, "OPS", "Branch Manager"),
             ("Demo", "Viewer", "demo.viewer@humeen.com", "DemoViewer@2026", "HUM-DEMO-01", chennai_branch.id, "ENG", "DEMO_VIEWER"),
         ]
 

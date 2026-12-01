@@ -104,8 +104,8 @@ def get_founder_analytics(
     db: Session = Depends(get_db),
 ) -> Dict[str, Any]:
     from datetime import datetime
-    from app.middleware.auth_middleware import require_roles
-    require_roles(["Founder", "Super Admin"])(current_user=current_user, db=db)
+    from app.middleware.auth_middleware import require_founder_only
+    require_founder_only(current_user=current_user, db=db)
 
     from app.models.finance import Invoice, Payment
     from app.models.support import SupportTicket
