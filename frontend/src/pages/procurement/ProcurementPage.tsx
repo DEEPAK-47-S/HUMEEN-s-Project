@@ -330,30 +330,30 @@ export const ProcurementPage: React.FC = () => {
         <div className="bg-white p-5 rounded-xl border border-border shadow-xs">
           <div className="text-xs font-semibold text-text-muted uppercase">Active POs</div>
           <div className="text-2xl font-bold text-gray-900 mt-2">
-            {summary ? `${summary.approved_pos} Orders` : '—'}
+            {summary ? `${(summary as any).approved_orders ?? summary.approved_pos ?? 0} Orders` : '—'}
           </div>
           <div className="text-xs text-primary font-medium mt-1">
-            {summary ? `₹${Number(summary.total_po_spend).toLocaleString('en-IN')} committed` : 'Loading...'}
+            {summary ? `₹${Number((summary as any).total_po_value ?? summary.total_po_spend ?? 0).toLocaleString('en-IN')} committed` : 'Loading...'}
           </div>
         </div>
         <div className="bg-white p-5 rounded-xl border border-border shadow-xs">
           <div className="text-xs font-semibold text-text-muted uppercase">Verified Vendors</div>
           <div className="text-2xl font-bold text-emerald-600 mt-2">
-            {summary ? `${summary.total_vendors} Registered` : '—'}
+            {summary ? `${summary.total_vendors ?? 0} Registered` : '—'}
           </div>
           <div className="text-xs text-text-muted mt-1">GST & MSME Verified</div>
         </div>
         <div className="bg-white p-5 rounded-xl border border-border shadow-xs">
           <div className="text-xs font-semibold text-text-muted uppercase">Pending Approvals</div>
           <div className="text-2xl font-bold text-amber-600 mt-2">
-            {summary ? `${summary.pending_approvals} Requisitions` : '—'}
+            {summary ? `${(summary as any).pending_requests ?? summary.pending_approvals ?? 0} Requisitions` : '—'}
           </div>
           <div className="text-xs text-text-muted mt-1">Requires Founder / Fin sign-off</div>
         </div>
         <div className="bg-white p-5 rounded-xl border border-border shadow-xs">
           <div className="text-xs font-semibold text-text-muted uppercase">Total Requests</div>
           <div className="text-2xl font-bold text-gray-900 mt-2">
-            {summary ? summary.total_purchase_requests : 0}
+            {summary ? ((summary as any).total_purchase_requests ?? (summary as any).pending_requests ?? 0) : 0}
           </div>
           <div className="text-xs text-emerald-600 font-medium mt-1">Lifecycle audit logged</div>
         </div>
