@@ -1,58 +1,87 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
-export const IntroSplash: React.FC<{ onComplete: () => void }> = ({ onComplete }) => {
-  const [visible, setVisible] = useState(true);
-  const [progress, setProgress] = useState(0);
+interface IntroSplashProps {
+  onComplete: () => void;
+}
+
+const SESSION_KEY = 'humeenIntroSeen';
+
+export const IntroSplash: React.FC<IntroSplashProps> = ({ onComplete }) => {
+  const [shouldRender, setShouldRender] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    if (sessionStorage.getItem(SESSION_KEY)) return false;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
+    return true;
+  });
+  const [fading, setFading] = useState(false);
+  const [showSkip, setShowSkip] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const finishedRef = useRef(false);
+
+  const finishIntro = () => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    sessionStorage.setItem(SESSION_KEY, '1');
+    setFading(true);
+    setTimeout(() => {
+      setShouldRender(false);
+      onComplete();
+    }, 350);
+  };
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 100) {
-          clearInterval(timer);
-          setTimeout(() => {
-            setVisible(false);
-            onComplete();
-          }, 300);
-          return 100;
-        }
-        return prev + 34; // ~3 steps across ~3 seconds
-      });
-    }, 900);
+    if (!shouldRender) {
+      onComplete();
+      return;
+    }
 
-    return () => clearInterval(timer);
-  }, [onComplete]);
+    const skipTimer = setTimeout(() => setShowSkip(true), 500);
+    const video = videoRef.current;
+    if (video) {
+      sessionStorage.setItem(SESSION_KEY, '1');
+      const playPromise = video.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(() => {
+          finishIntro();
+        });
+      }
+    }
 
-  if (!visible) return null;
+    return () => clearTimeout(skipTimer);
+  }, [shouldRender]);
+
+  if (!shouldRender) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-white flex flex-col items-center justify-center p-6 text-slate-800 select-none transition-opacity duration-300">
-      {/* Brand Icon & Name */}
-      <div className="flex flex-col items-center max-w-md w-full text-center">
-        <div className="w-14 h-14 rounded-md bg-[#2563EB] flex items-center justify-center text-white font-extrabold text-2xl shadow-sm border border-blue-400 mb-4">
-          H
-        </div>
-        <div className="flex items-center space-x-2 mb-2">
-          <span className="text-2xl font-black tracking-wider text-slate-900">HUMEEN</span>
-          <span className="text-2xl font-black text-[#2563EB]">OS</span>
-        </div>
-        <p className="text-slate-600 text-xs font-medium tracking-wide mb-6">
-          Enterprise Unified ERP &amp; AI Company Operating System
-        </p>
+    <div
+      className={`fixed inset-0 z-50 bg-[#0002D5] flex items-center justify-center transition-opacity duration-350 ${
+        fading ? 'opacity-0 pointer-events-none' : 'opacity-100'
+      }`}
+    >
+      <video
+        ref={videoRef}
+        src="/intro/Humeen_Intro_Web_1080p.mp4"
+        poster="/intro/Humeen_Intro_Poster.png"
+        autoPlay
+        muted
+        playsInline
+        preload="auto"
+        onPlay={() => sessionStorage.setItem(SESSION_KEY, '1')}
+        onEnded={finishIntro}
+        onError={finishIntro}
+        className="w-full h-full object-contain sm:object-cover"
+      />
 
-        {/* Progress Bar (3-second initialization) */}
-        <div className="w-64 bg-slate-100 rounded-full h-1.5 overflow-hidden mb-3 border border-slate-200">
-          <div 
-            className="bg-[#2563EB] h-full transition-all duration-700 ease-out"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-        
-        <span className="text-[11px] font-mono text-slate-500 uppercase tracking-widest">
-          {progress < 40 && 'Initializing Multi-Branch Database...'}
-          {progress >= 40 && progress < 80 && 'Loading 18 Enterprise ERP Modules...'}
-          {progress >= 80 && 'Ready for Executive Operations'}
-        </span>
-      </div>
+      {showSkip && (
+        <button
+          type="button"
+          onClick={finishIntro}
+          aria-label="Skip intro"
+          className="fixed bottom-6 right-6 z-50 px-3.5 py-1.5 rounded-full text-xs font-medium text-white/70 hover:text-white bg-black/20 hover:bg-black/40 backdrop-blur-sm transition-all focus:outline-none focus:ring-2 focus:ring-white/50"
+        >
+          Skip
+        </button>
+      )}
     </div>
   );
 };
