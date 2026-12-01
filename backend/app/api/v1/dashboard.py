@@ -93,22 +93,32 @@ def get_dashboard_overview(
     }
 
 
-@router.get("/founder-analytics", summary="Exclusive Founder Daily/Monthly/Yearly Analytics")
+@router.get("/founder-analytics", summary="Exclusive Founder Daily/Monthly/Yearly & Historical As-Of Analytics")
 def get_founder_analytics(
     period: str = Query("monthly", pattern="^(daily|monthly|yearly)$"),
     branch_id: Optional[str] = Query(None),
     start_date: Optional[date] = Query(None),
     end_date: Optional[date] = Query(None),
+    as_of: Optional[str] = Query(None, description="ISO timestamp in Asia/Kolkata for historical snapshot"),
     current_user=Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Dict[str, Any]:
+    from datetime import datetime
     from app.middleware.auth_middleware import require_roles
     require_roles(["Founder", "Super Admin"])(current_user=current_user, db=db)
 
     from app.models.finance import Invoice, Payment
     from app.models.support import SupportTicket
+    from app.models.identity import AuditLog
 
-    today = date.today()
+    as_of_dt: Optional[datetime] = None
+    if as_of:
+        try:
+            as_of_dt = datetime.fromisoformat(as_of.replace("Z", ""))
+        except ValueError:
+            as_of_dt = None
+
+    today = as_of_dt.date() if as_of_dt else date.today()
     if not end_date:
         end_date = today
     if not start_date:
@@ -125,6 +135,14 @@ def get_founder_analytics(
     emp_q = db.query(Employee)
     proj_q = db.query(Project)
     ticket_q = db.query(SupportTicket)
+    audit_q = db.query(AuditLog)
+
+    if as_of_dt:
+        lead_q = lead_q.filter(Lead.created_at <= as_of_dt)
+        emp_q = emp_q.filter(Employee.created_at <= as_of_dt)
+        proj_q = proj_q.filter(Project.created_at <= as_of_dt)
+        ticket_q = ticket_q.filter(SupportTicket.created_at <= as_of_dt)
+        audit_q = audit_q.filter(AuditLog.created_at <= as_of_dt)
 
     if branch_id and branch_id.upper() != "ALL":
         inv_q = inv_q.filter(Invoice.branch_id == branch_id)
@@ -134,22 +152,70 @@ def get_founder_analytics(
         proj_q = proj_q.filter(Project.branch_id == branch_id)
         ticket_q = ticket_q.filter(SupportTicket.branch_id == branch_id)
 
-    invoiced_revenue = float(sum((i.total_amount or 0) for i in inv_q.all()))
-    paid_revenue = float(sum((p.amount or 0) for p in pay_q.all()))
+    invoices = inv_q.all()
+    payments = pay_q.all()
+    employees = emp_q.all()
+    projects = proj_q.all()
+    leads = lead_q.all()
+    tickets = ticket_q.all()
+
+    invoiced_revenue = float(sum((i.total_amount or 0) for i in invoices))
+    paid_revenue = float(sum((p.amount or 0) for p in payments))
+
+    branches = {b.id: b.code for b in db.query(Branch).all()}
+    depts = {d.id: d.name for d in db.query(Department).all()}
+
+    def count_by(items, key_fn):
+        counts: Dict[str, int] = {}
+        for item in items:
+            k = key_fn(item) or "Unassigned"
+            counts[k] = counts.get(k, 0) + 1
+        return [{"name": k, "value": v} for k, v in counts.items()]
+
+    rev_by_branch: Dict[str, float] = {}
+    for i in invoices:
+        b_code = branches.get(i.branch_id, "HQ")
+        rev_by_branch[b_code] = rev_by_branch.get(b_code, 0.0) + float(i.total_amount or 0)
+
+    timeline_rows = audit_q.order_by(AuditLog.created_at.desc()).limit(25).all()
+    timeline_events = [
+        {
+            "id": ev.id,
+            "timestamp": ev.created_at.isoformat() if ev.created_at else None,
+            "action": ev.action,
+            "entity_type": ev.entity_type,
+            "entity_id": ev.entity_id,
+            "actor_id": ev.user_id,
+            "details": ev.details,
+        }
+        for ev in timeline_rows
+    ]
 
     return {
         "period": period,
         "branch_filter": branch_id or "ALL",
         "start_date": start_date.isoformat(),
         "end_date": end_date.isoformat(),
+        "as_of": as_of_dt.isoformat() if as_of_dt else None,
         "currency": "INR",
         "timezone": "Asia/Kolkata",
+        "historical_note": None if (not as_of_dt or timeline_events or employees) else "Historical data unavailable for this period",
         "summary": {
             "invoiced_revenue": invoiced_revenue,
             "paid_revenue": paid_revenue,
-            "total_leads": lead_q.count(),
-            "total_employees": emp_q.count(),
-            "total_projects": proj_q.count(),
-            "open_tickets": ticket_q.filter(SupportTicket.status == "Open").count(),
+            "total_leads": len(leads),
+            "total_employees": len(employees),
+            "total_projects": len(projects),
+            "open_tickets": sum(1 for t in tickets if t.status == "Open"),
         },
+        "pie_charts": {
+            "revenue_by_branch": [{"name": k, "value": v} for k, v in rev_by_branch.items()],
+            "employees_by_branch": count_by(employees, lambda e: branches.get(e.branch_id, "CH")),
+            "employees_by_department": count_by(employees, lambda e: depts.get(e.department_id, "General")),
+            "projects_by_status": count_by(projects, lambda p: p.status),
+            "leads_by_stage": count_by(leads, lambda l: l.stage),
+            "invoices_by_status": count_by(invoices, lambda i: i.status),
+            "tickets_by_status": count_by(tickets, lambda t: t.status),
+        },
+        "timeline_events": timeline_events,
     }

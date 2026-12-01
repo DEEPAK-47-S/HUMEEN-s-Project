@@ -50,10 +50,10 @@ def clean_username_for_login(first_name: str, last_name: str) -> str:
 def generate_branch_login_identifier(db: Session, first_name: str, last_name: str, branch_code: str) -> str:
     """
     Generates unique internal branch login identifier:
-    Chennai: <username>@homeench.com
-    Coimbatore: <username>@homeencb.com
+    Chennai: <username>@humeench.com
+    Coimbatore: <username>@humeencbe.com
     """
-    domain_suffix = "homeench.com" if branch_code.upper().startswith("CH") else "homeencb.com"
+    domain_suffix = "humeench.com" if branch_code.upper().startswith("CH") else "humeencbe.com"
     base_username = clean_username_for_login(first_name, last_name)
 
     candidate = f"{base_username}@{domain_suffix}"
