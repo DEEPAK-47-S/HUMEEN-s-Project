@@ -4,12 +4,9 @@ interface IntroSplashProps {
   onComplete: () => void;
 }
 
-const SESSION_KEY = 'humeenIntroSeen';
-
 export const IntroSplash: React.FC<IntroSplashProps> = ({ onComplete }) => {
   const [shouldRender, setShouldRender] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    if (sessionStorage.getItem(SESSION_KEY)) return false;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
     return true;
   });
@@ -21,7 +18,6 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ onComplete }) => {
   const finishIntro = () => {
     if (finishedRef.current) return;
     finishedRef.current = true;
-    sessionStorage.setItem(SESSION_KEY, '1');
     setFading(true);
     setTimeout(() => {
       setShouldRender(false);
@@ -38,7 +34,6 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ onComplete }) => {
     const skipTimer = setTimeout(() => setShowSkip(true), 500);
     const video = videoRef.current;
     if (video) {
-      sessionStorage.setItem(SESSION_KEY, '1');
       const playPromise = video.play();
       if (playPromise !== undefined) {
         playPromise.catch(() => {
@@ -66,7 +61,6 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ onComplete }) => {
         muted
         playsInline
         preload="auto"
-        onPlay={() => sessionStorage.setItem(SESSION_KEY, '1')}
         onEnded={finishIntro}
         onError={finishIntro}
         className="w-full h-full object-contain sm:object-cover"
