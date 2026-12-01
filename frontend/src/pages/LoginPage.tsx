@@ -67,12 +67,12 @@ export const LoginPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Panel (50%): 90% Transparent Glassmorphism + Crisp White Text */}
-        <div className="relative z-10 w-full lg:w-1/2 min-h-screen flex flex-col justify-center px-6 py-12 sm:px-14 lg:px-20 xl:px-28 bg-slate-950/15 backdrop-blur-2xl border-t lg:border-t-0 lg:border-l border-white/20">
-          <div className="mx-auto w-full max-w-md bg-slate-950/20 backdrop-blur-xl p-8 rounded-2xl border border-white/15 shadow-2xl">
-            <h1 className="text-3xl font-bold tracking-tight" style={{ color: '#ffffff' }}>
+        {/* Right Panel (50%): 90% Transparent (Background 90% Visible) + Minimal Blur */}
+        <div className="relative z-10 w-full lg:w-1/2 min-h-screen flex flex-col justify-center px-6 py-12 sm:px-14 lg:px-20 xl:px-28 bg-slate-950/10 backdrop-blur-[2px] border-t lg:border-t-0 lg:border-l border-white/15">
+          <div className="mx-auto w-full max-w-md bg-slate-950/15 backdrop-blur-sm p-8 rounded-2xl border border-white/20 shadow-2xl">
+            <h2 className="text-3xl font-bold tracking-tight !text-white" style={{ color: '#ffffff' }}>
               Login
-            </h1>
+            </h2>
             <p className="mt-2 text-xs text-slate-300">
               Access HUMEEN OS across Chennai (<code className="text-sky-300">@humeench.com</code>) &amp; Coimbatore (<code className="text-sky-300">@humeencbe.com</code>)
             </p>
