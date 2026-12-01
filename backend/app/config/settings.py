@@ -10,8 +10,13 @@ class Settings:
     ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")
     DEBUG: bool = os.getenv("DEBUG", "False").lower() in ("true", "1", "yes")
 
-    # Database
-    DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./humeen.db")
+    # Database (MySQL-only architecture)
+    DATABASE_URL: str = os.getenv("DATABASE_URL", "")
+    if not DATABASE_URL:
+        raise RuntimeError(
+            "CRITICAL: DATABASE_URL must be configured with a MySQL connection string "
+            "(e.g. mysql+pymysql://user:password@localhost:3306/humeen_os). SQLite is not supported."
+        )
 
     # JWT Security — Require explicit SECRET_KEY in production
     SECRET_KEY: str = os.getenv("SECRET_KEY", "")

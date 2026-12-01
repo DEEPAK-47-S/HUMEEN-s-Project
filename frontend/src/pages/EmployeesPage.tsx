@@ -20,7 +20,7 @@ export const EmployeesPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'personal' | 'parents' | 'address' | 'identity' | 'bank' | 'contract'>('personal');
 
   // Preview state for auto-generated IDs
-  const [idPreview, setIdPreview] = useState<{ code: string; login: string }>({ code: 'CH-000001', login: 'user@humeench.com' });
+  const [idPreview, setIdPreview] = useState<{ code: string; login: string }>({ code: 'CH-000001', login: 'user@homeench.com' });
 
   const [form, setForm] = useState({
     first_name: '',

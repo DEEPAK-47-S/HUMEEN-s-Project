@@ -234,22 +234,18 @@ export const DashboardPage: React.FC = () => {
           </p>
         </div>
 
-        {/* Role Switcher Pill Bar */}
-        <div className="flex flex-wrap items-center gap-1.5 bg-surface-secondary p-1 rounded-lg border border-border">
-          <span className="text-[10px] uppercase font-bold text-text-muted px-2">Role:</span>
-          {roleOptions.map((role) => (
-            <button
-              key={role}
-              onClick={() => setActiveRoleView(role)}
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all ${
-                activeRoleView === role
-                  ? 'bg-primary text-white shadow-xs'
-                  : 'text-text-muted hover:text-navy hover:bg-white'
-              }`}
-            >
-              {role}
-            </button>
-          ))}
+        {/* Authenticated Role Badge (No Frontend Role Switching) */}
+        <div className="flex items-center space-x-2 bg-surface-secondary px-3 py-1.5 rounded-lg border border-border">
+          <span className="text-[10px] uppercase font-bold text-text-muted">Authenticated Role:</span>
+          {user?.roles?.includes('DEMO_VIEWER') ? (
+            <span className="px-2.5 py-0.5 rounded-md text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
+              DEMO_VIEWER (Read-Only)
+            </span>
+          ) : (
+            <span className="px-2.5 py-0.5 rounded-md text-xs font-bold bg-primary text-white">
+              {user?.roles?.[0] || activeRoleView}
+            </span>
+          )}
         </div>
       </div>
 

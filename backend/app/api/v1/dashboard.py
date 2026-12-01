@@ -1,6 +1,8 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from typing import Optional, Dict, Any
+from datetime import date, timedelta
 
 from app.database.session import get_db
 from app.models.core import Company, Branch, Department
@@ -88,4 +90,66 @@ def get_dashboard_overview(
         },
         "branch_distribution": branch_stats,
         "department_distribution": dept_stats
+    }
+
+
+@router.get("/founder-analytics", summary="Exclusive Founder Daily/Monthly/Yearly Analytics")
+def get_founder_analytics(
+    period: str = Query("monthly", pattern="^(daily|monthly|yearly)$"),
+    branch_id: Optional[str] = Query(None),
+    start_date: Optional[date] = Query(None),
+    end_date: Optional[date] = Query(None),
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Dict[str, Any]:
+    from app.middleware.auth_middleware import require_roles
+    require_roles(["Founder", "Super Admin"])(current_user=current_user, db=db)
+
+    from app.models.finance import Invoice, Payment
+    from app.models.support import SupportTicket
+
+    today = date.today()
+    if not end_date:
+        end_date = today
+    if not start_date:
+        if period == "daily":
+            start_date = end_date - timedelta(days=30)
+        elif period == "monthly":
+            start_date = end_date - timedelta(days=365)
+        else:
+            start_date = end_date - timedelta(days=365 * 3)
+
+    inv_q = db.query(Invoice).filter(Invoice.issue_date >= start_date, Invoice.issue_date <= end_date)
+    pay_q = db.query(Payment).filter(Payment.payment_date >= start_date, Payment.payment_date <= end_date)
+    lead_q = db.query(Lead)
+    emp_q = db.query(Employee)
+    proj_q = db.query(Project)
+    ticket_q = db.query(SupportTicket)
+
+    if branch_id and branch_id.upper() != "ALL":
+        inv_q = inv_q.filter(Invoice.branch_id == branch_id)
+        pay_q = pay_q.filter(Payment.branch_id == branch_id)
+        lead_q = lead_q.filter(Lead.branch_id == branch_id)
+        emp_q = emp_q.filter(Employee.branch_id == branch_id)
+        proj_q = proj_q.filter(Project.branch_id == branch_id)
+        ticket_q = ticket_q.filter(SupportTicket.branch_id == branch_id)
+
+    invoiced_revenue = float(sum((i.total_amount or 0) for i in inv_q.all()))
+    paid_revenue = float(sum((p.amount or 0) for p in pay_q.all()))
+
+    return {
+        "period": period,
+        "branch_filter": branch_id or "ALL",
+        "start_date": start_date.isoformat(),
+        "end_date": end_date.isoformat(),
+        "currency": "INR",
+        "timezone": "Asia/Kolkata",
+        "summary": {
+            "invoiced_revenue": invoiced_revenue,
+            "paid_revenue": paid_revenue,
+            "total_leads": lead_q.count(),
+            "total_employees": emp_q.count(),
+            "total_projects": proj_q.count(),
+            "open_tickets": ticket_q.filter(SupportTicket.status == "Open").count(),
+        },
     }

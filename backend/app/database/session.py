@@ -4,45 +4,27 @@ from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 from app.config.settings import settings
 
-# Engine configuration supporting MySQL 8.4 LTS and SQLite development
-connect_args: Dict[str, Any] = {}
-engine_kwargs: Dict[str, Any] = {"echo": False}
-
+# Engine configuration: MySQL-only (8.4 LTS)
 is_mysql = settings.DATABASE_URL.startswith("mysql") or "pymysql" in settings.DATABASE_URL
-is_sqlite = settings.DATABASE_URL.startswith("sqlite")
+if not is_mysql:
+    raise RuntimeError(
+        "CRITICAL DATABASE CONFIGURATION ERROR: HUMEEN OS requires MySQL (mysql+pymysql://...). "
+        "SQLite and non-MySQL dialects are strictly prohibited. "
+        f"Configured URL: '{settings.DATABASE_URL.split('@')[-1]}'"
+    )
 
-# Production safety enforcement: SQLite is strictly forbidden in production
-if settings.ENVIRONMENT == "production":
-    if is_sqlite or not is_mysql:
-        raise RuntimeError(
-            "CRITICAL DATABASE CONFIGURATION ERROR: Production environment requires MySQL 8.4 (mysql+pymysql://...). "
-            f"Silent fallback to SQLite or non-MySQL dialects is strictly prohibited in production. "
-            f"Configured URL: '{settings.DATABASE_URL.split('@')[-1]}'"
-        )
-
-if is_sqlite:
-    connect_args["check_same_thread"] = False
-elif is_mysql:
-    # MySQL 8.4 Production pooling and network resilience
-    connect_args.update({
-        "charset": "utf8mb4",
-        "connect_timeout": 10,
-    })
-    engine_kwargs.update({
-        "pool_pre_ping": True,
-        "pool_recycle": 1800,      # Recycle connections before MySQL wait_timeout
-        "pool_size": 25,           # Steady-state connection pool size for enterprise concurrency
-        "max_overflow": 50,        # Burst headroom for 100+ concurrent users
-        "pool_timeout": 30,        # Max wait for available connection
-    })
-else:
-    # General non-sqlite production pooling
-    engine_kwargs.update({
-        "pool_pre_ping": True,
-        "pool_recycle": 3600,
-        "pool_size": 10,
-        "max_overflow": 20,
-    })
+connect_args: Dict[str, Any] = {
+    "charset": "utf8mb4",
+    "connect_timeout": 10,
+}
+engine_kwargs: Dict[str, Any] = {
+    "echo": False,
+    "pool_pre_ping": True,
+    "pool_recycle": 1800,      # Recycle connections before MySQL wait_timeout
+    "pool_size": 25,           # Steady-state connection pool size for enterprise concurrency
+    "max_overflow": 50,        # Burst headroom for 100+ concurrent users
+    "pool_timeout": 30,        # Max wait for available connection
+}
 
 engine = create_engine(
     settings.DATABASE_URL,
