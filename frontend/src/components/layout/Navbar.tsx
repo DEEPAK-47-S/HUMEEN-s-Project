@@ -18,6 +18,16 @@ export const Navbar: React.FC = () => {
     user?.roles?.includes('Founder') || user?.roles?.includes('Super Admin')
   );
 
+  const [showNotifs, setShowNotifs] = useState(false);
+  const roleLabel = user?.roles?.[0] || 'Employee';
+  const roleNotifications = [
+    { id: 'n1', title: 'Workspace Session Active', detail: `Signed in as ${roleLabel}`, time: 'Just now' },
+    { id: 'n2', title: 'HUMEEN OS Q4 Milestone', detail: 'New announcement in #announcements', time: 'Today' },
+    ...(isFounder
+      ? [{ id: 'n3', title: 'Founder Analytics Ready', detail: 'Daily/Monthly/Yearly & As-Of Timeline live', time: 'Today' }]
+      : []),
+  ];
+
   return (
     <header className="h-16 bg-white border-b border-border px-6 flex items-center justify-between sticky top-0 z-30">
       {/* Brand & Branch Switcher */}
@@ -66,13 +76,38 @@ export const Navbar: React.FC = () => {
 
       {/* User Actions & Profile */}
       <div className="flex items-center space-x-2 sm:space-x-4 flex-shrink-0">
-        <button
-          className="p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-surface-secondary relative transition-colors"
-          title="Notifications"
-        >
-          <Bell className="w-5 h-5" />
-          <span className="w-2 h-2 rounded-full bg-primary absolute top-2 right-2"></span>
-        </button>
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setShowNotifs((v) => !v)}
+            className="p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-surface-secondary relative transition-colors"
+            title="Notifications"
+          >
+            <Bell className="w-5 h-5" />
+            <span className="w-2 h-2 rounded-full bg-primary absolute top-2 right-2"></span>
+          </button>
+
+          {showNotifs && (
+            <div className="absolute right-0 mt-2 w-72 bg-white border border-border rounded-xl shadow-lg z-50 p-3 space-y-2">
+              <div className="flex items-center justify-between border-b border-border pb-2">
+                <span className="text-xs font-bold text-navy">Notifications ({roleNotifications.length})</span>
+                <button
+                  type="button"
+                  onClick={() => setShowNotifs(false)}
+                  className="text-[11px] text-text-muted hover:text-navy"
+                >
+                  Close
+                </button>
+              </div>
+              {roleNotifications.map((n) => (
+                <div key={n.id} className="p-2 rounded-lg bg-surface-secondary text-xs">
+                  <div className="font-semibold text-navy">{n.title}</div>
+                  <div className="text-[11px] text-text-muted mt-0.5">{n.detail}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
 
         <div className="h-6 w-px bg-border"></div>
 

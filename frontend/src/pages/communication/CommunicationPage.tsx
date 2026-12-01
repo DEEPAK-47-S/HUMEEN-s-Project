@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { MessageSquare, Bell, Send, Users, Hash, Pin, Star } from 'lucide-react';
+import { MessageSquare, Send, Hash, Pin } from 'lucide-react';
+import { useAuthStore } from '../../stores/authStore';
 
 interface Announcement {
   id: string;
@@ -12,9 +13,14 @@ interface Announcement {
 }
 
 export const CommunicationPage: React.FC = () => {
+  const { user } = useAuthStore();
+  const canPostAnnouncement = Boolean(
+    user?.roles?.some((r) => ['Founder', 'Super Admin', 'HR Manager', 'Branch Manager'].includes(r))
+  );
   const [activeChannel, setActiveChannel] = useState('all-company');
-
-  const announcements: Announcement[] = [
+  const [newTitle, setNewTitle] = useState('');
+  const [newContent, setNewContent] = useState('');
+  const [announcements, setAnnouncements] = useState<Announcement[]>([
     {
       id: 'ann-1',
       title: 'HUMEEN OS Q4 2026 Milestone Release Celebration 🎉',
@@ -33,7 +39,24 @@ export const CommunicationPage: React.FC = () => {
       content: 'All Chennai and Coimbatore team members can now access upgraded medical insurance cards via the Document Vault tab. Contact HR for dependent coverage enrollment.',
       isPinned: false,
     },
-  ];
+  ]);
+
+  const handlePostAnnouncement = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTitle.trim() || !newContent.trim()) return;
+    const item: Announcement = {
+      id: `ann-${Date.now()}`,
+      title: newTitle.trim(),
+      author: user?.email || 'Authorized Admin',
+      department: user?.roles?.[0] || 'Management',
+      date: 'Just now',
+      content: newContent.trim(),
+      isPinned: false,
+    };
+    setAnnouncements((prev) => [item, ...prev]);
+    setNewTitle('');
+    setNewContent('');
+  };
 
   return (
     <div className="space-y-6">
@@ -48,6 +71,39 @@ export const CommunicationPage: React.FC = () => {
           </p>
         </div>
       </div>
+
+      {canPostAnnouncement && (
+        <form onSubmit={handlePostAnnouncement} className="bg-white border border-border rounded-xl p-4 shadow-xs space-y-3">
+          <div className="text-xs font-bold text-navy">Post Company / Branch Announcement</div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input
+              type="text"
+              required
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              placeholder="Announcement title..."
+              className="px-3 py-2 text-xs border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+            <input
+              type="text"
+              required
+              value={newContent}
+              onChange={(e) => setNewContent(e.target.value)}
+              placeholder="Write announcement message..."
+              className="sm:col-span-2 px-3 py-2 text-xs border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+          </div>
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-colors"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>Publish Announcement</span>
+            </button>
+          </div>
+        </form>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         {/* Left Channels List */}
