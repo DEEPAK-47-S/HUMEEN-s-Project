@@ -1,8 +1,10 @@
 import os
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from app.config.settings import settings
+from app.core.security import decode_token
 from app.database.session import engine, Base, validate_production_database
 import app.models # Ensure all models are registered
 
@@ -28,16 +30,9 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS configuration with explicit allowlist for HUMEEN demo frontend origins
-# Wildcard regex removed per security requirements: origins must be explicitly verified
+# CORS configuration with explicit allowlist for the stable HUMEEN demo frontend origin
 allowed_origins = [
     "https://humeen-s-project-git-demo-preview-deepakumar1.vercel.app",
-    "https://humeen-s-project-59ogjgmqd-deepakumar1.vercel.app",
-    "https://humeen-s-project-aaocfhrm4-deepakumar1.vercel.app",
-    "https://humeen-s-project-deepakumar1.vercel.app",
-    "https://humeen-s-project.vercel.app",
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
 ]
 if os.getenv("FRONTEND_ORIGINS"):
     allowed_origins.extend([o.strip() for o in os.getenv("FRONTEND_ORIGINS", "").split(",") if o.strip()])
@@ -46,9 +41,28 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Branch-Id"],
 )
+
+@app.middleware("http")
+async def enforce_demo_viewer_readonly(request: Request, call_next):
+    if request.method in ("POST", "PUT", "PATCH", "DELETE") and request.url.path not in (
+        "/api/v1/auth/login",
+        "/api/v1/auth/refresh",
+    ):
+        auth_header = request.headers.get("authorization") or ""
+        if auth_header.lower().startswith("bearer "):
+            token = auth_header.split(" ", 1)[1].strip()
+            payload = decode_token(token)
+            if payload and payload.get("type") == "access":
+                roles = payload.get("roles") or []
+                if "DEMO_VIEWER" in roles and "Founder" not in roles and "Super Admin" not in roles:
+                    return JSONResponse(
+                        status_code=403,
+                        content={"detail": "Access denied: DEMO_VIEWER account is strictly read-only"},
+                    )
+    return await call_next(request)
 
 # Healthcheck
 @app.get("/health", tags=["System"])
