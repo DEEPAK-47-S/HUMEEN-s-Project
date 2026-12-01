@@ -46,8 +46,8 @@ export const LoginPage: React.FC = () => {
         className="min-h-screen flex flex-col lg:flex-row bg-slate-950 text-white antialiased relative overflow-hidden bg-cover bg-center"
         style={{ backgroundImage: "url('/login-bg.jpg')" }}
       >
-        {/* Left Panel (50%): Mountain & Lake Photographic Background + Centered Brand */}
-        <div className="relative z-10 w-full lg:w-1/2 flex flex-col items-center justify-center px-8 py-14 lg:py-0 bg-slate-950/35">
+        {/* Left Panel (60%): Mountain & Lake Photographic Background + Centered Brand */}
+        <div className="relative z-10 w-full lg:w-3/5 flex flex-col items-center justify-center px-8 py-14 lg:py-0 bg-slate-950/25">
           <div className="flex flex-col items-center text-center max-w-md lg:-mt-16">
             <div className="inline-flex items-center space-x-3 mb-4">
               <img
@@ -67,9 +67,9 @@ export const LoginPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Panel (50%): 90% Transparent (Background 90% Visible) + Minimal Blur */}
-        <div className="relative z-10 w-full lg:w-1/2 min-h-screen flex flex-col justify-center px-6 py-12 sm:px-14 lg:px-20 xl:px-28 bg-slate-950/10 backdrop-blur-[2px] border-t lg:border-t-0 lg:border-l border-white/15">
-          <div className="mx-auto w-full max-w-md bg-slate-950/15 backdrop-blur-sm p-8 rounded-2xl border border-white/20 shadow-2xl">
+        {/* Right Panel (40%): 90% Transparent + Minimal Blur + No Border Lines */}
+        <div className="relative z-10 w-full lg:w-2/5 min-h-screen flex flex-col justify-center px-6 py-12 sm:px-10 lg:px-12 xl:px-16 bg-slate-950/10 backdrop-blur-[2px]">
+          <div className="mx-auto w-full max-w-md bg-slate-950/15 backdrop-blur-sm p-8 rounded-2xl shadow-2xl">
             <h2 className="text-3xl font-bold tracking-tight !text-white" style={{ color: '#ffffff' }}>
               Login
             </h2>
