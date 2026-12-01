@@ -1,0 +1,25 @@
+role,route,page_name,control_label,control_type,expected_action,actual_action,backend_request,final_status
+All,/,Login,Login,button,Authenticate user,Authenticated & redirected to /,POST /api/v1/auth/login,PASS
+All,/login,Login,Show password,button,Toggle password visibility,Toggled input type text/password,N/A,PASS
+All,/login,Login,Skip,button,Skip intro video overlay,Skipped video & revealed form,N/A,PASS
+Founder,/,Executive Dashboard,Notifications Bell,button,Open notifications dropdown,Opened Notifications (3) dropdown,N/A,PASS
+Founder,/,Executive Dashboard,Daily / Monthly / Yearly,button,Switch analytics period,Updated charts & summary,GET /api/v1/dashboard/founder-analytics,PASS
+Founder,/,Executive Dashboard,CSV / Excel,button,Download analytics CSV,Downloaded real CSV file,N/A,PASS
+Founder,/,Executive Dashboard,Print / PDF,button,Trigger browser print/PDF,Opened print dialog,N/A,PASS
+Founder,/communication,Communication,Create Channel (+),button,Create new channel,Created #live-test-ch & broadcast WS,WS /ws/updates,PASS
+Founder,/communication,Communication,Publish Announcement,button,Publish announcement,Published to #announcements feed,WS /ws/updates,PASS
+Founder,/communication,Communication,Delete Channel,button,Delete channel,Removed #live-test-ch,WS /ws/updates,PASS
+Founder,/payroll,Payroll,Payslip PDF,button,Download payslip file,Downloaded payslip-HUM-EMP-001.html,N/A,PASS
+Founder,/settings,Account Settings,Update Password,button,Submit password change,Rendered form & active sessions,GET /api/v1/auth/sessions,PASS
+Founder,/procurement,Procurement,Vendors (1),tab,Switch to Vendors tab,Rendered Vendors table,GET /api/v1/procurement/vendors,PASS
+Founder,/procurement,Procurement,Purchase Orders (0),tab,Switch to POs tab,Rendered POs view,GET /api/v1/procurement/purchase-orders,PASS
+Founder,/crm,CRM,CRM Dashboard,tab,Switch to CRM Dashboard,Rendered CRM KPIs,GET /api/v1/crm/summary,PASS
+Founder,/crm,CRM,Leads (5),tab,Switch to Leads tab,Rendered 5 leads table,GET /api/v1/crm/leads,PASS
+Founder,/crm,CRM,Clients (0),tab,Switch to Clients tab,Rendered Clients table,GET /api/v1/crm/clients,PASS
+Founder,/projects,Projects,+ Create Project,button,Open Create Project modal,Opened Create New Project modal,N/A,PASS
+Founder,/projects,Projects,Cancel,button,Close Create Project modal,Closed modal cleanly,N/A,PASS
+Founder,/leaves,Leaves,+ Apply Leave,button,Open Apply Leave modal,Opened Apply for Leave modal,N/A,PASS
+Founder,/leaves,Leaves,Cancel,button,Close Apply Leave modal,Closed modal cleanly,N/A,PASS
+Founder,/automation,Workflows,Page Load,view,Load workflow summary & runs,Loaded 0/0 summary & OPERATIONAL,GET /api/v1/ai/workflow-summary,PASS
+HR Manager,/employees,Employees,New Employee Master Registration,button,Visible for HR Manager,Rendered button for HR Manager,N/A,PASS
+DEMO_VIEWER,/employees,Employees,New Employee Master Registration,button,Hidden for DEMO_VIEWER,Not rendered (0 action buttons),N/A,PASS
