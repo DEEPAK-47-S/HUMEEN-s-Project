@@ -1,0 +1,12 @@
+role,login_status,dashboard_browser_test,founder_analytics_rbac,branch_scope,final_status
+Founder,PASS (200),PASS,PASS (200),All Branches (CH+CBE),PASS
+System Admin,PASS (200),PASS,PASS (403 Blocked),Selectable (CH/CBE),PASS
+Branch Manager,PASS (200),PASS,PASS (403 Blocked),Assigned (CBE),PASS
+HR Manager,PASS (200),PASS,PASS (403 Blocked),Assigned (CH),PASS
+Finance Manager,PASS (200),PASS,PASS (403 Blocked),Assigned (CBE),PASS
+Sales Manager,PASS (200),PASS,PASS (403 Blocked),Assigned (CH),PASS
+Project Manager,PASS (200),PASS,PASS (403 Blocked),Assigned (CBE),PASS
+Team Lead,PASS (200),PASS,PASS (403 Blocked),Assigned (CH),PASS
+Employee,PASS (200),PASS,PASS (403 Blocked),Assigned (CH),PASS
+Client,PASS (200),PASS,PASS (403 Blocked),Assigned (CH),PASS
+DEMO_VIEWER,PASS (200),PASS,PASS (403 Blocked),Read-Only (CH),PASS

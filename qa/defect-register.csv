@@ -1,0 +1,6 @@
+id,severity,page,issue,root_cause,fix,regression_status
+DEF-001,Critical,/login,Founder Fast-Select exposed privileged access,Demo quickLogin buttons left in LoginPage.tsx,Removed quickLogin & buttons,PASS
+DEF-002,High,Backend CORS,Wildcard regex allowed arbitrary *.vercel.app,Regex pattern in main.py,Restricted to explicit stable origin,PASS
+DEF-003,High,/payroll,Payslip PDF showed fake toast without download,Empty onClick handler in PayrollPage.tsx,Implemented Blob download,PASS
+DEF-004,Medium,Navbar,Mobile 390px header overflowed horizontally,Unbounded flex items in Navbar.tsx,Added responsive truncation & hidden labels on mobile,PASS
+DEF-005,Critical,seed.py,Railway startup crashed on Lead/AuditLog,Invalid Lead kwarg & dict in Text column,Fixed Lead fields & json.dumps(details),PASS

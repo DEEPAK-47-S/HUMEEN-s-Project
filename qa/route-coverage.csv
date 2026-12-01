@@ -1,0 +1,8 @@
+route,component,status,notes
+/login,LoginPage,PASS,Desktop/Tablet/Mobile verified; video intro + object-contain logo + 60/40 split
+/,DashboardPage,PASS,All 11 roles verified; FounderAnalyticsPanel live with 2-year MySQL data
+/employees,EmployeesPage,PASS,CH/CBE IDs; masked PII; registration hidden for DEMO_VIEWER
+/communication,CommunicationPage,PASS,Channel create/delete & announcement publish + WebSocket /ws/updates
+/payroll,PayrollPage,PASS,Payslip download triggers payslip-HUM-EMP-001.html
+/settings,SettingsPage,PASS,Change Password & Active Sessions verified
+/founder,FounderCommandCenterPage,PASS,OpenAI key setup UI + API wired; live OpenAI calls not triggered (cost rule)
