@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
-import { Calendar, Clock, PieChart, History, RotateCcw, Building2 } from 'lucide-react';
+import { Calendar, Clock, PieChart, History, RotateCcw, Building2, Download } from 'lucide-react';
 
 interface PieSlice {
   name: string;
@@ -138,6 +138,32 @@ export const FounderAnalyticsPanel: React.FC = () => {
     fetchAnalytics();
   }, [period, branchFilter, asOfDate, asOfTime]);
 
+  const handleExportCsv = () => {
+    if (!analytics) return;
+    const rows = [
+      ['Metric', 'Value'],
+      ['Period', analytics.period],
+      ['Branch Filter', analytics.branch_filter],
+      ['As Of', analytics.as_of || 'LIVE'],
+      ['Invoiced Revenue (INR)', String(analytics.summary.invoiced_revenue)],
+      ['Collected Revenue (INR)', String(analytics.summary.paid_revenue)],
+      ['Total Employees', String(analytics.summary.total_employees)],
+      ['Total Leads', String(analytics.summary.total_leads)],
+      ['Total Projects', String(analytics.summary.total_projects)],
+      ['Open Tickets', String(analytics.summary.open_tickets)],
+    ];
+    const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `humeen-founder-analytics-${analytics.period}-${analytics.as_of ? analytics.as_of.slice(0, 10) : 'live'}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="space-y-5 mt-6">
       {/* Controls Bar */}
@@ -213,6 +239,16 @@ export const FounderAnalyticsPanel: React.FC = () => {
               </button>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={!analytics}
+            className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-border bg-white hover:bg-surface-secondary text-xs font-semibold text-navy transition-colors disabled:opacity-40"
+          >
+            <Download className="w-3.5 h-3.5 text-primary" />
+            <span>Export CSV</span>
+          </button>
         </div>
       </div>
 
