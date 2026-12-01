@@ -35,10 +35,10 @@ export const Navbar: React.FC = () => {
         </div>
 
         {/* Branch Context Selector */}
-        <div className="relative">
-          <div className="flex items-center space-x-2 bg-surface-secondary px-3 py-1.5 rounded-md border border-border text-sm">
-            <Building2 className="w-4 h-4 text-primary" />
-            <span className="text-xs text-text-muted font-medium">Branch:</span>
+        <div className="relative min-w-0">
+          <div className="flex items-center space-x-1.5 sm:space-x-2 bg-surface-secondary px-2 sm:px-3 py-1.5 rounded-md border border-border text-xs sm:text-sm">
+            <Building2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary flex-shrink-0" />
+            <span className="hidden sm:inline text-xs text-text-muted font-medium">Branch:</span>
             <select
               value={activeBranchId || 'ALL'}
               disabled={!isFounder}
@@ -46,7 +46,7 @@ export const Navbar: React.FC = () => {
                 const val = e.target.value;
                 setActiveBranchId(val === 'ALL' ? null : val);
               }}
-              className="bg-transparent font-medium text-text-main focus:outline-none cursor-pointer text-sm"
+              className="bg-transparent font-medium text-text-main focus:outline-none cursor-pointer text-xs sm:text-sm max-w-[125px] sm:max-w-none truncate"
             >
               {isFounder && <option value="ALL">All Branches (Consolidated)</option>}
               {branches.map((b) => (
@@ -56,7 +56,7 @@ export const Navbar: React.FC = () => {
               ))}
             </select>
             {!isFounder && (
-              <span className="text-[10px] bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded font-medium">
+              <span className="hidden sm:inline text-[10px] bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded font-medium">
                 Assigned
               </span>
             )}
@@ -65,7 +65,7 @@ export const Navbar: React.FC = () => {
       </div>
 
       {/* User Actions & Profile */}
-      <div className="flex items-center space-x-4">
+      <div className="flex items-center space-x-2 sm:space-x-4 flex-shrink-0">
         <button
           className="p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-surface-secondary relative transition-colors"
           title="Notifications"
