@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-01",
+  "branch": "demo-preview",
+  "commit_sha": "bf73742",
+  "frontend_url": "https://humeen-s-project-git-demo-preview-deepakumar1.vercel.app",
+  "backend_url": "https://fastapi-backend-production-d56af28a.up.railway.app",
+  "totals": {
+    "registered_routes_discovered": 34,
+    "routes_opened_in_live_browser": 24,
+    "roles_verified_in_live_browser": 11,
+    "erp_modules_verified": 18,
+    "interactive_controls_tested": 20,
+    "controls_passed": 20,
+    "defects_found_and_fixed": 6
+  },
+  "not_executed": [
+    "Live OpenAI API calls (skipped per no-credit-spend rule)",
+    "External SMTP/WhatsApp delivery (not configured in demo)"
+  ]
+}

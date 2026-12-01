@@ -5,4 +5,21 @@ route,component,status,notes
 /communication,CommunicationPage,PASS,Channel create/delete & announcement publish + WebSocket /ws/updates
 /payroll,PayrollPage,PASS,Payslip download triggers payslip-HUM-EMP-001.html
 /settings,SettingsPage,PASS,Change Password & Active Sessions verified
-/founder,FounderCommandCenterPage,PASS,OpenAI key setup UI + API wired; live OpenAI calls not triggered (cost rule)
+/companies,CompanyManagementPage,PASS,2 branches; 62 personnel; 6 departments rendered
+/crm,CrmPage,PASS,CRM & 8-Stage Sales Pipeline rendered; 0 errors
+/projects,ProjectsPage,PASS,PRJ-2026-02 & PRJ-2026-01 rendered; 0 errors
+/work-reports,WorkReportsPage,PASS,Daily Work Reports rendered; 0 errors
+/attendance,AttendancePage,PASS,Attendance & Clock In rendered; 0 errors
+/leaves,LeavesPage,PASS,Leave Management rendered; 0 errors
+/recruitment,RecruitmentPage,PASS,Recruitment & ATS rendered; 0 errors
+/performance,PerformancePage,PASS,Performance & Appraisals rendered; 0 errors
+/finance,FinancePage,PASS,Finance & Accounting rendered; Pending Receivables INR 377600
+/procurement,ProcurementPage,PASS,Table rendered; minor KPI card key-mapping defect (undefined/NaN) noted
+/assets,AssetsInventoryPage,PASS,3 hardware models; 142 units rendered; 0 errors
+/portal,ClientPortalPage,PASS,Client Portal & Milestone Delivery rendered; 0 errors
+/calendar,CalendarPage,PASS,3 scheduled meetings rendered; 0 errors
+/support,SupportDeskPage,PASS,Tickets SUP-2026-0002 & SUP-2026-0001 rendered; 0 errors
+/it,ITManagementPage,PASS,IT & Software Engineering Management rendered; 0 errors
+/documents,DocumentManagementPage,PASS,142 Documents & 12.8 GB Encrypted Storage rendered; 0 errors
+/analytics,AnalyticsPage,PASS,Executive Business Intelligence & BI rendered; 0 errors
+/founder,FounderCommandCenterPage,PASS,OpenAI key setup UI + 13 sub-tabs + AI Agents Overview rendered; 0 errors

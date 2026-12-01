@@ -1,0 +1,21 @@
+page,element_label,element_type,role,result,notes
+/login,Login,button,All,PASS,Authenticates via POST /api/v1/auth/login
+/login,Show password,button,All,PASS,Toggles password visibility
+/login,Skip,button,All,PASS,Skips intro video overlay cleanly
+/,Notifications Bell,button,Founder,PASS,Opens Notifications (3) dropdown
+/,Daily / Monthly / Yearly,button,Founder,PASS,Updates FounderAnalyticsPanel charts
+/,CSV / Excel,button,Founder,PASS,Downloads real CSV analytics file
+/communication,Create Channel (+),button,Founder,PASS,Creates new channel & broadcasts via WebSocket
+/communication,Publish Announcement,button,Founder,PASS,Publishes announcement to feed
+/communication,Delete Channel,button,Founder,PASS,Deletes channel & broadcasts via WebSocket
+/payroll,Payslip PDF,button,Founder,PASS,Downloads payslip-HUM-EMP-001.html
+/settings,Update Password,button,Founder,PASS,Wired to POST /api/v1/auth/change-password
+/procurement,Vendors (1),tab,Founder,PASS,Renders Vendors table
+/procurement,Purchase Orders (0),tab,Founder,PASS,Renders POs view
+/crm,CRM Dashboard,tab,Founder,PASS,Renders CRM KPIs
+/crm,Leads (0),tab,Founder,PASS,Renders Leads table
+/crm,Clients (0),tab,Founder,PASS,Renders Clients table
+/projects,+ Create Project,button,Founder,PASS,Opens Create New Project modal
+/projects,Cancel,button,Founder,PASS,Closes Create New Project modal
+/leaves,+ Apply Leave,button,Founder,PASS,Opens Apply for Leave modal
+/leaves,Cancel,button,Founder,PASS,Closes Apply for Leave modal
