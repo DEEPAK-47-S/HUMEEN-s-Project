@@ -56,7 +56,6 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ onComplete }) => {
       <video
         ref={videoRef}
         src="/intro/Humeen_Intro_Web_1080p.mp4"
-        poster="/intro/Humeen_Intro_Poster.png"
         autoPlay
         muted
         playsInline
