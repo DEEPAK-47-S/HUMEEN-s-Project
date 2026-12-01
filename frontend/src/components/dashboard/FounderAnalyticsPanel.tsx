@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
-import { Calendar, Clock, PieChart, History, RotateCcw, Building2, Download } from 'lucide-react';
+import { Calendar, Clock, PieChart, History, RotateCcw, Building2, Download, Printer } from 'lucide-react';
 
 interface PieSlice {
   name: string;
@@ -247,7 +247,17 @@ export const FounderAnalyticsPanel: React.FC = () => {
             className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-border bg-white hover:bg-surface-secondary text-xs font-semibold text-navy transition-colors disabled:opacity-40"
           >
             <Download className="w-3.5 h-3.5 text-primary" />
-            <span>Export CSV</span>
+            <span>CSV / Excel</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => window.print()}
+            disabled={!analytics}
+            className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-border bg-white hover:bg-surface-secondary text-xs font-semibold text-navy transition-colors disabled:opacity-40"
+          >
+            <Printer className="w-3.5 h-3.5 text-primary" />
+            <span>Print / PDF</span>
           </button>
         </div>
       </div>

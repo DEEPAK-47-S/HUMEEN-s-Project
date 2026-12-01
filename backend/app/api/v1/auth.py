@@ -132,3 +132,75 @@ def create_user(payload: UserCreate, db: Session = Depends(get_db)):
         roles=roles,
         created_at=user.created_at
     )
+
+
+@router.post("/forgot-password", summary="Request Password Recovery")
+def forgot_password(payload: dict, request: Request, db: Session = Depends(get_db)):
+    email = (payload.get("email") or "").strip().lower()
+    if not email:
+        raise HTTPException(status_code=400, detail="Email is required")
+    user = db.query(User).filter(User.email == email).first()
+    if user:
+        db.add(AuditLog(
+            user_id=user.id,
+            action="PASSWORD_RESET_REQUESTED",
+            entity_type="User",
+            entity_id=user.id,
+            ip_address=request.client.host if request.client else None,
+            details={"email": email},
+        ))
+        db.commit()
+    return {
+        "status": "ok",
+        "message": "If an account exists for this identifier, recovery instructions have been queued for your administrator/SMTP provider.",
+    }
+
+
+@router.post("/change-password", summary="Change Current User Password")
+def change_password(
+    payload: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    current_pw = payload.get("current_password") or ""
+    new_pw = payload.get("new_password") or ""
+    if not verify_password(current_pw, current_user.password_hash):
+        raise HTTPException(status_code=400, detail="Current password is incorrect")
+    if len(new_pw) < 8:
+        raise HTTPException(status_code=400, detail="New password must be at least 8 characters")
+
+    current_user.password_hash = get_password_hash(new_pw)
+    # Revoke active refresh sessions on password change
+    db.query(UserSession).filter(UserSession.user_id == current_user.id).update({"is_revoked": True})
+    db.add(AuditLog(
+        user_id=current_user.id,
+        action="PASSWORD_CHANGED",
+        entity_type="User",
+        entity_id=current_user.id,
+        details={"email": current_user.email},
+    ))
+    db.commit()
+    return {"status": "ok", "message": "Password updated and previous sessions revoked."}
+
+
+@router.get("/sessions", summary="List Active User Sessions")
+def list_user_sessions(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    sessions = (
+        db.query(UserSession)
+        .filter(UserSession.user_id == current_user.id, UserSession.is_revoked == False)
+        .order_by(UserSession.created_at.desc())
+        .limit(10)
+        .all()
+    )
+    return [
+        {
+            "id": s.id,
+            "ip_address": s.ip_address,
+            "created_at": s.created_at.isoformat() if s.created_at else None,
+            "expires_at": s.expires_at.isoformat() if s.expires_at else None,
+        }
+        for s in sessions
+    ]
