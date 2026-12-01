@@ -67,10 +67,10 @@ export const LoginPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Panel (50%): Dark Blurred Continuation + Login Form */}
-        <div className="relative z-10 w-full lg:w-1/2 flex flex-col justify-center px-6 py-12 sm:px-14 lg:px-20 xl:px-28 bg-slate-950/75 backdrop-blur-xl border-t lg:border-t-0 lg:border-l border-white/10">
-          <div className="mx-auto w-full max-w-md">
-            <h1 className="text-3xl font-bold text-white tracking-tight">
+        {/* Right Panel (50%): 90% Transparent Glassmorphism + Crisp White Text */}
+        <div className="relative z-10 w-full lg:w-1/2 min-h-screen flex flex-col justify-center px-6 py-12 sm:px-14 lg:px-20 xl:px-28 bg-slate-950/15 backdrop-blur-2xl border-t lg:border-t-0 lg:border-l border-white/20">
+          <div className="mx-auto w-full max-w-md bg-slate-950/20 backdrop-blur-xl p-8 rounded-2xl border border-white/15 shadow-2xl">
+            <h1 className="text-3xl font-bold tracking-tight" style={{ color: '#ffffff' }}>
               Login
             </h1>
             <p className="mt-2 text-xs text-slate-300">

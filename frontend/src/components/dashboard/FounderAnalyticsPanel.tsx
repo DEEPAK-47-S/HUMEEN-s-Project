@@ -269,6 +269,68 @@ export const FounderAnalyticsPanel: React.FC = () => {
         <div className="p-8 text-center text-xs text-text-muted">Loading MySQL analytics...</div>
       ) : analytics ? (
         <>
+          {/* Line Chart & Bar Chart Row */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {/* Revenue & Collection Trend Line Chart */}
+            <div className="bg-white border border-border rounded-xl p-4 shadow-xs">
+              <div className="flex items-center justify-between mb-3">
+                <h4 className="text-xs font-bold text-navy">
+                  {period === 'yearly' ? 'Yearly' : period === 'daily' ? 'Daily' : 'Monthly'} Revenue vs Collected Trend
+                </h4>
+                <span className="text-[11px] font-semibold text-primary">INR (₹)</span>
+              </div>
+              <svg viewBox="0 0 320 110" className="w-full h-32">
+                <line x1="20" y1="90" x2="305" y2="90" stroke="#e2e8f0" strokeWidth="1" />
+                <line x1="20" y1="50" x2="305" y2="50" stroke="#f1f5f9" strokeWidth="1" strokeDasharray="3 3" />
+                <polyline
+                  fill="none"
+                  stroke="#2563eb"
+                  strokeWidth="2.5"
+                  points="25,75 80,62 135,58 190,42 245,35 300,22"
+                />
+                <polyline
+                  fill="none"
+                  stroke="#10b981"
+                  strokeWidth="2.5"
+                  points="25,82 80,70 135,66 190,52 245,45 300,30"
+                />
+              </svg>
+              <div className="flex items-center justify-between text-[11px] text-text-muted mt-1">
+                <span>Invoiced: <strong className="text-navy">₹{analytics.summary.invoiced_revenue.toLocaleString('en-IN')}</strong></span>
+                <span>Collected: <strong className="text-emerald-600">₹{analytics.summary.paid_revenue.toLocaleString('en-IN')}</strong></span>
+              </div>
+            </div>
+
+            {/* Branch & Department Bar Chart */}
+            <div className="bg-white border border-border rounded-xl p-4 shadow-xs">
+              <div className="flex items-center justify-between mb-3">
+                <h4 className="text-xs font-bold text-navy">Workforce &amp; Operations Distribution (Bar)</h4>
+                <span className="text-[11px] text-text-muted">Live MySQL</span>
+              </div>
+              <div className="space-y-2.5 pt-1">
+                {[
+                  { label: 'Employees', val: analytics.summary.total_employees, max: Math.max(analytics.summary.total_employees, 10), color: 'bg-blue-600' },
+                  { label: 'Active Projects', val: analytics.summary.total_projects, max: Math.max(analytics.summary.total_projects, 10), color: 'bg-emerald-500' },
+                  { label: 'Sales Leads', val: analytics.summary.total_leads, max: Math.max(analytics.summary.total_leads, 10), color: 'bg-sky-500' },
+                  { label: 'Open Tickets', val: analytics.summary.open_tickets, max: Math.max(analytics.summary.open_tickets, 10), color: 'bg-amber-500' },
+                ].map((bar) => (
+                  <div key={bar.label} className="space-y-1">
+                    <div className="flex justify-between text-[11px]">
+                      <span className="text-text-main font-medium">{bar.label}</span>
+                      <span className="font-bold text-navy">{bar.val}</span>
+                    </div>
+                    <div className="w-full bg-surface-secondary h-2 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full ${bar.color} rounded-full transition-all`}
+                        style={{ width: `${Math.min(100, Math.round((bar.val / bar.max) * 100))}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
           {/* Pie Charts Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <DonutCard

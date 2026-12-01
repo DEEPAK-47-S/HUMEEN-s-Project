@@ -182,11 +182,15 @@ def seed_database():
 
         # 7. Seed Sample Chennai & Coimbatore Employees and Restricted Demo Viewer
         sample_employees = [
-            ("Kavitha", "Rajan", "kavitha.r@humeen.com", "humeen12345", "HUM-002", chennai_branch.id, "ENG", "Employee"),
-            ("Senthil", "Kumar", "senthil.k@humeen.com", "humeen12345", "HUM-003", cbe_branch.id, "ENG", "Employee"),
-            ("Priya", "Dharshini", "priya.d@humeen.com", "humeen12345", "HUM-004", chennai_branch.id, "HR", "HR Manager"),
-            ("Priya", "Sundaram", "priya.s@humeen.com", "HR@123", "HUM-004B", chennai_branch.id, "HR", "HR Manager"),
-            ("Murugan", "Subramanian", "murugan.s@humeen.com", "humeen12345", "HUM-005", cbe_branch.id, "FIN", "Finance Manager"),
+            ("Kavitha", "Rajan", "kavitha.r@humeench.com", "humeen12345", "CH-000002", chennai_branch.id, "ENG", "Employee"),
+            ("Senthil", "Kumar", "senthil.k@humeencbe.com", "humeen12345", "CBE-000003", cbe_branch.id, "ENG", "Employee"),
+            ("Priya", "Dharshini", "priya.d@humeench.com", "humeen12345", "CH-000004", chennai_branch.id, "HR", "HR Manager"),
+            ("Priya", "Sundaram", "priya.s@humeench.com", "HR@123", "CH-000005", chennai_branch.id, "HR", "HR Manager"),
+            ("Murugan", "Subramanian", "murugan.s@humeencbe.com", "humeen12345", "CBE-000005", cbe_branch.id, "FIN", "Finance Manager"),
+            ("Arjun", "Vel", "arjun.v@humeench.com", "Sales@2026", "CH-000006", chennai_branch.id, "SALES", "Sales Manager"),
+            ("Meera", "Krishnan", "meera.k@humeencbe.com", "Pm@2026", "CBE-000006", cbe_branch.id, "ENG", "Project Manager"),
+            ("Karthik", "Natarajan", "karthik.n@humeench.com", "Lead@2026", "CH-000007", chennai_branch.id, "ENG", "Team Lead"),
+            ("Ananya", "Client", "ananya.c@humeench.com", "Client@2026", "CH-000008", chennai_branch.id, "OPS", "Client"),
             ("Demo", "Viewer", "demo.viewer@humeen.com", "DemoViewer@2026", "HUM-DEMO-01", chennai_branch.id, "ENG", "DEMO_VIEWER"),
         ]
 
