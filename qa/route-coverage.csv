@@ -7,6 +7,10 @@ route,component,status,notes
 /settings,SettingsPage,PASS,Change Password & Active Sessions verified
 /companies,CompanyManagementPage,PASS,2 branches; 62 personnel; 6 departments rendered
 /crm,CrmPage,PASS,CRM & 8-Stage Sales Pipeline rendered; 0 errors
+/crm/dashboard,CrmPage,PASS,CRM Dashboard KPI cards rendered
+/crm/leads,CrmPage,PASS,Leads (5) table rendered
+/crm/pipeline,CrmPage,PASS,8-Stage Pipeline columns rendered
+/crm/clients,CrmPage,PASS,Clients table rendered
 /projects,ProjectsPage,PASS,PRJ-2026-02 & PRJ-2026-01 rendered; 0 errors
 /work-reports,WorkReportsPage,PASS,Daily Work Reports rendered; 0 errors
 /attendance,AttendancePage,PASS,Attendance & Clock In rendered; 0 errors
@@ -14,7 +18,7 @@ route,component,status,notes
 /recruitment,RecruitmentPage,PASS,Recruitment & ATS rendered; 0 errors
 /performance,PerformancePage,PASS,Performance & Appraisals rendered; 0 errors
 /finance,FinancePage,PASS,Finance & Accounting rendered; Pending Receivables INR 377600
-/procurement,ProcurementPage,PASS,Table rendered; minor KPI card key-mapping defect (undefined/NaN) noted
+/procurement,ProcurementPage,PASS,DEF-006 fixed & retested: KPI cards & tabs render cleanly
 /assets,AssetsInventoryPage,PASS,3 hardware models; 142 units rendered; 0 errors
 /portal,ClientPortalPage,PASS,Client Portal & Milestone Delivery rendered; 0 errors
 /calendar,CalendarPage,PASS,3 scheduled meetings rendered; 0 errors
@@ -23,3 +27,9 @@ route,component,status,notes
 /documents,DocumentManagementPage,PASS,142 Documents & 12.8 GB Encrypted Storage rendered; 0 errors
 /analytics,AnalyticsPage,PASS,Executive Business Intelligence & BI rendered; 0 errors
 /founder,FounderCommandCenterPage,PASS,OpenAI key setup UI + 13 sub-tabs + AI Agents Overview rendered; 0 errors
+/founder/command-center,Navigate->/founder,PASS,Redirects cleanly to /founder
+/founder/ai-chat,Navigate->/founder/chat,PASS,Redirects cleanly to NEXUS Central AI Manager
+/founder/conversations,Navigate->/founder/chat,PASS,Redirects cleanly to NEXUS Central AI Manager
+/founder/ai-usage,Navigate->/founder/usage,PASS,Redirects cleanly to AI Usage & Cost Monitoring
+/automation,WorkflowOverviewPage,FAIL,DEF-007: Calls relative /api/v1/ai/... on Vercel origin instead of Railway API
+/nonexistent-qa-route,NotFoundPage,PASS,Renders 404 - Page Not Found with Go Back & Executive Dashboard buttons

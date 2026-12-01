@@ -6,13 +6,20 @@
   "backend_url": "https://fastapi-backend-production-d56af28a.up.railway.app",
   "totals": {
     "registered_routes_discovered": 34,
-    "routes_opened_in_live_browser": 24,
+    "routes_opened_in_live_browser": 34,
+    "routes_passed": 33,
+    "routes_failed": 1,
     "roles_verified_in_live_browser": 11,
     "erp_modules_verified": 18,
     "interactive_controls_tested": 20,
     "controls_passed": 20,
-    "defects_found_and_fixed": 6
+    "defects_found": 7,
+    "defects_fixed": 6,
+    "defects_open": 1
   },
+  "open_defects": [
+    "DEF-007: /automation (WorkflowOverviewPage) calls relative /api/v1/ai/... on Vercel origin instead of Railway API"
+  ],
   "not_executed": [
     "Live OpenAI API calls (skipped per no-credit-spend rule)",
     "External SMTP/WhatsApp delivery (not configured in demo)"
