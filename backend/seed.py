@@ -402,10 +402,10 @@ def seed_database():
                 db.add(Lead(
                     company_id=company.id,
                     branch_id=br_id,
-                    company_name=cname,
-                    contact_name=contact,
+                    business_name=cname,
+                    contact_person=contact,
                     email=email,
-                    stage=stage,
+                    status=stage,
                     estimated_value=val,
                     created_at=datetime(2025, 8, 15, 10, 30),
                 ))
