@@ -454,9 +454,10 @@ def seed_database():
                     ))
 
         if db.query(AuditLog).filter(AuditLog.action == "HISTORICAL_MILESTONE").count() == 0:
-            db.add(AuditLog(user_id=f_user_id, action="HISTORICAL_MILESTONE", entity_type="Company", entity_id=company.id, details={"note": "2025 Q1 Operations Started"}, created_at=datetime(2025, 3, 15, 10, 30)))
-            db.add(AuditLog(user_id=f_user_id, action="HISTORICAL_MILESTONE", entity_type="Branch", entity_id=cbe_branch.id, details={"note": "Coimbatore Hub Expanded"}, created_at=datetime(2025, 11, 15, 10, 30)))
-            db.add(AuditLog(user_id=f_user_id, action="HISTORICAL_MILESTONE", entity_type="Project", entity_id="PRJ-2026-01", details={"note": "AI Copilot Rollout"}, created_at=datetime(2026, 2, 1, 10, 0)))
+            import json
+            db.add(AuditLog(user_id=f_user_id, action="HISTORICAL_MILESTONE", entity_type="Company", entity_id=company.id, details=json.dumps({"note": "2025 Q1 Operations Started"}), created_at=datetime(2025, 3, 15, 10, 30)))
+            db.add(AuditLog(user_id=f_user_id, action="HISTORICAL_MILESTONE", entity_type="Branch", entity_id=cbe_branch.id, details=json.dumps({"note": "Coimbatore Hub Expanded"}), created_at=datetime(2025, 11, 15, 10, 30)))
+            db.add(AuditLog(user_id=f_user_id, action="HISTORICAL_MILESTONE", entity_type="Project", entity_id="PRJ-2026-01", details=json.dumps({"note": "AI Copilot Rollout"}), created_at=datetime(2026, 2, 1, 10, 0)))
 
         db.commit()
         print("\nDatabase seeding successfully completed!")
