@@ -49,11 +49,11 @@ export const LoginPage: React.FC = () => {
         {/* Left Panel (60%): Mountain & Lake Photographic Background + Centered Brand */}
         <div className="relative z-10 w-full lg:w-3/5 flex flex-col items-center justify-center px-8 py-14 lg:py-0 bg-slate-950/25">
           <div className="flex flex-col items-center text-center max-w-md lg:-mt-16">
-            <div className="inline-flex items-center space-x-3 mb-4">
+            <div className="inline-flex items-center space-x-4 mb-5">
               <img
                 src="/humeen-logo.png"
                 alt="HUMEEN OS Emblem"
-                className="w-11 h-11 rounded-full object-contain bg-white/95 p-1 shadow-lg"
+                className="w-20 h-20 rounded-2xl object-cover shadow-xl border border-white/20"
               />
               <span className="text-4xl font-extrabold tracking-tight text-white">
                 HUMEEN OS
