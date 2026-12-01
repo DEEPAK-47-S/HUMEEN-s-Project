@@ -46,30 +46,29 @@ export const LoginPage: React.FC = () => {
         className="min-h-screen flex flex-col lg:flex-row bg-slate-950 text-white antialiased relative overflow-hidden bg-cover bg-center"
         style={{ backgroundImage: "url('/login-bg.jpg')" }}
       >
-        {/* Left Panel (60%): Mountain & Lake Photographic Background + Centered Brand */}
-        <div className="relative z-10 w-full lg:w-3/5 flex flex-col items-center justify-center px-8 py-14 lg:py-0 bg-slate-950/25">
+        {/* Left Panel (60% on Desktop, Compact Header on Mobile) */}
+        <div className="relative z-10 w-full lg:w-3/5 flex flex-col items-center justify-center px-5 py-6 sm:px-8 sm:py-10 lg:py-0 bg-slate-950/30">
           <div className="flex flex-col items-center text-center max-w-md lg:-mt-16">
-            <div className="inline-flex items-center space-x-4 mb-5">
+            <div className="inline-flex items-center space-x-3 sm:space-x-4 mb-2 sm:mb-4">
               <img
                 src="/humeen-logo.png"
                 alt="HUMEEN OS Emblem"
-                className="w-20 h-20 rounded-2xl object-cover shadow-xl border border-white/20"
+                className="w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-2xl object-cover shadow-xl border border-white/20"
               />
-              <span className="text-4xl font-extrabold tracking-tight text-white">
+              <span className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white">
                 HUMEEN OS
               </span>
             </div>
-            <p className="text-base sm:text-lg font-medium text-slate-100 leading-relaxed">
+            <p className="text-xs sm:text-base lg:text-lg font-medium text-slate-100 leading-relaxed">
               Enter your corporate credentials and start
-              <br />
-              your unified enterprise journey with us
+              <br className="hidden sm:inline" /> your unified enterprise journey with us
             </p>
           </div>
         </div>
 
-        {/* Right Panel (40%): 90% Transparent + Minimal Blur + No Border Lines */}
-        <div className="relative z-10 w-full lg:w-2/5 min-h-screen flex flex-col justify-center px-6 py-12 sm:px-10 lg:px-12 xl:px-16 bg-slate-950/10 backdrop-blur-[2px]">
-          <div className="mx-auto w-full max-w-md bg-slate-950/15 backdrop-blur-sm p-8 rounded-2xl shadow-2xl">
+        {/* Right Panel (40% on Desktop, Full-Width Card on Mobile) */}
+        <div className="relative z-10 w-full lg:w-2/5 flex-1 lg:min-h-screen flex flex-col justify-center px-4 py-6 sm:px-10 lg:px-12 xl:px-16 bg-slate-950/15 backdrop-blur-[2px]">
+          <div className="mx-auto w-full max-w-md bg-slate-950/25 backdrop-blur-sm p-6 sm:p-8 rounded-2xl shadow-2xl">
             <h2 className="text-3xl font-bold tracking-tight !text-white" style={{ color: '#ffffff' }}>
               Login
             </h2>
