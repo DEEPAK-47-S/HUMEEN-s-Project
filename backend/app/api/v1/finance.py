@@ -408,9 +408,36 @@ def reconcile_bank_statement(payload: dict, db: Session = Depends(get_db), curre
     return {"total_lines": len(lines), "matched": matched, "unmatched": len(lines) - matched, "status": "Reconciled" if matched == len(lines) else "Discrepancy"}
 
 
+_OCR_DRAFTS: dict = {}
+
+
 @router.post("/ocr-drafts", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager"]))])
 def create_ocr_draft(payload: dict, current_user: User = Depends(get_current_user)):
-    return {"draft_id": f"OCR-{current_user.id[:6]}", "vendor": payload.get("vendor", "Unknown"), "amount": float(payload.get("amount", 0) or 0), "status": "Draft_Pending_Approval"}
+    import uuid
+    did = f"OCR-{str(uuid.uuid4())[:8]}"
+    draft = {"draft_id": did, "vendor": payload.get("vendor", "Unknown"), "amount": float(payload.get("amount", 0) or 0), "status": "Draft_Pending_Approval"}
+    _OCR_DRAFTS[did] = draft
+    return draft
+
+
+@router.post("/ocr-drafts/{draft_id}/approve", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager"]))])
+def approve_ocr_draft(draft_id: str):
+    d = _OCR_DRAFTS.get(draft_id)
+    if not d:
+        raise HTTPException(status_code=404, detail="OCR draft not found")
+    if d["status"] != "Draft_Pending_Approval":
+        raise HTTPException(status_code=409, detail=f"Draft already {d['status']}")
+    d["status"] = "Approved"
+    return d
+
+
+@router.post("/ocr-drafts/{draft_id}/reject", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager"]))])
+def reject_ocr_draft(draft_id: str):
+    d = _OCR_DRAFTS.get(draft_id)
+    if not d:
+        raise HTTPException(status_code=404, detail="OCR draft not found")
+    d["status"] = "Rejected"
+    return d
 
 
 @router.post("/pos/transactions", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager", "Sales Manager"]))])

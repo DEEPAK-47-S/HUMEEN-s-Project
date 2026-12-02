@@ -73,3 +73,27 @@ def trigger_workflow(workflow_id: str, payload: dict, db: Session = Depends(get_
 @router.get("/executions", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Branch Manager"]))])
 def list_executions():
     return list(_EXECUTIONS.values())
+
+
+@router.post("/executions/{execution_id}/approve", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Branch Manager"]))])
+def approve_execution(execution_id: str):
+    rec = _EXECUTIONS.get(execution_id)
+    if not rec:
+        raise HTTPException(status_code=404, detail="Execution not found")
+    if rec["status"] != "pending_approval":
+        raise HTTPException(status_code=409, detail=f"Cannot approve execution in status={rec['status']}")
+    rec["status"] = "completed_mock"
+    rec["approved"] = True
+    return rec
+
+
+@router.post("/executions/{execution_id}/reject", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Branch Manager"]))])
+def reject_execution(execution_id: str):
+    rec = _EXECUTIONS.get(execution_id)
+    if not rec:
+        raise HTTPException(status_code=404, detail="Execution not found")
+    if rec["status"] != "pending_approval":
+        raise HTTPException(status_code=409, detail=f"Cannot reject execution in status={rec['status']}")
+    rec["status"] = "rejected"
+    rec["approved"] = False
+    return rec
