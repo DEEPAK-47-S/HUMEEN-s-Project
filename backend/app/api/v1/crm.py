@@ -367,11 +367,23 @@ def export_crm_csv(
     from io import StringIO
     from fastapi import Response
 
+    def _safe_csv(val):
+        s = "" if val is None else str(val)
+        return ("'" + s) if s and s[0] in ("=", "+", "-", "@", "\t", "\r") else s
+
     buf = StringIO()
     writer = csv.writer(buf)
     writer.writerow(["ID", "Name", "Company", "Email", "Phone", "Status", "Estimated Value"])
     for lead in db.query(Lead).all():
-        writer.writerow([lead.id, lead.full_name, lead.company_name, lead.email, lead.phone, lead.status, lead.estimated_value])
+        writer.writerow([
+            _safe_csv(lead.id),
+            _safe_csv(lead.full_name),
+            _safe_csv(lead.company_name),
+            _safe_csv(lead.email),
+            _safe_csv(lead.phone),
+            _safe_csv(lead.status),
+            _safe_csv(lead.estimated_value),
+        ])
     return Response(
         content=buf.getvalue(),
         media_type="text/csv",
