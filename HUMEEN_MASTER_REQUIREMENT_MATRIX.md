@@ -12,10 +12,10 @@
 | --- | --- | --- | --- |
 | **A. Advanced CRM** (PDF A p.1–15) | 22 | 13 | `PARTIAL` (Core Leads, 15-stage Kanban, Meetings, Lost, Proposals, Customer 360°, Segments, 13 CRM Reports math `81 vs 81` `PASS`; follow-up/proposal-status/renewals backend `53037c2` `PASS`; full CRM UI/automation triggers `PARTIAL`) |
 | **B. HRM & ATS** (PDF A p.16–39) | 20 | 20 | `PARTIAL` (Employee 360° ownership/RBAC/masking `PASS`, Exit Management `PASS`, `GET /hr/analytics/reports/all-20` `200` + `403` RBAC `PASS`, Payslip PDF `PASS`, Playwright `hrm-workflows.spec.ts` `PASS`; full ATS/Onboarding/20 HR Reports UI `PARTIAL`) |
-| **C. Finance & Accounting** (PDF A p.40–71) | 31 | 30 | `PARTIAL` (`GET /finance/reports/all-30` `200` + `403` RBAC `PASS`; double-entry ledger, bank reconciliation, OCR draft, POS, assets, Finance UI `PARTIAL`/`MISSING`) |
-| **D. Employee Self-Service Portal** (PDF B §1–12) | 12 | — | `PARTIAL` (`portal/` + `attendance` + `leaves` + `payroll` pages exist; full E2E isolation & work proof pending) |
+| **C. Finance & Accounting** (PDF A p.40–71) | 31 | 30 | `PARTIAL` (`GET /finance/reports/all-30` `200` + `403` RBAC `PASS`, `/finance` UI `portals-finance.spec.ts` `2 passed (15.9s)` `PASS`; double-entry ledger, bank reconciliation, OCR draft, POS, assets `PARTIAL`/`MISSING`) |
+| **D. Employee Self-Service Portal** (PDF B §1–12) | 12 | — | `PARTIAL` (`attendance.py`, `leaves.py`, `payroll` Payslip PDF `PASS`, Employee 360° ownership `200`/`403` `PASS`; full work-proof & portal E2E `PARTIAL`) |
 | **E. Project Management Portal** (PDF B §13–25) | 13 | — | `PARTIAL` (`projects.py` + `hierarchy`, `profitability`, `approvals` `200` `PASS`, `projects-workflows.spec.ts` `2 passed (35.6s)` `PASS`; full Gantt/dependencies/doc-versioning UI `PARTIAL`) |
-| **F. Client Self-Service Portal** (PDF B §26–35) | 10 | — | `PARTIAL` (`portal/` exists; strict `client_id` isolation, deliverable approvals, receipts, tickets pending) |
+| **F. Client Self-Service Portal** (PDF B §26–35) | 10 | — | `PARTIAL` (`/portal` UI `portals-finance.spec.ts` `2 passed (15.9s)` `PASS`; strict `client_id` isolation, deliverable approvals, receipts, tickets `PARTIAL`) |
 | **G. Global Automation, RBAC & Technical** (PDF B §36–41) | 6 | — | `PARTIAL` (Redis/Celery, `Notification`, `CalendarEvent`, 11 roles exist; full event-driven trigger engine pending) |
 | **TOTAL** | **114** | **63** | **In Progress** |
 
