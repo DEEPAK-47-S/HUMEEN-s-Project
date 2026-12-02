@@ -143,7 +143,7 @@ def update_lead(
         raise HTTPException(status_code=404, detail="Lead not found")
     _check_branch_access(lead.branch_id, branch_scope)
 
-    for k, v in payload.model_dump(exclude_unset=True).items():
+    for k, v in payload.model_dump(exclude_unset=True, exclude={"original_source"}).items():
         setattr(lead, k, v)
     db.commit()
     db.refresh(lead)

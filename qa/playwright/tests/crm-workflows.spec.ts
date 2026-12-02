@@ -47,6 +47,13 @@ test.describe('Phase 2 CRM Workflows', () => {
     await page.getByRole('button', { name: 'Save Lead' }).click();
     await expect(page.getByText(uniqueBiz).first()).toBeVisible();
 
+    // Verify 15-stage Kanban & refresh persistence
+    await page.reload();
+    await expect(page.locator('main')).toBeVisible();
+    await expect(page.getByText('Nurture / Future Opportunity')).toBeVisible();
+    await page.getByRole('button', { name: 'Leads' }).click();
+    await expect(page.getByText(uniqueBiz).first()).toBeVisible();
+
     // 3. Test Score Lead UI on Leads tab
     await page.getByRole('button', { name: 'Leads' }).click();
     const scoreBtn = page.getByRole('button', { name: 'Score' }).first();

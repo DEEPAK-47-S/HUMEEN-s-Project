@@ -133,15 +133,23 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
     setLoading(true);
     setError(null);
     try {
-      const [sumRes, leadsRes, pipeRes, clientsRes] = await Promise.all([
+      const [sumRes, leadsRes, pipeRes, stages15Res, clientsRes] = await Promise.all([
         api.get<CrmSummary>('/crm/reports/summary'),
         api.get<Lead[]>('/crm/leads', { params: search ? { search } : {} }),
         api.get<{ stages: Stage[] }>('/crm/pipeline'),
+        api.get<{ total: number; stages: { order: number; name: string }[] }>('/crm/pipeline/stages-15'),
         api.get<Client[]>('/crm/clients'),
       ]);
       setSummary(sumRes.data);
       setLeads(leadsRes.data);
-      setStages(pipeRes.data.stages);
+      const existingByName = new Map((pipeRes.data.stages || []).map((s) => [s.name.toLowerCase(), s]));
+      const mergedStages: Stage[] = (stages15Res.data.stages || []).map((s15) => {
+        const match = existingByName.get(s15.name.toLowerCase());
+        return match
+          ? { ...match, name: s15.name, order_index: s15.order }
+          : { id: `stage-${s15.order}`, name: s15.name, order_index: s15.order, probability: 10, is_won: s15.name === 'Converted / Won', is_lost: s15.name === 'Lost', leads: [] };
+      });
+      setStages(mergedStages);
       setClients(clientsRes.data);
     } catch (err: any) {
       setError(extractErrorMessage(err, 'Failed to load CRM data'));
