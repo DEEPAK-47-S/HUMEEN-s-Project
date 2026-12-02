@@ -1,130 +1,154 @@
-import React, { useState } from 'react';
-import { ExternalLink, CheckCircle2, Clock, FileText, ArrowRight, ShieldCheck, Download } from 'lucide-react';
-
-interface ClientProject {
-  id: string;
-  clientName: string;
-  projectName: string;
-  progress: number;
-  currentMilestone: string;
-  nextDeliverableDate: string;
-  pendingApprovals: number;
-  status: 'IN_PROGRESS' | 'COMPLETED' | 'REVIEW';
-}
+import React, { useEffect, useState } from 'react';
+import { CheckCircle2, Clock, ShieldCheck, AlertCircle } from 'lucide-react';
+import api from '../../services/api';
+import { extractErrorMessage } from '../../utils/errors';
 
 export const ClientPortalPage: React.FC = () => {
-  const projects: ClientProject[] = [
-    {
-      id: 'cp-01',
-      clientName: 'Apex Logistics Chennai Pvt Ltd',
-      projectName: 'Autonomous Logistics Dispatch Engine',
-      progress: 85,
-      currentMilestone: 'Phase 3: Realtime GPS Telematics Integration',
-      nextDeliverableDate: '2026-12-05',
-      pendingApprovals: 1,
-      status: 'IN_PROGRESS',
-    },
-    {
-      id: 'cp-02',
-      clientName: 'Kovai Tex Machineries Ltd',
-      projectName: 'AI Loom Predictive Maintenance Portal',
-      progress: 60,
-      currentMilestone: 'Phase 2: IoT Sensor Ingestion Pipeline',
-      nextDeliverableDate: '2026-12-15',
-      pendingApprovals: 0,
-      status: 'IN_PROGRESS',
-    },
-    {
-      id: 'cp-03',
-      clientName: 'Annur Agro Food Processors',
-      projectName: 'B2B Export Order & GST Portal',
-      progress: 100,
-      currentMilestone: 'Final Deliverable: Production Acceptance & Handover',
-      nextDeliverableDate: 'Completed',
-      pendingApprovals: 0,
-      status: 'COMPLETED',
-    },
-  ];
+  const [projects, setProjects] = useState<any[]>([]);
+  const [tasksByProj, setTasksByProj] = useState<Record<string, any[]>>({});
+  const [revisionComment, setRevisionComment] = useState<Record<string, string>>({});
+  const [submittingId, setSubmittingId] = useState<string | null>(null);
+  const [banner, setBanner] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const loadPortalData = async () => {
+    setLoading(true);
+    try {
+      const projRes = await api.get<any[]>('/projects');
+      const list = projRes.data || [];
+      setProjects(list);
+      const taskMap: Record<string, any[]> = {};
+      await Promise.all(
+        list.slice(0, 5).map(async (p) => {
+          const tRes = await api.get<any[]>(`/projects/${p.id}/tasks`).catch(() => ({ data: [] }));
+          taskMap[p.id] = tRes.data || [];
+        })
+      );
+      setTasksByProj(taskMap);
+    } catch (err: any) {
+      setBanner({ type: 'error', msg: extractErrorMessage(err, 'Failed to load client portal') });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadPortalData();
+  }, []);
+
+  const handleDecision = async (taskId: string, decision: 'approved' | 'revision_requested') => {
+    if (submittingId) return;
+    setSubmittingId(taskId);
+    setBanner(null);
+    try {
+      await api.post(`/tasks/${taskId}/client-decision`, {
+        decision,
+        comment: decision === 'revision_requested' ? (revisionComment[taskId] || 'Revision requested') : '',
+      });
+      setBanner({
+        type: 'success',
+        msg: decision === 'approved' ? 'Deliverable approved.' : 'Revision request submitted.',
+      });
+      await loadPortalData();
+    } catch (err: any) {
+      setBanner({ type: 'error', msg: extractErrorMessage(err, 'Failed to submit decision') });
+    } finally {
+      setSubmittingId(null);
+    }
+  };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="bg-white border border-border rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
         <div>
-          <div className="flex items-center space-x-2">
-            <ExternalLink className="w-6 h-6 text-primary" />
-            <h1 className="text-2xl font-bold text-gray-900">Client Portal & Milestone Delivery</h1>
-          </div>
-          <p className="text-sm text-gray-500 mt-1">
-            External stakeholder visibility, milestone sign-offs, invoice access, and feedback.
+          <h1 className="text-xl font-bold text-navy flex items-center space-x-2">
+            <ShieldCheck className="w-5 h-5 text-primary" />
+            <span>Client Portal — Projects, Deliverables & Approvals</span>
+          </h1>
+          <p className="text-xs text-text-muted mt-1">
+            Isolated client-scoped workspace for reviewing deliverables, approving milestones, and requesting revisions.
           </p>
         </div>
-        <button
-          onClick={() => alert('Client Access Portal: Secure tokenized URL generated and copied to clipboard.')}
-          className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm"
+      </div>
+
+      {banner && (
+        <div
+          className={`p-3 rounded-lg text-xs font-semibold flex items-center space-x-2 border ${
+            banner.type === 'success'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-red-50 border-red-200 text-red-700'
+          }`}
         >
-          <ShieldCheck className="w-4 h-4" />
-          <span>Generate Client Access Link</span>
-        </button>
-      </div>
+          {banner.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+          <span>{banner.msg}</span>
+        </div>
+      )}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {projects.map((p) => (
-          <div key={p.id} className="bg-white border border-border rounded-xl p-6 shadow-xs space-y-4">
-            <div className="flex items-start justify-between">
-              <div>
-                <span className="text-xs font-semibold text-primary uppercase">{p.clientName}</span>
-                <h3 className="text-lg font-bold text-gray-900 mt-1">{p.projectName}</h3>
+      {loading ? (
+        <div className="bg-white border border-border rounded-xl p-6 text-xs text-text-muted">Loading client projects...</div>
+      ) : projects.length === 0 ? (
+        <div className="bg-white border border-border rounded-xl p-6 text-xs text-text-muted">No projects assigned to this client account.</div>
+      ) : (
+        <div className="grid grid-cols-1 gap-5">
+          {projects.map((p) => {
+            const tasks = tasksByProj[p.id] || [];
+            return (
+              <div key={p.id} className="bg-white border border-border rounded-xl p-5 space-y-4 shadow-xs">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-sm font-bold text-navy">{p.name}</h2>
+                    <span className="text-[11px] text-text-muted">Status: {p.status}</span>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-primary/10 text-primary">
+                    {tasks.length} Deliverables / Tasks
+                  </span>
+                </div>
+
+                {tasks.length > 0 && (
+                  <div className="divide-y divide-border border-t border-border pt-2">
+                    {tasks.map((t) => (
+                      <div key={t.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                        <div>
+                          <div className="font-semibold text-navy">{t.title}</div>
+                          <div className="text-[11px] text-text-muted flex items-center space-x-1 mt-0.5">
+                            <Clock className="w-3 h-3" />
+                            <span>Status: {t.status}</span>
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <input
+                            type="text"
+                            placeholder="Revision comment..."
+                            value={revisionComment[t.id] || ''}
+                            onChange={(e) => setRevisionComment((prev) => ({ ...prev, [t.id]: e.target.value }))}
+                            className="px-2.5 py-1 border border-border rounded-lg text-xs"
+                          />
+                          <button
+                            type="button"
+                            disabled={submittingId === t.id}
+                            onClick={() => handleDecision(t.id, 'approved')}
+                            className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-semibold disabled:opacity-50"
+                          >
+                            {submittingId === t.id ? 'Saving...' : 'Approve'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={submittingId === t.id}
+                            onClick={() => handleDecision(t.id, 'revision_requested')}
+                            className="px-3 py-1.5 bg-amber-600 text-white rounded-lg font-semibold disabled:opacity-50"
+                          >
+                            Request Revision
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-              <span
-                className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                  p.status === 'COMPLETED'
-                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                    : 'bg-blue-50 text-blue-700 border border-blue-200'
-                }`}
-              >
-                {p.status.replace('_', ' ')}
-              </span>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex justify-between text-xs font-medium text-gray-600">
-                <span>Milestone Progress</span>
-                <span>{p.progress}%</span>
-              </div>
-              <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
-                <div className="bg-primary h-2 rounded-full transition-all" style={{ width: `${p.progress}%` }}></div>
-              </div>
-            </div>
-
-            <div className="bg-gray-50 rounded-lg p-3 text-xs space-y-1">
-              <div className="text-gray-500">Current Milestone:</div>
-              <div className="font-medium text-gray-900">{p.currentMilestone}</div>
-              <div className="text-gray-400 mt-1">Due: {p.nextDeliverableDate}</div>
-            </div>
-
-            <div className="flex items-center justify-between pt-2 border-t border-border text-xs">
-              {p.pendingApprovals > 0 ? (
-                <span className="text-amber-600 font-semibold flex items-center space-x-1">
-                  <Clock className="w-3.5 h-3.5" />
-                  <span>{p.pendingApprovals} Deliverable Awaiting Client Sign-off</span>
-                </span>
-              ) : (
-                <span className="text-emerald-600 font-medium flex items-center space-x-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>All Milestones Approved</span>
-                </span>
-              )}
-              <button
-                onClick={() => alert(`Project Details for ${p.projectName} loaded.`)}
-                className="text-primary hover:underline font-medium inline-flex items-center space-x-1"
-              >
-                <span>View Details</span>
-                <ArrowRight className="w-3 h-3" />
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };
