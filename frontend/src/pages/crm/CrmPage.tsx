@@ -212,6 +212,40 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
 
   const [scoringLeadId, setScoringLeadId] = useState<string | null>(null);
   const [leadScores, setLeadScores] = useState<Record<string, { score: number; temperature: string; qualification_status: string }>>({});
+  const [meetingLeadId, setMeetingLeadId] = useState<string | null>(null);
+  const [meetingForm, setMeetingForm] = useState({ title: '', meeting_mode: 'Video', meeting_date: '2026-12-15T10:00' });
+  const [lostLeadId, setLostLeadId] = useState<string | null>(null);
+  const [lostForm, setLostForm] = useState({ lost_reason: 'Budget Too High', can_reapproach: true, future_category: 'Interested but No Budget' });
+
+  const handleScheduleMeeting = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!meetingLeadId) return;
+    try {
+      await api.post(`/crm/leads/${meetingLeadId}/meetings`, {
+        ...meetingForm,
+        meeting_date: new Date(meetingForm.meeting_date).toISOString(),
+      });
+      setMeetingLeadId(null);
+      setSuccessAlert('Meeting scheduled and synced to Calendar.');
+      setTimeout(() => setSuccessAlert(null), 4000);
+    } catch (err: any) {
+      setError(extractErrorMessage(err, 'Failed to schedule meeting'));
+    }
+  };
+
+  const handleMarkLost = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!lostLeadId) return;
+    try {
+      await api.post(`/crm/leads/${lostLeadId}/lost`, lostForm);
+      setLostLeadId(null);
+      setSuccessAlert('Lead marked as Lost.');
+      setTimeout(() => setSuccessAlert(null), 4000);
+      loadData();
+    } catch (err: any) {
+      setError(extractErrorMessage(err, 'Failed to mark lead as Lost'));
+    }
+  };
 
   const handleScoreLead = async (leadId: string) => {
     if (scoringLeadId) return;
@@ -465,6 +499,22 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
                       >
                         {scoringLeadId === l.id ? 'Scoring...' : 'Score'}
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => { setMeetingForm({ title: `Discovery - ${l.business_name}`, meeting_mode: 'Video', meeting_date: '2026-12-15T10:00' }); setMeetingLeadId(l.id); }}
+                        className="text-emerald-700 hover:underline font-semibold"
+                      >
+                        Meet
+                      </button>
+                      {l.status !== 'Lost' && (
+                        <button
+                          type="button"
+                          onClick={() => setLostLeadId(l.id)}
+                          className="text-rose-600 hover:underline font-semibold"
+                        >
+                          Lost
+                        </button>
+                      )}
                       {leadScores[l.id] && (
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
                           {leadScores[l.id].score}/100 · {leadScores[l.id].temperature}
@@ -560,6 +610,65 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
                 )}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* Schedule Meeting Modal */}
+      {meetingLeadId && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl border border-border max-w-sm w-full p-5 shadow-lg">
+            <h2 className="text-base font-bold text-navy mb-3">Schedule Meeting</h2>
+            <form onSubmit={handleScheduleMeeting} className="space-y-3 text-xs">
+              <div>
+                <label className="block font-semibold mb-1">Title *</label>
+                <input required value={meetingForm.title} onChange={(e) => setMeetingForm({ ...meetingForm, title: e.target.value })} className="w-full px-3 py-2 border border-border rounded-lg" />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Mode</label>
+                <select value={meetingForm.meeting_mode} onChange={(e) => setMeetingForm({ ...meetingForm, meeting_mode: e.target.value })} className="w-full px-3 py-2 border border-border rounded-lg bg-white">
+                  <option value="Video">Video</option>
+                  <option value="In-person">In-person</option>
+                  <option value="Phone">Phone</option>
+                </select>
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Date & Time</label>
+                <input type="datetime-local" value={meetingForm.meeting_date} onChange={(e) => setMeetingForm({ ...meetingForm, meeting_date: e.target.value })} className="w-full px-3 py-2 border border-border rounded-lg" />
+              </div>
+              <div className="flex justify-end space-x-2 pt-2">
+                <button type="button" onClick={() => setMeetingLeadId(null)} className="px-3 py-1.5 border border-border rounded-lg">Cancel</button>
+                <button type="submit" className="px-4 py-1.5 bg-primary text-white rounded-lg font-semibold">Save Meeting</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Mark Lost Modal */}
+      {lostLeadId && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl border border-border max-w-sm w-full p-5 shadow-lg">
+            <h2 className="text-base font-bold text-navy mb-3">Mark Lead as Lost</h2>
+            <form onSubmit={handleMarkLost} className="space-y-3 text-xs">
+              <div>
+                <label className="block font-semibold mb-1">Lost Reason *</label>
+                <select value={lostForm.lost_reason} onChange={(e) => setLostForm({ ...lostForm, lost_reason: e.target.value })} className="w-full px-3 py-2 border border-border rounded-lg bg-white">
+                  <option value="Budget Too High">Budget Too High</option>
+                  <option value="Competitor Selected">Competitor Selected</option>
+                  <option value="No Response">No Response</option>
+                  <option value="Delayed Decision">Delayed Decision</option>
+                </select>
+              </div>
+              <label className="flex items-center space-x-2">
+                <input type="checkbox" checked={lostForm.can_reapproach} onChange={(e) => setLostForm({ ...lostForm, can_reapproach: e.target.checked })} />
+                <span>Eligible for Future Targeting (Re-approach)</span>
+              </label>
+              <div className="flex justify-end space-x-2 pt-2">
+                <button type="button" onClick={() => setLostLeadId(null)} className="px-3 py-1.5 border border-border rounded-lg">Cancel</button>
+                <button type="submit" className="px-4 py-1.5 bg-rose-600 text-white rounded-lg font-semibold">Confirm Lost</button>
+              </div>
+            </form>
           </div>
         </div>
       )}

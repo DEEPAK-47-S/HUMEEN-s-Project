@@ -61,5 +61,15 @@ test.describe('Phase 2 CRM Workflows', () => {
       await scoreBtn.click();
       await expect(page.getByText('85/100 · Hot')).toBeVisible();
     }
+
+    // 4. Test Increment 3 Schedule Meeting UI & Future Opportunities Tab
+    const meetBtn = page.getByRole('button', { name: 'Meet' }).first();
+    if (await meetBtn.isVisible()) {
+      await meetBtn.click();
+      await page.getByRole('button', { name: 'Save Meeting' }).click();
+      await expect(page.getByText('Meeting scheduled and synced to Calendar.')).toBeVisible();
+    }
+    await page.getByRole('button', { name: /Future Opportunities/ }).click();
+    await expect(page.getByRole('columnheader', { name: 'Lost Reason' })).toBeVisible();
   });
 });
