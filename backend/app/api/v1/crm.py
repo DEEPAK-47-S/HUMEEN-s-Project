@@ -675,8 +675,8 @@ def get_customer_360(
     proposals = db.query(LeadProposal).filter(LeadProposal.client_id == client_id).all()
 
     return {
-        "client": {"id": client.id, "business_name": client.business_name, "status": client.status, "email": getattr(client, "email", None)},
+        "client": {"id": client.id, "business_name": getattr(client, "business_name", getattr(client, "company_name", "")), "status": getattr(client, "status", "Active"), "email": getattr(client, "email", None)},
         "projects": [{"id": p.id, "name": p.name, "status": p.status} for p in projects],
-        "invoices": [{"id": i.id, "invoice_number": i.invoice_number, "total_amount": float(i.total_amount), "status": i.status} for i in invoices],
-        "proposals": [{"id": pr.id, "service_name": pr.service_name, "final_amount": float(pr.final_amount), "status": pr.status} for pr in proposals],
+        "invoices": [{"id": i.id, "invoice_number": getattr(i, "invoice_number", i.id), "total_amount": float(getattr(i, "total_amount", getattr(i, "total", 0)) or 0), "status": i.status} for i in invoices],
+        "proposals": [{"id": pr.id, "service_name": pr.service_name, "final_amount": float(pr.final_amount or 0), "status": pr.status} for pr in proposals],
     }
