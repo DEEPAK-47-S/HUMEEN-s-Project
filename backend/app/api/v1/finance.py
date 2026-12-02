@@ -501,7 +501,7 @@ _ASSET_PERIODS: set = set()
 
 
 @router.post("/assets/depreciation", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager"]))])
-def calculate_asset_depreciation(payload: dict):
+def calculate_asset_depreciation(payload: dict, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     asset_id = payload.get("asset_id")
     period = payload.get("period")
     if asset_id and period:
@@ -512,13 +512,21 @@ def calculate_asset_depreciation(payload: dict):
     cost = float(payload.get("acquisition_cost", 0) or 0)
     rate = float(payload.get("annual_rate_pct", 15) or 15)
     periods = int(payload.get("periods", 1) or 1)
+    method = payload.get("method", "reducing_balance")
     nbv = cost
     schedule = []
     for p in range(1, periods + 1):
-        dep = round(nbv * (rate / 100.0), 2)
-        nbv = round(nbv - dep, 2)
+        dep = round(cost * (rate / 100.0), 2) if method == "straight_line" else round(nbv * (rate / 100.0), 2)
+        nbv = round(max(nbv - dep, 0.0), 2)
         schedule.append({"period": p, "depreciation": dep, "net_book_value": nbv})
-    return {"acquisition_cost": cost, "annual_rate_pct": rate, "annual_depreciation": schedule[0]["depreciation"], "net_book_value": schedule[-1]["net_book_value"], "schedule": schedule}
+    if payload.get("post_journal") and schedule:
+        comp_id = _get_company_id(db)
+        dep_amt = schedule[0]["depreciation"]
+        ref = f"DEP-{asset_id or 'AST'}-{period or 'P1'}"[:50]
+        db.add(CashFlowEntry(company_id=comp_id, branch_id=current_user.default_branch_id, entry_type="INFLOW", category="JOURNAL:Depreciation_Exp", amount=dep_amt, description=f"[{ref}] Depreciation ({method})", reference_id=ref))
+        db.add(CashFlowEntry(company_id=comp_id, branch_id=current_user.default_branch_id, entry_type="OUTFLOW", category="JOURNAL:Accum_Depreciation", amount=dep_amt, description=f"[{ref}] Depreciation ({method})", reference_id=ref))
+        db.commit()
+    return {"method": method, "acquisition_cost": cost, "annual_rate_pct": rate, "annual_depreciation": schedule[0]["depreciation"], "net_book_value": schedule[-1]["net_book_value"], "schedule": schedule}
 
 
 @router.post("/assets/dispose", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager"]))])
