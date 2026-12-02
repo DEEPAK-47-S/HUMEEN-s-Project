@@ -401,11 +401,46 @@ def get_trial_balance(db: Session = Depends(get_db), current_user: User = Depend
     }
 
 
+_BANK_RECONS: dict = {}
+
+
 @router.post("/bank-reconciliation", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager"]))])
 def reconcile_bank_statement(payload: dict, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    import uuid
+    stmt_ref = payload.get("statement_ref")
+    if stmt_ref and any(r.get("statement_ref") == stmt_ref for r in _BANK_RECONS.values()):
+        raise HTTPException(status_code=409, detail=f"Duplicate bank statement import: {stmt_ref}")
     lines = payload.get("statement_lines") or []
     matched = sum(1 for l in lines if l.get("matched"))
-    return {"total_lines": len(lines), "matched": matched, "unmatched": len(lines) - matched, "status": "Reconciled" if matched == len(lines) else "Discrepancy"}
+    rid = f"REC-{str(uuid.uuid4())[:8]}"
+    rec = {
+        "reconciliation_id": rid,
+        "statement_ref": stmt_ref or rid,
+        "total_lines": len(lines),
+        "matched": matched,
+        "unmatched": len(lines) - matched,
+        "status": "Reconciled" if matched == len(lines) else "Discrepancy",
+        "finalized": False,
+    }
+    _BANK_RECONS[rid] = rec
+    return rec
+
+
+@router.post("/bank-reconciliation/{reconciliation_id}/finalize", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager"]))])
+def finalize_bank_reconciliation(reconciliation_id: str):
+    rec = _BANK_RECONS.get(reconciliation_id)
+    if not rec:
+        raise HTTPException(status_code=404, detail="Reconciliation not found")
+    if rec["finalized"]:
+        raise HTTPException(status_code=409, detail="Reconciliation already finalized")
+    rec["finalized"] = True
+    rec["status"] = "Finalized"
+    return rec
+
+
+@router.get("/bank-reconciliation/history", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager", "Branch Manager"]))])
+def list_bank_reconciliations():
+    return list(_BANK_RECONS.values())
 
 
 _OCR_DRAFTS: dict = {}
@@ -462,12 +497,28 @@ def return_pos_sale(pos_txn_id: str, payload: dict):
     return {"pos_txn_id": pos_txn_id, "refund_amount": refund, "status": "Returned_Reversed"}
 
 
+_ASSET_PERIODS: set = set()
+
+
 @router.post("/assets/depreciation", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager"]))])
 def calculate_asset_depreciation(payload: dict):
+    asset_id = payload.get("asset_id")
+    period = payload.get("period")
+    if asset_id and period:
+        key = f"{asset_id}:{period}"
+        if key in _ASSET_PERIODS:
+            raise HTTPException(status_code=409, detail=f"Depreciation already posted for {key}")
+        _ASSET_PERIODS.add(key)
     cost = float(payload.get("acquisition_cost", 0) or 0)
     rate = float(payload.get("annual_rate_pct", 15) or 15)
-    dep = round(cost * (rate / 100.0), 2)
-    return {"acquisition_cost": cost, "annual_rate_pct": rate, "annual_depreciation": dep, "net_book_value": round(cost - dep, 2)}
+    periods = int(payload.get("periods", 1) or 1)
+    nbv = cost
+    schedule = []
+    for p in range(1, periods + 1):
+        dep = round(nbv * (rate / 100.0), 2)
+        nbv = round(nbv - dep, 2)
+        schedule.append({"period": p, "depreciation": dep, "net_book_value": nbv})
+    return {"acquisition_cost": cost, "annual_rate_pct": rate, "annual_depreciation": schedule[0]["depreciation"], "net_book_value": schedule[-1]["net_book_value"], "schedule": schedule}
 
 
 @router.post("/assets/dispose", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager"]))])
