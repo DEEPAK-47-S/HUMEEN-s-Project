@@ -316,11 +316,11 @@ def check_duplicate_lead(
 
     matches = []
     for lead in db.query(Lead).all():
-        l_phone = (lead.phone or "").strip().replace(" ", "").replace("-", "")
-        l_email = (lead.email or "").strip().lower()
-        l_company = (lead.company_name or "").strip().lower()
+        l_phone = (getattr(lead, "phone", None) or "").strip().replace(" ", "").replace("-", "")
+        l_email = (getattr(lead, "email", None) or "").strip().lower()
+        l_company = (getattr(lead, "business_name", None) or "").strip().lower()
         if (phone and l_phone and phone == l_phone) or (email and l_email and email == l_email) or (company and l_company and company == l_company):
-            matches.append({"id": lead.id, "full_name": lead.full_name, "company_name": lead.company_name, "email": lead.email, "phone": lead.phone, "status": lead.status})
+            matches.append({"id": lead.id, "contact_person": lead.contact_person, "business_name": lead.business_name, "email": getattr(lead, "email", None), "phone": getattr(lead, "phone", None), "status": getattr(lead, "status", None)})
     return {"duplicate_found": len(matches) > 0, "matches": matches}
 
 
@@ -377,12 +377,12 @@ def export_crm_csv(
     for lead in db.query(Lead).all():
         writer.writerow([
             _safe_csv(lead.id),
-            _safe_csv(lead.full_name),
-            _safe_csv(lead.company_name),
-            _safe_csv(lead.email),
-            _safe_csv(lead.phone),
-            _safe_csv(lead.status),
-            _safe_csv(lead.estimated_value),
+            _safe_csv(getattr(lead, "contact_person", None)),
+            _safe_csv(getattr(lead, "business_name", None)),
+            _safe_csv(getattr(lead, "email", None)),
+            _safe_csv(getattr(lead, "phone", None)),
+            _safe_csv(getattr(lead, "status", None)),
+            _safe_csv(getattr(lead, "estimated_value", None)),
         ])
     return Response(
         content=buf.getvalue(),
