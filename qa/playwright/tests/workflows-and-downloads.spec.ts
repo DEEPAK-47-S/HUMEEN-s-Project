@@ -27,8 +27,8 @@ test.describe('Founder Core Workflows & Real Downloads', () => {
     // Verify /procurement has no undefined/NaN
     await page.goto('/procurement');
     await expect(page.getByText('Procurement & Vendor Management')).toBeVisible();
-    await expect(page.getByText('undefined')).toHaveCount(0);
-    await expect(page.getByText('NaN')).toHaveCount(0);
+    await expect(page.getByText(/\bundefined\b/)).toHaveCount(0);
+    await expect(page.getByText(/\bNaN\b/)).toHaveCount(0);
 
     // Verify /payroll real payslip download
     await page.goto('/payroll');
