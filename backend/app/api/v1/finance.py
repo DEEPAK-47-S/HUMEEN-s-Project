@@ -387,6 +387,15 @@ def create_double_entry_journal(
 @router.get("/trial-balance", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager", "Branch Manager"]))])
 def get_trial_balance(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     entries = db.query(CashFlowEntry).all()
-    debits = round(sum(float(e.amount or 0) for e in entries if e.entry_type == "INFLOW"), 2)
-    credits = round(sum(float(e.amount or 0) for e in entries if e.entry_type == "OUTFLOW"), 2)
-    return {"total_debits": debits, "total_credits": credits, "entries_count": len(entries)}
+    journal_entries = [e for e in entries if (e.category or "").startswith("JOURNAL:")]
+    legacy_entries = [e for e in entries if not (e.category or "").startswith("JOURNAL:")]
+    debits = round(sum(float(e.amount or 0) for e in journal_entries if e.entry_type == "INFLOW"), 2)
+    credits = round(sum(float(e.amount or 0) for e in journal_entries if e.entry_type == "OUTFLOW"), 2)
+    return {
+        "total_debits": debits,
+        "total_credits": credits,
+        "balanced": debits == credits,
+        "journal_lines_count": len(journal_entries),
+        "legacy_cashflow_entries_count": len(legacy_entries),
+        "legacy_cashflow_amount": round(sum(float(e.amount or 0) for e in legacy_entries), 2),
+    }
