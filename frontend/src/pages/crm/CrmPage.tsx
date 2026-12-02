@@ -65,6 +65,7 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
 
   // Create Lead Modal & CRM Actions
   const [showCreate, setShowCreate] = useState(false);
+  const [formStep, setFormStep] = useState<1 | 2 | 3>(1);
   const [exportingCsv, setExportingCsv] = useState(false);
   const [checkingDup, setCheckingDup] = useState(false);
   const [dupResult, setDupResult] = useState<{ duplicate_found: boolean; matches: any[] } | null>(null);
@@ -510,7 +511,14 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
       {showCreate && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl border border-border max-w-md w-full p-6 shadow-lg">
-            <h2 className="text-base font-bold text-navy mb-4">Create New Lead</h2>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-bold text-navy">Create New Lead</h2>
+              <div className="flex items-center space-x-1 text-[11px] font-semibold">
+                <button type="button" onClick={() => setFormStep(1)} className={`px-2 py-0.5 rounded ${formStep === 1 ? 'bg-primary text-white' : 'bg-gray-100 text-text-muted'}`}>1. Personal</button>
+                <button type="button" onClick={() => setFormStep(2)} className={`px-2 py-0.5 rounded ${formStep === 2 ? 'bg-primary text-white' : 'bg-gray-100 text-text-muted'}`}>2. Social</button>
+                <button type="button" onClick={() => setFormStep(3)} className={`px-2 py-0.5 rounded ${formStep === 3 ? 'bg-primary text-white' : 'bg-gray-100 text-text-muted'}`}>3. Business</button>
+              </div>
+            </div>
             <form onSubmit={handleCreateLead} className="space-y-3 text-xs">
               <div>
                 <label className="block font-semibold mb-1">Business Name *</label>

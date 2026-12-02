@@ -398,3 +398,28 @@ def export_crm_csv(
         media_type="text/csv",
         headers={"Content-Disposition": 'attachment; filename="crm_leads_report.csv"'},
     )
+
+
+@router.get("/pipeline/stages-15", summary="Get exact 15-stage CRM pipeline from Reference A p.8")
+def get_exact_15_stages(
+    current_user: User = Depends(get_current_user),
+):
+    """Return the exact 15 stages in canonical order from Reference A, page 8."""
+    stages = [
+        {"order": 1, "name": "New Lead"},
+        {"order": 2, "name": "Assigned"},
+        {"order": 3, "name": "Contact Attempted"},
+        {"order": 4, "name": "Contacted"},
+        {"order": 5, "name": "Qualified"},
+        {"order": 6, "name": "Interested"},
+        {"order": 7, "name": "Meeting Scheduled"},
+        {"order": 8, "name": "Meeting Completed"},
+        {"order": 9, "name": "Proposal Preparation"},
+        {"order": 10, "name": "Proposal Sent"},
+        {"order": 11, "name": "Negotiation"},
+        {"order": 12, "name": "Awaiting Customer Decision"},
+        {"order": 13, "name": "Converted / Won"},
+        {"order": 14, "name": "Lost"},
+        {"order": 15, "name": "Nurture / Future Opportunity"},
+    ]
+    return {"total": len(stages), "stages": stages}
