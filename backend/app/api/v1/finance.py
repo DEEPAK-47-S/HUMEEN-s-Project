@@ -484,16 +484,42 @@ def reject_ocr_draft(draft_id: str):
     return d
 
 
+_POS_TXNS: dict = {}
+
+
 @router.post("/pos/transactions", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager", "Sales Manager"]))])
-def create_pos_sale(payload: dict, current_user: User = Depends(get_current_user)):
+def create_pos_sale(payload: dict, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    import uuid
+    idem = payload.get("idempotency_key")
+    if idem and idem in _POS_TXNS:
+        raise HTTPException(status_code=409, detail=f"Duplicate POS transaction: {idem}")
     items = payload.get("items") or []
     total = round(sum(float(i.get("qty", 1)) * float(i.get("unit_price", 0)) for i in items), 2)
-    return {"pos_txn_id": f"POS-{current_user.id[:6]}", "items_count": len(items), "server_total": total, "status": "Paid_Mock"}
+    pid = idem or f"POS-{str(uuid.uuid4())[:8]}"
+    if total > 0:
+        comp_id = _get_company_id(db)
+        db.add(CashFlowEntry(company_id=comp_id, branch_id=current_user.default_branch_id, entry_type="INFLOW", category="JOURNAL:POS_Cash", amount=total, description=f"[{pid}] POS Sale", reference_id=pid[:50]))
+        db.add(CashFlowEntry(company_id=comp_id, branch_id=current_user.default_branch_id, entry_type="OUTFLOW", category="JOURNAL:POS_Sales", amount=total, description=f"[{pid}] POS Sale", reference_id=pid[:50]))
+        db.commit()
+    txn = {"pos_txn_id": pid, "items_count": len(items), "server_total": total, "status": "Paid_Mock", "returned": False}
+    _POS_TXNS[pid] = txn
+    return txn
 
 
 @router.post("/pos/transactions/{pos_txn_id}/return", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager"]))])
-def return_pos_sale(pos_txn_id: str, payload: dict):
+def return_pos_sale(pos_txn_id: str, payload: dict, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    txn = _POS_TXNS.get(pos_txn_id)
+    if txn and txn.get("returned"):
+        raise HTTPException(status_code=409, detail=f"POS transaction {pos_txn_id} already returned")
     refund = float(payload.get("refund_amount", 0) or 0)
+    if refund > 0:
+        comp_id = _get_company_id(db)
+        ref = f"RET-{pos_txn_id}"[:50]
+        db.add(CashFlowEntry(company_id=comp_id, branch_id=current_user.default_branch_id, entry_type="INFLOW", category="JOURNAL:POS_Sales_Return", amount=refund, description=f"[{ref}] POS Return", reference_id=ref))
+        db.add(CashFlowEntry(company_id=comp_id, branch_id=current_user.default_branch_id, entry_type="OUTFLOW", category="JOURNAL:POS_Cash", amount=refund, description=f"[{ref}] POS Return", reference_id=ref))
+        db.commit()
+    if txn:
+        txn["returned"] = True
     return {"pos_txn_id": pos_txn_id, "refund_amount": refund, "status": "Returned_Reversed"}
 
 
