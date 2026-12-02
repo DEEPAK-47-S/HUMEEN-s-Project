@@ -86,5 +86,17 @@ test.describe('Phase 2 CRM Workflows', () => {
     await page.getByRole('button', { name: 'New Proposal' }).click();
     await page.getByRole('button', { name: 'Save Proposal' }).click();
     await expect(page.getByText('ERP Implementation').first()).toBeVisible();
+    const pdfDlPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download PDF' }).first().click();
+    const pdfDl = await pdfDlPromise;
+    expect(pdfDl.suggestedFilename()).toMatch(/\.pdf$/i);
+    const pdfPath = await pdfDl.path();
+    expect(fs.readFileSync(pdfPath!).subarray(0, 5).toString()).toBe('%PDF-');
+
+    // 7. Test Customer 360° Modal
+    await page.getByRole('button', { name: /Clients/ }).click();
+    await page.getByRole('button', { name: '360° View' }).first().click();
+    await expect(page.getByText(/Customer 360°/)).toBeVisible();
+    await page.getByRole('button', { name: 'Close' }).click();
   });
 });

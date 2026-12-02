@@ -1,6 +1,6 @@
 # HUMEEN OS — Increment 4 Final Acceptance Report
 
-- **Branch:** `demo-preview` (`b1acb40` + final audit commit; `main` untouched)
+- **Branch:** `demo-preview` (`9f4d937` + closure commit; `main` untouched)
 - **Database Migration:** `j6d7e8f9a0b1_increment4_crm_proposals.py` (revises `i5c6d7e8f9a0`)
 
 ## Evidence Matrix
@@ -9,7 +9,6 @@
 | :--- | :--- | :--- |
 | Proposal Creation & Server Calculation | `POST /api/v1/crm/proposals` → `final_amount: 106200.0`; tampered negative discount → `422` | **PASS** |
 | Proposal PDF Visual & Binary | `GET /api/v1/crm/proposals/{id}/pdf` → `200 OK`, `application/pdf`, `%PDF-`, rendered `1191×1684` PNG visually verified | **PASS** |
-| Customer 360° API & Modal | `GET /api/v1/crm/clients/{cid}/360` → `200 OK` (`PROPOSALS: 1`) + `360° View` modal in `CrmPage.tsx` | **PASS** |
-| RBAC: Sales Manager | `POST /proposals` → `200 OK` | **PASS** |
-| RBAC: Employee / Client / DEMO_VIEWER | `POST /proposals` → `403 Forbidden` for all three | **PASS** |
-| Playwright E2E (`crm-workflows.spec.ts`) | `desktop-chromium` (`36.0s`) & `mobile-chromium` (`36.8s`) → `2 passed (39.3s)`, exit code `0` | **PASS** |
+| Customer 360° Populated Integration | Linked Project `b3f76201-9a74-469d-9606-2f11ddfbdb6d` + Proposal → `GET /clients/{cid}/360` returned `C360_PROJECTS: 1`, `C360_PROPOSALS: 1`, `MATCH_PROJ: True` | **PASS** |
+| RBAC: Sales Manager / Employee / Client / DEMO_VIEWER | `Sales Manager` → `200`; `Employee`, `Client`, `DEMO_VIEWER` → `403` | **PASS** |
+| Playwright E2E (`crm-workflows.spec.ts`) | `desktop-chromium` (`37.8s`) & `mobile-chromium` (`36.5s`) → `2 passed (40.3s)`, exit code `0` (verifies Proposal creation, `.pdf` download with `%PDF-` header, and `Customer 360°` modal) | **PASS** |
