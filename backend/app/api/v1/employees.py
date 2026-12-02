@@ -5,13 +5,14 @@ from typing import List, Optional
 from app.database.session import get_db
 from app.models.employee import Employee, EmployeeProfile
 from app.models.core import Branch
+from app.models.identity import User
 from app.schemas.employee import (
     EmployeeCreate,
     EmployeeResponse,
     BranchIdPreviewRequest,
     BranchIdPreviewResponse
 )
-from app.middleware.auth_middleware import get_current_user, require_roles, get_branch_scope
+from app.middleware.auth_middleware import get_current_user, get_user_roles, require_roles, get_branch_scope
 from app.services.employee_id_service import generate_branch_employee_id, generate_branch_login_identifier
 
 router = APIRouter()
