@@ -363,7 +363,7 @@ def create_double_entry_journal(
     total_credit = round(sum(float(l.get("credit", 0) or 0) for l in lines), 2)
     if total_debit <= 0 or total_debit != total_credit:
         raise HTTPException(status_code=422, detail=f"Unbalanced journal entry: debits ({total_debit}) != credits ({total_credit})")
-    comp_id = _company_id(db, current_user)
+    comp_id = _get_company_id(db)
     import uuid
     jid = payload.get("reference_id") or str(uuid.uuid4())
     if db.query(CashFlowEntry).filter(CashFlowEntry.reference_id == jid).first():
