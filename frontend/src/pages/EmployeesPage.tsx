@@ -149,15 +149,44 @@ export const EmployeesPage: React.FC = () => {
         </div>
 
         {canRegisterEmployee && (
-          <button 
-            onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-xs font-semibold shadow-xs transition-colors"
-          >
-            <UserPlus className="w-4 h-4" />
-            <span>New Employee Master Registration</span>
-          </button>
+          <div className="flex items-center space-x-2">
+            <button
+              type="button"
+              onClick={async () => {
+                if (!hrReports20) {
+                  const res = await api.get('/hr/analytics/reports/all-20');
+                  setHrReports20(res.data);
+                }
+                setShowHrReports((v) => !v);
+              }}
+              className="inline-flex items-center space-x-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-3 py-2 rounded-lg text-xs font-semibold transition-colors"
+            >
+              <span>{showHrReports ? 'Hide 20 HR Reports' : '20 HR Reports'}</span>
+            </button>
+            <button 
+              onClick={() => setShowAddModal(true)}
+              className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-xs font-semibold shadow-xs transition-colors"
+            >
+              <UserPlus className="w-4 h-4" />
+              <span>New Employee Master Registration</span>
+            </button>
+          </div>
         )}
       </div>
+
+      {showHrReports && hrReports20 && (
+        <div className="bg-white border border-border rounded-xl p-5 space-y-3">
+          <h2 className="text-sm font-bold text-navy">20 Database-Backed HR Reports</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+            {Object.entries(hrReports20).map(([k, v]: [string, any]) => (
+              <div key={k} className="border border-border rounded-lg p-3 text-xs">
+                <div className="font-bold text-navy uppercase text-[11px] mb-1">{k.replace(/_/g, ' ')}</div>
+                <pre className="text-[11px] bg-bg-main p-2 rounded overflow-x-auto">{JSON.stringify(v, null, 2)}</pre>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {successAlert && (
         <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-xs font-semibold flex items-center space-x-2 animate-fadeIn">
