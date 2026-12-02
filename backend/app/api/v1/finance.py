@@ -421,13 +421,22 @@ def create_ocr_draft(payload: dict, current_user: User = Depends(get_current_use
 
 
 @router.post("/ocr-drafts/{draft_id}/approve", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager"]))])
-def approve_ocr_draft(draft_id: str):
+def approve_ocr_draft(draft_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     d = _OCR_DRAFTS.get(draft_id)
     if not d:
         raise HTTPException(status_code=404, detail="OCR draft not found")
     if d["status"] != "Draft_Pending_Approval":
         raise HTTPException(status_code=409, detail=f"Draft already {d['status']}")
+    if db.query(CashFlowEntry).filter(CashFlowEntry.reference_id == draft_id).first():
+        raise HTTPException(status_code=409, detail="Accounting entry already posted for this OCR draft")
+    amt = float(d["amount"] or 0)
+    if amt > 0:
+        comp_id = _get_company_id(db)
+        db.add(CashFlowEntry(company_id=comp_id, branch_id=current_user.default_branch_id, entry_type="INFLOW", category="JOURNAL:Expense_OCR", amount=amt, description=f"[{draft_id}] OCR Approved: {d['vendor']}"[:255], reference_id=draft_id))
+        db.add(CashFlowEntry(company_id=comp_id, branch_id=current_user.default_branch_id, entry_type="OUTFLOW", category="JOURNAL:Accounts_Payable", amount=amt, description=f"[{draft_id}] OCR Approved: {d['vendor']}"[:255], reference_id=draft_id))
+        db.commit()
     d["status"] = "Approved"
+    d["journal_posted"] = amt > 0
     return d
 
 
