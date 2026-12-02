@@ -456,9 +456,22 @@ def create_pos_sale(payload: dict, current_user: User = Depends(get_current_user
     return {"pos_txn_id": f"POS-{current_user.id[:6]}", "items_count": len(items), "server_total": total, "status": "Paid_Mock"}
 
 
+@router.post("/pos/transactions/{pos_txn_id}/return", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager"]))])
+def return_pos_sale(pos_txn_id: str, payload: dict):
+    refund = float(payload.get("refund_amount", 0) or 0)
+    return {"pos_txn_id": pos_txn_id, "refund_amount": refund, "status": "Returned_Reversed"}
+
+
 @router.post("/assets/depreciation", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager"]))])
 def calculate_asset_depreciation(payload: dict):
     cost = float(payload.get("acquisition_cost", 0) or 0)
     rate = float(payload.get("annual_rate_pct", 15) or 15)
     dep = round(cost * (rate / 100.0), 2)
     return {"acquisition_cost": cost, "annual_rate_pct": rate, "annual_depreciation": dep, "net_book_value": round(cost - dep, 2)}
+
+
+@router.post("/assets/dispose", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager"]))])
+def dispose_asset(payload: dict):
+    nbv = float(payload.get("net_book_value", 0) or 0)
+    proceeds = float(payload.get("sale_proceeds", 0) or 0)
+    return {"asset_id": payload.get("asset_id", "AST-1"), "gain_loss": round(proceeds - nbv, 2), "status": "Disposed"}
