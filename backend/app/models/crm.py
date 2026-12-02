@@ -232,3 +232,15 @@ class LeadProposal(Base):
     approval_status = Column(String(40), default="Pending", nullable=False)
     created_by = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at = Column(DateTime, default=utc_now)
+
+
+class CrmSegment(Base):
+    __tablename__ = "crm_segments"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    name = Column(String(150), nullable=False)
+    description = Column(Text, nullable=True)
+    filters_json = Column(Text, default="{}", nullable=False)
+    branch_id = Column(String(36), ForeignKey("branches.id", ondelete="SET NULL"), nullable=True, index=True)
+    created_by = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(DateTime, default=utc_now)

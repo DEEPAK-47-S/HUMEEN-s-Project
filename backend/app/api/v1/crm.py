@@ -680,3 +680,107 @@ def get_customer_360(
         "invoices": [{"id": i.id, "invoice_number": getattr(i, "invoice_number", i.id), "total_amount": float(getattr(i, "total_amount", getattr(i, "total", 0)) or 0), "status": i.status} for i in invoices],
         "proposals": [{"id": pr.id, "service_name": pr.service_name, "final_amount": float(pr.final_amount or 0), "status": pr.status} for pr in proposals],
     }
+
+
+@router.get("/segments", summary="List CRM segments")
+def list_segments(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from app.models.crm import CrmSegment
+    rows = db.query(CrmSegment).order_by(CrmSegment.created_at.desc()).all()
+    return [{"id": s.id, "name": s.name, "description": s.description, "filters_json": s.filters_json} for s in rows]
+
+
+@router.post("/segments", summary="Create a dynamic CRM segment")
+def create_segment(
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Sales Manager", "Branch Manager"])),
+):
+    import json as _json
+    from app.models.crm import CrmSegment
+
+    name = (payload.get("name") or "").strip()
+    if not name:
+        raise HTTPException(status_code=422, detail="Segment name is required")
+    seg = CrmSegment(
+        name=name,
+        description=payload.get("description"),
+        filters_json=_json.dumps(payload.get("filters") or {}),
+        branch_id=payload.get("branch_id"),
+        created_by=current_user.id,
+    )
+    db.add(seg)
+    db.commit()
+    db.refresh(seg)
+    return {"id": seg.id, "name": seg.name, "filters_json": seg.filters_json}
+
+
+@router.get("/segments/{segment_id}/evaluate", summary="Evaluate dynamic segment against MySQL Leads")
+def evaluate_segment(
+    segment_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    import json as _json
+    from app.models.crm import CrmSegment
+
+    seg = db.query(CrmSegment).filter(CrmSegment.id == segment_id).first()
+    if not seg:
+        raise HTTPException(status_code=404, detail="Segment not found")
+    filters = _json.loads(seg.filters_json or "{}")
+    q = db.query(Lead)
+    if filters.get("industry"):
+        q = q.filter(Lead.industry == filters["industry"])
+    if filters.get("status"):
+        q = q.filter(Lead.status == filters["status"])
+    if filters.get("original_source"):
+        q = q.filter(Lead.original_source == filters["original_source"])
+    rows = q.all()
+    return {"segment_id": seg.id, "name": seg.name, "count": len(rows), "leads": [{"id": l.id, "business_name": l.business_name, "status": l.status} for l in rows]}
+
+
+@router.get("/reports/all-13", summary="All 13 database-backed CRM reports from Reference A p.13")
+def get_all_13_crm_reports(
+    branch_id: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Sales Manager", "Branch Manager", "Finance Manager"])),
+):
+    from collections import Counter
+    from app.models.crm import LeadMeeting, LeadFollowUp, LeadProposal
+
+    lq = db.query(Lead)
+    if branch_id:
+        lq = lq.filter(Lead.branch_id == branch_id)
+    leads = lq.all()
+    clients = db.query(Client).all()
+    meetings = db.query(LeadMeeting).all()
+    followups = db.query(LeadFollowUp).all()
+    proposals = db.query(LeadProposal).all()
+
+    lost_leads = [l for l in leads if l.status == "Lost"]
+    converted = [l for l in leads if l.status == "Converted"]
+
+    return {
+        "lead_source_report": dict(Counter((l.original_source or "Unknown") for l in leads)),
+        "qualification_report": {
+            "qualified": sum(1 for l in leads if (l.score or 0) >= 50),
+            "unqualified_or_pending": sum(1 for l in leads if (l.score or 0) < 50),
+        },
+        "lead_conversion_report": {
+            "total_leads": len(leads),
+            "converted": len(converted),
+            "conversion_rate_pct": round((len(converted) / len(leads) * 100), 2) if leads else 0.0,
+        },
+        "lost_lead_report": {"total_lost": len(lost_leads)},
+        "lost_reason_analysis": dict(Counter((l.lost_reason or "Unspecified") for l in lost_leads)),
+        "follow_up_report": {"total_followups": len(followups)},
+        "meeting_report": {"total_meetings": len(meetings)},
+        "sales_revenue_report": {"total_proposal_value": float(sum((p.final_amount or 0) for p in proposals))},
+        "industry_wise_lead_report": dict(Counter((l.industry or "Unspecified") for l in leads)),
+        "service_wise_lead_report": dict(Counter(p.service_name for p in proposals)),
+        "customer_retention_report": {"active_clients": sum(1 for c in clients if getattr(c, "status", "Active") == "Active"), "total_clients": len(clients)},
+        "future_targeting_report": {"eligible_leads": sum(1 for l in leads if l.can_reapproach)},
+        "pipeline_performance_report": dict(Counter((l.status or "Active") for l in leads)),
+    }
