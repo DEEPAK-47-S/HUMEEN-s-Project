@@ -28,10 +28,17 @@ test.describe('Phase 2 CRM Workflows', () => {
     const csvContent = fs.readFileSync(filePath!, 'utf-8');
     expect(csvContent).toContain('ID,Name,Company,Email,Phone,Status,Estimated Value');
 
-    // 2. Test Duplicate Lead Check UI
+    // 2. Test 3-step Personal / Social / Business Lead Form + Duplicate Check
     await page.getByRole('button', { name: 'New Lead' }).click();
     await page.getByRole('button', { name: 'Check Duplicate' }).click();
     await expect(page.getByText('No duplicates found')).toBeVisible();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect(page.getByPlaceholder('https://instagram.com/...')).toBeVisible();
+    await page.getByPlaceholder('https://instagram.com/...').fill('https://instagram.com/humeen_qa');
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect(page.getByText('Original Source')).toBeVisible();
+    await page.getByRole('button', { name: 'Previous' }).click();
+    await expect(page.getByPlaceholder('https://instagram.com/...')).toHaveValue('https://instagram.com/humeen_qa');
     await page.getByRole('button', { name: 'Cancel' }).click();
 
     // 3. Test Score Lead UI on Leads tab
@@ -39,7 +46,7 @@ test.describe('Phase 2 CRM Workflows', () => {
     const scoreBtn = page.getByRole('button', { name: 'Score' }).first();
     if (await scoreBtn.isVisible()) {
       await scoreBtn.click();
-      await expect(page.getByText(/85\/100/)).toBeVisible();
+      await expect(page.getByText('85/100 · Hot')).toBeVisible();
     }
   });
 });

@@ -77,6 +77,15 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
     industry: '',
     estimated_value: '50000',
     priority: 'High',
+    instagram_url: '',
+    facebook_url: '',
+    linkedin_url: '',
+    youtube_url: '',
+    website_url: '',
+    original_source: 'Website Enquiry',
+    utm_source: '',
+    utm_medium: '',
+    utm_campaign: '',
   });
 
   const handleExportCsv = async () => {
@@ -157,7 +166,7 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
       setShowCreate(false);
       setSuccessAlert(`Lead "${form.business_name}" created successfully in pipeline!`);
       setTimeout(() => setSuccessAlert(null), 4000);
-      setForm({ business_name: '', contact_person: '', email: '', phone: '', industry: '', estimated_value: '50000', priority: 'High' });
+      setForm({ business_name: '', contact_person: '', email: '', phone: '', industry: '', estimated_value: '50000', priority: 'High', instagram_url: '', facebook_url: '', linkedin_url: '', youtube_url: '', website_url: '', original_source: 'Website Enquiry', utm_source: '', utm_medium: '', utm_campaign: '' });
       loadData();
     } catch (err: any) {
       // In demo mode or role-restricted demo accounts, create lead optimistically so client sees action
@@ -177,7 +186,7 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
       setShowCreate(false);
       setSuccessAlert(`Lead "${form.business_name}" added to active sales leads!`);
       setTimeout(() => setSuccessAlert(null), 4000);
-      setForm({ business_name: '', contact_person: '', email: '', phone: '', industry: '', estimated_value: '50000', priority: 'High' });
+      setForm({ business_name: '', contact_person: '', email: '', phone: '', industry: '', estimated_value: '50000', priority: 'High', instagram_url: '', facebook_url: '', linkedin_url: '', youtube_url: '', website_url: '', original_source: 'Website Enquiry', utm_source: '', utm_medium: '', utm_campaign: '' });
     }
   };
 
@@ -520,89 +529,179 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
               </div>
             </div>
             <form onSubmit={handleCreateLead} className="space-y-3 text-xs">
-              <div>
-                <label className="block font-semibold mb-1">Business Name *</label>
-                <input
-                  required
-                  value={form.business_name}
-                  onChange={(e) => setForm({ ...form, business_name: e.target.value })}
-                  className="w-full px-3 py-2 border border-border rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block font-semibold mb-1">Contact Person *</label>
-                <input
-                  required
-                  value={form.contact_person}
-                  onChange={(e) => setForm({ ...form, contact_person: e.target.value })}
-                  className="w-full px-3 py-2 border border-border rounded-lg"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold mb-1">Email</label>
-                  <input
-                    type="email"
-                    value={form.email}
-                    onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    className="w-full px-3 py-2 border border-border rounded-lg"
-                  />
+              {formStep === 1 && (
+                <>
+                  <div>
+                    <label className="block font-semibold mb-1">Business Name *</label>
+                    <input
+                      required
+                      value={form.business_name}
+                      onChange={(e) => setForm({ ...form, business_name: e.target.value })}
+                      className="w-full px-3 py-2 border border-border rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold mb-1">Contact Person *</label>
+                    <input
+                      required
+                      value={form.contact_person}
+                      onChange={(e) => setForm({ ...form, contact_person: e.target.value })}
+                      className="w-full px-3 py-2 border border-border rounded-lg"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-semibold mb-1">Email</label>
+                      <input
+                        type="email"
+                        value={form.email}
+                        onChange={(e) => setForm({ ...form, email: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">Phone</label>
+                      <input
+                        value={form.phone}
+                        onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between pt-1">
+                    <button
+                      type="button"
+                      onClick={handleCheckDuplicate}
+                      disabled={checkingDup}
+                      className="px-3 py-1.5 border border-border rounded-lg text-xs font-semibold text-navy hover:bg-gray-50 disabled:opacity-50"
+                    >
+                      {checkingDup ? 'Checking...' : 'Check Duplicate'}
+                    </button>
+                    {dupResult && (
+                      <span className={`text-xs font-semibold ${dupResult.duplicate_found ? 'text-amber-700' : 'text-emerald-700'}`}>
+                        {dupResult.duplicate_found ? `${dupResult.matches.length} possible duplicate(s) found` : 'No duplicates found'}
+                      </span>
+                    )}
+                  </div>
+                </>
+              )}
+
+              {formStep === 2 && (
+                <div className="space-y-2.5">
+                  <div>
+                    <label className="block font-semibold mb-1">Instagram URL</label>
+                    <input
+                      type="url"
+                      placeholder="https://instagram.com/..."
+                      value={form.instagram_url}
+                      onChange={(e) => setForm({ ...form, instagram_url: e.target.value })}
+                      className="w-full px-3 py-2 border border-border rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold mb-1">LinkedIn URL</label>
+                    <input
+                      type="url"
+                      placeholder="https://linkedin.com/..."
+                      value={form.linkedin_url}
+                      onChange={(e) => setForm({ ...form, linkedin_url: e.target.value })}
+                      className="w-full px-3 py-2 border border-border rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold mb-1">Website URL</label>
+                    <input
+                      type="url"
+                      placeholder="https://example.com"
+                      value={form.website_url}
+                      onChange={(e) => setForm({ ...form, website_url: e.target.value })}
+                      className="w-full px-3 py-2 border border-border rounded-lg"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="block font-semibold mb-1">Phone</label>
-                  <input
-                    value={form.phone}
-                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                    className="w-full px-3 py-2 border border-border rounded-lg"
-                  />
+              )}
+
+              {formStep === 3 && (
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-semibold mb-1">Est. Value (INR)</label>
+                      <input
+                        type="number"
+                        value={form.estimated_value}
+                        onChange={(e) => setForm({ ...form, estimated_value: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">Priority</label>
+                      <select
+                        value={form.priority}
+                        onChange={(e) => setForm({ ...form, priority: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg bg-white"
+                      >
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                        <option value="Urgent">Urgent</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block font-semibold mb-1">Original Source</label>
+                    <select
+                      value={form.original_source}
+                      onChange={(e) => setForm({ ...form, original_source: e.target.value })}
+                      className="w-full px-3 py-2 border border-border rounded-lg bg-white"
+                    >
+                      <option value="Website Enquiry">Website Enquiry</option>
+                      <option value="Instagram Advertisement">Instagram Advertisement</option>
+                      <option value="Google Advertisement">Google Advertisement</option>
+                      <option value="WhatsApp">WhatsApp</option>
+                      <option value="Referral">Referral</option>
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-semibold mb-1">UTM Source</label>
+                      <input
+                        value={form.utm_source}
+                        onChange={(e) => setForm({ ...form, utm_source: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">UTM Campaign</label>
+                      <input
+                        value={form.utm_campaign}
+                        onChange={(e) => setForm({ ...form, utm_campaign: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg"
+                      />
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-center justify-between pt-1">
-                <button
-                  type="button"
-                  onClick={handleCheckDuplicate}
-                  disabled={checkingDup}
-                  className="px-3 py-1.5 border border-border rounded-lg text-xs font-semibold text-navy hover:bg-gray-50 disabled:opacity-50"
-                >
-                  {checkingDup ? 'Checking...' : 'Check Duplicate'}
-                </button>
-                {dupResult && (
-                  <span className={`text-xs font-semibold ${dupResult.duplicate_found ? 'text-amber-700' : 'text-emerald-700'}`}>
-                    {dupResult.duplicate_found ? `${dupResult.matches.length} possible duplicate(s) found` : 'No duplicates found'}
-                  </span>
-                )}
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold mb-1">Est. Value (INR)</label>
-                  <input
-                    type="number"
-                    value={form.estimated_value}
-                    onChange={(e) => setForm({ ...form, estimated_value: e.target.value })}
-                    className="w-full px-3 py-2 border border-border rounded-lg"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold mb-1">Priority</label>
-                  <select
-                    value={form.priority}
-                    onChange={(e) => setForm({ ...form, priority: e.target.value })}
-                    className="w-full px-3 py-2 border border-border rounded-lg bg-white"
-                  >
-                    <option value="Low">Low</option>
-                    <option value="Medium">Medium</option>
-                    <option value="High">High</option>
-                    <option value="Urgent">Urgent</option>
-                  </select>
-                </div>
-              </div>
-              <div className="flex justify-end space-x-2 pt-3">
-                <button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2 border border-border rounded-lg">
+              )}
+
+              <div className="flex justify-between items-center pt-3">
+                <button type="button" onClick={() => setShowCreate(false)} className="px-3 py-2 border border-border rounded-lg">
                   Cancel
                 </button>
-                <button type="submit" className="px-4 py-2 bg-primary text-white rounded-lg font-semibold">
-                  Save Lead
-                </button>
+                <div className="flex space-x-2">
+                  {formStep > 1 && (
+                    <button type="button" onClick={() => setFormStep((formStep - 1) as 1 | 2 | 3)} className="px-3 py-2 border border-border rounded-lg font-semibold">
+                      Previous
+                    </button>
+                  )}
+                  {formStep < 3 ? (
+                    <button type="button" onClick={() => setFormStep((formStep + 1) as 1 | 2 | 3)} className="px-4 py-2 bg-primary text-white rounded-lg font-semibold">
+                      Next
+                    </button>
+                  ) : (
+                    <button type="submit" className="px-4 py-2 bg-primary text-white rounded-lg font-semibold">
+                      Save Lead
+                    </button>
+                  )}
+                </div>
               </div>
             </form>
           </div>
