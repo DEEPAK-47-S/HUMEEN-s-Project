@@ -39,6 +39,17 @@ class LeadCreate(BaseModel):
     priority: str = "Medium"
     score: int = 0
     next_followup_at: Optional[datetime] = None
+    original_source: Optional[str] = None
+    utm_source: Optional[str] = None
+    utm_medium: Optional[str] = None
+    utm_campaign: Optional[str] = None
+    utm_term: Optional[str] = None
+    utm_content: Optional[str] = None
+    instagram_url: Optional[str] = None
+    facebook_url: Optional[str] = None
+    linkedin_url: Optional[str] = None
+    youtube_url: Optional[str] = None
+    website_url: Optional[str] = None
 
 class LeadUpdate(BaseModel):
     business_name: Optional[str] = None
@@ -73,6 +84,17 @@ class LeadResponse(BaseModel):
     requirements: Optional[str] = None
     estimated_value: Decimal
     priority: str
+    original_source: Optional[str] = None
+    utm_source: Optional[str] = None
+    utm_medium: Optional[str] = None
+    utm_campaign: Optional[str] = None
+    utm_term: Optional[str] = None
+    utm_content: Optional[str] = None
+    instagram_url: Optional[str] = None
+    facebook_url: Optional[str] = None
+    linkedin_url: Optional[str] = None
+    youtube_url: Optional[str] = None
+    website_url: Optional[str] = None
     score: int
     status: str
     next_followup_at: Optional[datetime] = None
