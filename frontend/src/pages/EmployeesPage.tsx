@@ -16,6 +16,9 @@ export const EmployeesPage: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedEmp, setSelectedEmp] = useState<any | null>(null);
+  const [emp360, setEmp360] = useState<any | null>(null);
+  const [hrReports20, setHrReports20] = useState<any | null>(null);
+  const [showHrReports, setShowHrReports] = useState(false);
   const [successAlert, setSuccessAlert] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'personal' | 'parents' | 'address' | 'identity' | 'bank' | 'contract'>('personal');
 
@@ -224,12 +227,38 @@ export const EmployeesPage: React.FC = () => {
               <span className="text-[10px] text-text-subtle">
                 Joined: {emp.date_of_joining ? String(emp.date_of_joining) : '2026-11-30'}
               </span>
-              <button
-                onClick={() => setSelectedEmp(emp)}
-                className="text-xs font-semibold text-primary hover:text-primary-hover transition-colors"
-              >
-                View Full Master Profile &rarr;
-              </button>
+              <div className="flex items-center space-x-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await api.get(`/employees/${emp.id}/360`);
+                    setEmp360(res.data);
+                  }}
+                  className="text-[11px] font-semibold px-2 py-1 bg-indigo-50 text-indigo-700 rounded hover:bg-indigo-100"
+                >
+                  360° View
+                </button>
+                {canRegisterEmployee && emp.status !== 'Exited' && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await api.post(`/employees/${emp.id}/exit`, { exit_reason: 'Resignation' });
+                      setSuccessAlert(`${emp.first_name} marked Exited.`);
+                      setTimeout(() => setSuccessAlert(null), 3000);
+                      setEmployees((prev) => prev.map((e) => (e.id === emp.id ? { ...e, status: 'Exited' } : e)));
+                    }}
+                    className="text-[11px] font-semibold px-2 py-1 bg-red-50 text-red-700 rounded hover:bg-red-100"
+                  >
+                    Exit
+                  </button>
+                )}
+                <button
+                  onClick={() => setSelectedEmp(emp)}
+                  className="text-xs font-semibold text-primary hover:text-primary-hover transition-colors"
+                >
+                  View Full Master Profile &rarr;
+                </button>
+              </div>
             </div>
           </div>
         ))}
@@ -673,6 +702,20 @@ export const EmployeesPage: React.FC = () => {
                 Close
               </button>
             </div>
+          </div>
+        </div>
+      )}
+      {emp360 && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 space-y-3 text-xs">
+            <div className="flex justify-between items-center border-b pb-2">
+              <h3 className="text-sm font-bold text-navy">Employee 360° — {emp360.first_name} {emp360.last_name}</h3>
+              <button type="button" onClick={() => setEmp360(null)} className="text-text-muted hover:text-navy">Close</button>
+            </div>
+            <div><span className="font-semibold">Code:</span> {emp360.employee_code}</div>
+            <div><span className="font-semibold">Status:</span> {emp360.status}</div>
+            <div><span className="font-semibold">Masked PAN:</span> {emp360.masked_pan || 'N/A'}</div>
+            <div><span className="font-semibold">Masked Bank:</span> {emp360.masked_bank || 'N/A'}</div>
           </div>
         </div>
       )}

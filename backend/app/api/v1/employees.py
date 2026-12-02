@@ -188,11 +188,22 @@ def get_employee(employee_id: str, db: Session = Depends(get_db)):
     return emp
 
 
-@router.get("/employees/{employee_id}/360", dependencies=[Depends(get_current_user)])
-def get_employee_360(employee_id: str, db: Session = Depends(get_db)):
+@router.get("/employees/{employee_id}/360")
+def get_employee_360(
+    employee_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     emp = db.query(Employee).filter(Employee.id == employee_id).first()
     if not emp:
         raise HTTPException(status_code=404, detail="Employee not found")
+    roles = get_user_roles(current_user, db)
+    is_privileged = any(r in roles for r in ["Founder", "Super Admin", "HR Manager", "Branch Manager"])
+    if not is_privileged and emp.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Access denied: cannot view another employee's 360 profile")
+    if "Branch Manager" in roles and not any(r in roles for r in ["Founder", "Super Admin", "HR Manager"]):
+        if emp.branch_id and current_user.default_branch_id and emp.branch_id != current_user.default_branch_id:
+            raise HTTPException(status_code=403, detail="Branch isolation: cannot view employee outside your branch")
     return {
         "id": emp.id,
         "employee_code": emp.employee_code,
@@ -209,10 +220,22 @@ def get_employee_360(employee_id: str, db: Session = Depends(get_db)):
 
 
 @router.post("/employees/{employee_id}/exit", dependencies=[Depends(require_roles(["Founder", "Super Admin", "HR Manager"]))])
-def exit_employee(employee_id: str, db: Session = Depends(get_db)):
+def exit_employee(
+    employee_id: str,
+    payload: Optional[dict] = None,
+    db: Session = Depends(get_db),
+):
     emp = db.query(Employee).filter(Employee.id == employee_id).first()
     if not emp:
         raise HTTPException(status_code=404, detail="Employee not found")
+    data = payload or {}
     emp.status = "Exited"
     db.commit()
-    return {"id": emp.id, "employee_code": emp.employee_code, "status": emp.status}
+    return {
+        "id": emp.id,
+        "employee_code": emp.employee_code,
+        "status": emp.status,
+        "exit_date": data.get("exit_date"),
+        "exit_reason": data.get("exit_reason", "Resignation"),
+        "settlement_status": data.get("settlement_status", "Pending"),
+    }
