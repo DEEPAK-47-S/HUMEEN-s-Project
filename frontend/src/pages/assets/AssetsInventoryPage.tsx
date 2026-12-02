@@ -57,7 +57,8 @@ interface InventorySummary {
 }
 
 export const AssetsInventoryPage: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'inventory' | 'movements'>('inventory');
+  const [activeTab, setActiveTab] = useState<'inventory' | 'movements' | 'fixed_assets'>('inventory');
+  const [fixedAssets, setFixedAssets] = useState<any[]>([]);
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [movements, setMovements] = useState<StockMovement[]>([]);
   const [summary, setSummary] = useState<InventorySummary | null>(null);
@@ -313,6 +314,21 @@ export const AssetsInventoryPage: React.FC = () => {
           <History className="w-4 h-4" />
           <span>Movement History ({movements.length})</span>
         </button>
+        <button
+          onClick={async () => {
+            setActiveTab('fixed_assets');
+            const res = await api.get<any[]>('/finance/assets').catch(() => ({ data: [] }));
+            setFixedAssets(res.data || []);
+          }}
+          className={`py-3 px-5 text-sm font-semibold border-b-2 flex items-center space-x-2 transition-colors ${
+            activeTab === 'fixed_assets'
+              ? 'border-primary text-primary'
+              : 'border-transparent text-gray-500 hover:text-gray-700'
+          }`}
+        >
+          <Laptop className="w-4 h-4" />
+          <span>Fixed Assets ({fixedAssets.length})</span>
+        </button>
       </div>
 
       {/* Search Toolbar */}
@@ -358,6 +374,74 @@ export const AssetsInventoryPage: React.FC = () => {
         <div className="bg-white border border-border rounded-xl p-12 text-center text-gray-500">
           <Loader2 className="w-8 h-8 animate-spin mx-auto text-primary mb-2" />
           <p className="text-sm">Querying asset repository from HUMEEN OS backend...</p>
+        </div>
+      ) : activeTab === 'fixed_assets' ? (
+        <div className="bg-white border border-border rounded-xl shadow-xs p-4 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-gray-800">Fixed Asset Register & Lifecycle</h3>
+            <button
+              onClick={async () => {
+                await api.post('/finance/assets/depreciation', {});
+                const res = await api.get<any[]>('/finance/assets').catch(() => ({ data: [] }));
+                setFixedAssets(res.data || []);
+                setNotification('Depreciation run completed.');
+              }}
+              className="px-3 py-1.5 bg-primary text-white text-xs font-semibold rounded-lg"
+            >
+              Run Depreciation
+            </button>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-gray-50 text-gray-600 uppercase">
+                <tr>
+                  <th className="p-2.5">Asset</th>
+                  <th className="p-2.5">Category</th>
+                  <th className="p-2.5">Status</th>
+                  <th className="p-2.5">Value</th>
+                  <th className="p-2.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {fixedAssets.length === 0 ? (
+                  <tr><td colSpan={5} className="p-6 text-center text-gray-400">No fixed assets registered.</td></tr>
+                ) : (
+                  fixedAssets.map((a) => (
+                    <tr key={a.id}>
+                      <td className="p-2.5 font-semibold text-gray-800">{a.name || a.asset_name}</td>
+                      <td className="p-2.5 text-gray-600">{a.category || 'General'}</td>
+                      <td className="p-2.5">{a.status || 'Active'}</td>
+                      <td className="p-2.5">₹{Number(a.current_value ?? a.purchase_cost ?? 0).toLocaleString()}</td>
+                      <td className="p-2.5 text-right space-x-2">
+                        <button
+                          onClick={async () => {
+                            await api.post(`/finance/assets/${a.id}/return`, { condition: 'Good', remarks: 'Returned via UI' });
+                            const res = await api.get<any[]>('/finance/assets').catch(() => ({ data: [] }));
+                            setFixedAssets(res.data || []);
+                            setNotification('Asset returned.');
+                          }}
+                          className="text-primary hover:underline"
+                        >
+                          Return
+                        </button>
+                        <button
+                          onClick={async () => {
+                            await api.post('/finance/assets/dispose', { asset_id: a.id, disposal_value: 0, reason: 'Disposed via UI' });
+                            const res = await api.get<any[]>('/finance/assets').catch(() => ({ data: [] }));
+                            setFixedAssets(res.data || []);
+                            setNotification('Asset disposed.');
+                          }}
+                          className="text-red-600 hover:underline"
+                        >
+                          Dispose
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       ) : activeTab === 'inventory' ? (
         <div className="bg-white border border-border rounded-xl shadow-xs overflow-hidden">

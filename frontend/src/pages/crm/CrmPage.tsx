@@ -52,9 +52,12 @@ interface CrmSummary {
   active_pipeline_value: number;
 }
 
-export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' | 'clients' | 'future' | 'proposals' | 'segments' | 'reports13' }> = ({ initialTab = 'pipeline' }) => {
+export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' | 'clients' | 'future' | 'proposals' | 'segments' | 'reports13' | 'documents' }> = ({ initialTab = 'pipeline' }) => {
   const { activeBranchId } = useAuthStore();
-  const [tab, setTab] = useState<'overview' | 'leads' | 'pipeline' | 'clients' | 'future' | 'proposals' | 'segments' | 'reports13'>(initialTab);
+  const [tab, setTab] = useState<'overview' | 'leads' | 'pipeline' | 'clients' | 'future' | 'proposals' | 'segments' | 'reports13' | 'documents'>(initialTab);
+  const [docLeadId, setDocLeadId] = useState<string>('');
+  const [leadDocs, setLeadDocs] = useState<any[]>([]);
+  const [docForm, setDocForm] = useState({ title: '', category: 'General', file_name: '', file_url: '' });
   const [summary, setSummary] = useState<CrmSummary | null>(null);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [stages, setStages] = useState<Stage[]>([]);
@@ -349,6 +352,7 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
           { id: 'proposals', label: `Proposals (${proposals.length})` },
           { id: 'future', label: `Future Opportunities (${futureOpps.length})` },
           { id: 'segments', label: `Segments (${segments.length})` },
+          { id: 'documents', label: 'Documents' },
           { id: 'reports13', label: '13 CRM Reports' },
         ].map((t) => (
           <button
@@ -608,6 +612,81 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+
+      {/* Proposals Tab */}
+      {tab === 'documents' && !loading && (
+        <div className="bg-white rounded-xl border border-border p-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold text-navy">Lead Document & Attachment Management</span>
+            <select
+              value={docLeadId}
+              onChange={async (e) => {
+                const id = e.target.value;
+                setDocLeadId(id);
+                if (id) {
+                  const res = await api.get<any[]>(`/crm/leads/${id}/documents`).catch(() => ({ data: [] }));
+                  setLeadDocs(res.data || []);
+                } else {
+                  setLeadDocs([]);
+                }
+              }}
+              className="px-3 py-1.5 text-xs border border-border rounded-lg bg-white"
+            >
+              <option value="">Select a lead...</option>
+              {leads.map((l) => (
+                <option key={l.id} value={l.id}>{(l as any).customer_name || (l as any).name || (l as any).company_name || l.email || l.phone || l.id.slice(0, 6)}</option>
+              ))}
+            </select>
+          </div>
+          {docLeadId && (
+            <>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!docForm.title || !docForm.file_name || !docForm.file_url) return;
+                  await api.post(`/crm/leads/${docLeadId}/documents`, docForm);
+                  setDocForm({ title: '', category: 'General', file_name: '', file_url: '' });
+                  const res = await api.get<any[]>(`/crm/leads/${docLeadId}/documents`).catch(() => ({ data: [] }));
+                  setLeadDocs(res.data || []);
+                }}
+                className="grid grid-cols-1 md:grid-cols-5 gap-2"
+              >
+                <input placeholder="Title" value={docForm.title} onChange={(e) => setDocForm({ ...docForm, title: e.target.value })} className="px-2.5 py-1.5 text-xs border border-border rounded-lg" required />
+                <input placeholder="Category" value={docForm.category} onChange={(e) => setDocForm({ ...docForm, category: e.target.value })} className="px-2.5 py-1.5 text-xs border border-border rounded-lg" />
+                <input placeholder="File name" value={docForm.file_name} onChange={(e) => setDocForm({ ...docForm, file_name: e.target.value })} className="px-2.5 py-1.5 text-xs border border-border rounded-lg" required />
+                <input placeholder="File URL" value={docForm.file_url} onChange={(e) => setDocForm({ ...docForm, file_url: e.target.value })} className="px-2.5 py-1.5 text-xs border border-border rounded-lg" required />
+                <button type="submit" className="px-3 py-1.5 bg-primary text-white text-xs font-semibold rounded-lg">Attach Document</button>
+              </form>
+              <div className="space-y-2">
+                {leadDocs.length === 0 ? (
+                  <p className="text-xs text-text-muted py-4 text-center">No documents attached to this lead yet.</p>
+                ) : (
+                  leadDocs.map((d) => (
+                    <div key={d.id} className="flex items-center justify-between p-2.5 border border-border rounded-lg text-xs">
+                      <div>
+                        <span className="font-semibold text-navy">{d.title}</span>{' '}
+                        <span className="text-text-muted">({d.category} · {d.file_name})</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <a href={d.file_url} target="_blank" rel="noreferrer" className="text-primary underline">Open</a>
+                        <button
+                          onClick={async () => {
+                            await api.delete(`/crm/leads/${docLeadId}/documents/${d.id}`);
+                            setLeadDocs((prev) => prev.filter((x) => x.id !== d.id));
+                          }}
+                          className="text-red-600 hover:underline"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </>
+          )}
         </div>
       )}
 

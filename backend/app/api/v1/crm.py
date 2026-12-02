@@ -866,3 +866,91 @@ def list_client_renewals(
         "status": getattr(c, "status", "Active"),
         "proposals": [{"id": p.id, "service_name": p.service_name, "status": p.status, "final_amount": float(p.final_amount or 0)} for p in props],
     }
+
+
+@router.get("/leads/{lead_id}/documents", summary="List documents attached to a lead")
+def list_lead_documents(
+    lead_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from app.models.crm import LeadDocument
+    lead = db.query(Lead).filter(Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    docs = db.query(LeadDocument).filter(LeadDocument.lead_id == lead_id).order_by(LeadDocument.created_at.desc()).all()
+    return [
+        {
+            "id": d.id,
+            "lead_id": d.lead_id,
+            "client_id": d.client_id,
+            "title": d.title,
+            "category": d.category,
+            "file_name": d.file_name,
+            "file_url": d.file_url,
+            "file_size": d.file_size,
+            "mime_type": d.mime_type,
+            "notes": d.notes,
+            "uploaded_by": d.uploaded_by,
+            "created_at": d.created_at.isoformat() if d.created_at else None,
+        }
+        for d in docs
+    ]
+
+
+@router.post("/leads/{lead_id}/documents", summary="Attach a document to a lead")
+def create_lead_document(
+    lead_id: str,
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from app.models.crm import LeadDocument
+    lead = db.query(Lead).filter(Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    title = (payload.get("title") or "").strip()
+    file_name = (payload.get("file_name") or "").strip()
+    file_url = (payload.get("file_url") or "").strip()
+    if not title or not file_name or not file_url:
+        raise HTTPException(status_code=422, detail="title, file_name, and file_url are required")
+    doc = LeadDocument(
+        lead_id=lead_id,
+        client_id=payload.get("client_id") or getattr(lead, "converted_client_id", None),
+        title=title,
+        category=(payload.get("category") or "General").strip(),
+        file_name=file_name,
+        file_url=file_url,
+        file_size=payload.get("file_size"),
+        mime_type=payload.get("mime_type"),
+        notes=payload.get("notes"),
+        uploaded_by=current_user.id,
+    )
+    db.add(doc)
+    db.commit()
+    db.refresh(doc)
+    return {
+        "id": doc.id,
+        "lead_id": doc.lead_id,
+        "title": doc.title,
+        "category": doc.category,
+        "file_name": doc.file_name,
+        "file_url": doc.file_url,
+        "created_at": doc.created_at.isoformat() if doc.created_at else None,
+    }
+
+
+@router.delete("/leads/{lead_id}/documents/{doc_id}", summary="Delete a lead document")
+def delete_lead_document(
+    lead_id: str,
+    doc_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from app.models.crm import LeadDocument
+    doc = db.query(LeadDocument).filter(LeadDocument.id == doc_id, LeadDocument.lead_id == lead_id).first()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+    db.delete(doc)
+    db.commit()
+    return {"deleted": True, "id": doc_id}
