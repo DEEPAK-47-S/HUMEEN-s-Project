@@ -126,3 +126,20 @@ app.include_router(finance.router, prefix="/api/v1/finance", tags=["Finance & Ac
 app.include_router(support.router, prefix="/api/v1/support", tags=["Support Desk & SLAs"])
 app.include_router(procurement.router, prefix="/api/v1/procurement", tags=["Procurement & Orders"])
 app.include_router(inventory.router, prefix="/api/v1/inventory", tags=["Inventory & Assets"])
+
+
+@app.get("/health/live", tags=["System"])
+def health_live():
+    return {"status": "alive"}
+
+
+@app.get("/health/ready", tags=["System"])
+def health_ready():
+    from sqlalchemy import text
+    from app.database.session import SessionLocal
+    db = SessionLocal()
+    try:
+        db.execute(text("SELECT 1"))
+        return {"status": "ready", "database": "connected"}
+    finally:
+        db.close()
