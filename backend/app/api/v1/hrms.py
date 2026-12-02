@@ -104,3 +104,71 @@ def convert_candidate(
         "candidate_id": candidate_id,
         "onboarding_tasks_count": 4
     }
+
+
+@router.get("/payroll/payslip/{employee_code}/pdf")
+def download_payslip_pdf(
+    employee_code: str,
+    month: str = "December 2026",
+    basic: float = 0.0,
+    hra: float = 0.0,
+    allowance: float = 0.0,
+    deductions: float = 0.0,
+    paid_days: int = 26,
+    lop_days: int = 0,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Generate and download a genuine PDF payslip matching the HUMEEN reference."""
+    from datetime import date
+    from decimal import Decimal
+    from fastapi import Response
+    from app.models.employee import Employee
+    from app.models.core import Company
+    from app.services.payslip_pdf import generate_payslip_pdf
+
+    user_roles = {ur.role.name for ur in current_user.roles} if getattr(current_user, "roles", None) else set()
+    privileged = {"Founder", "Super Admin", "System Admin", "HR Manager", "Finance Manager", "Branch Manager"}
+
+    emp = db.query(Employee).filter(Employee.employee_code == employee_code).first()
+    if not (user_roles & privileged):
+        if not emp or emp.user_id != current_user.id:
+            raise HTTPException(status_code=403, detail="Not authorized to download this payslip")
+
+    company = db.query(Company).first()
+    company_name = company.name if company else "Humeen Technologies Private Limited"
+    company_address = "Chennai & Coimbatore, India"
+    emp_name = f"{emp.first_name} {emp.last_name}".strip() if emp else employee_code
+
+    earnings_list = [
+        ("Basic", Decimal(str(basic))),
+        ("House Rent Allowance", Decimal(str(hra))),
+    ]
+    if allowance > 0:
+        earnings_list.append(("Other Allowances", Decimal(str(allowance))))
+
+    deductions_list = [
+        ("Income Tax / TDS", Decimal(str(round(deductions * 0.4, 2)))),
+        ("Provident Fund", Decimal(str(round(deductions * 0.6, 2)))),
+    ]
+
+    pdf_bytes = generate_payslip_pdf(
+        company_name=company_name,
+        company_address=company_address,
+        employee_name=emp_name,
+        employee_id=employee_code,
+        pay_period=month,
+        pay_date=date.today().strftime("%d/%m/%Y"),
+        paid_days=paid_days,
+        lop_days=lop_days,
+        earnings=earnings_list,
+        deductions=deductions_list,
+    )
+    safe_month = month.replace(" ", "_")
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="Payslip_{employee_code}_{safe_month}.pdf"'
+        },
+    )
