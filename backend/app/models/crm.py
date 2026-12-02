@@ -213,3 +213,22 @@ class LeadMeeting(Base):
     calendar_event_id = Column(String(36), ForeignKey("calendar_events.id", ondelete="SET NULL"), nullable=True)
     created_by = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at = Column(DateTime, default=utc_now)
+
+
+class LeadProposal(Base):
+    __tablename__ = "lead_proposals"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    lead_id = Column(String(36), ForeignKey("leads.id", ondelete="CASCADE"), nullable=False, index=True)
+    client_id = Column(String(36), ForeignKey("clients.id", ondelete="SET NULL"), nullable=True, index=True)
+    service_name = Column(String(150), nullable=False)
+    package_name = Column(String(150), nullable=True)
+    quotation_amount = Column(Numeric(12, 2), default=0, nullable=False)
+    discount = Column(Numeric(12, 2), default=0, nullable=False)
+    tax = Column(Numeric(12, 2), default=0, nullable=False)
+    final_amount = Column(Numeric(12, 2), default=0, nullable=False)
+    valid_until = Column(DateTime, nullable=True)
+    status = Column(String(40), default="Draft", nullable=False)
+    approval_status = Column(String(40), default="Pending", nullable=False)
+    created_by = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(DateTime, default=utc_now)

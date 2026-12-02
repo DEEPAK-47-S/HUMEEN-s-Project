@@ -552,3 +552,131 @@ def list_future_opportunities(
         }
         for l in rows
     ]
+
+
+@router.get("/proposals", summary="List CRM proposals")
+def list_proposals(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from app.models.crm import LeadProposal
+    rows = db.query(LeadProposal).order_by(LeadProposal.created_at.desc()).all()
+    return [
+        {
+            "id": p.id,
+            "lead_id": p.lead_id,
+            "client_id": p.client_id,
+            "service_name": p.service_name,
+            "package_name": p.package_name,
+            "quotation_amount": float(p.quotation_amount),
+            "discount": float(p.discount),
+            "tax": float(p.tax),
+            "final_amount": float(p.final_amount),
+            "status": p.status,
+            "approval_status": p.approval_status,
+        }
+        for p in rows
+    ]
+
+
+@router.post("/proposals", summary="Create CRM proposal with server-calculated final_amount")
+def create_proposal(
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Sales Manager", "Sales Executive", "Branch Manager"])),
+):
+    from decimal import Decimal
+    from app.models.crm import LeadProposal
+
+    lead_id = payload.get("lead_id")
+    lead = db.query(Lead).filter(Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+
+    q_amt = Decimal(str(payload.get("quotation_amount", 0)))
+    disc = Decimal(str(payload.get("discount", 0)))
+    tax = Decimal(str(payload.get("tax", 0)))
+    if q_amt < 0 or disc < 0 or tax < 0 or disc > q_amt:
+        raise HTTPException(status_code=422, detail="Invalid quotation, discount, or tax amount")
+    final_amt = q_amt - disc + tax
+
+    prop = LeadProposal(
+        lead_id=lead_id,
+        client_id=payload.get("client_id"),
+        service_name=payload.get("service_name", "Digital Services"),
+        package_name=payload.get("package_name"),
+        quotation_amount=q_amt,
+        discount=disc,
+        tax=tax,
+        final_amount=final_amt,
+        status=payload.get("status", "Draft"),
+        approval_status="Pending",
+        created_by=current_user.id,
+    )
+    db.add(prop)
+    db.commit()
+    db.refresh(prop)
+    return {"id": prop.id, "lead_id": prop.lead_id, "final_amount": float(prop.final_amount), "status": prop.status}
+
+
+@router.get("/proposals/{proposal_id}/pdf", summary="Download genuine Proposal PDF")
+def download_proposal_pdf(
+    proposal_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from fastapi import Response
+    from app.models.crm import LeadProposal
+    from app.models.core import Company
+    from app.services.proposal_pdf import generate_proposal_pdf
+
+    prop = db.query(LeadProposal).filter(LeadProposal.id == proposal_id).first()
+    if not prop:
+        raise HTTPException(status_code=404, detail="Proposal not found")
+    lead = db.query(Lead).filter(Lead.id == prop.lead_id).first()
+    company = db.query(Company).first()
+
+    pdf_bytes = generate_proposal_pdf(
+        company_name=company.name if company else "Humeen Technologies Private Limited",
+        proposal_id=prop.id,
+        customer_name=lead.business_name if lead else "Client",
+        service_name=prop.service_name,
+        package_name=prop.package_name or "Standard",
+        quotation_amount=prop.quotation_amount,
+        discount=prop.discount,
+        tax=prop.tax,
+        final_amount=prop.final_amount,
+        status=prop.status,
+        valid_until=prop.valid_until.strftime("%d/%m/%Y") if prop.valid_until else "30 Days",
+    )
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="Proposal_{prop.id[:8]}.pdf"'},
+    )
+
+
+@router.get("/clients/{client_id}/360", summary="Customer 360° aggregated view")
+def get_customer_360(
+    client_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from app.models.crm import LeadMeeting, LeadProposal
+    from app.models.projects import Project
+    from app.models.finance import Invoice
+
+    client = db.query(Client).filter(Client.id == client_id).first()
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+
+    projects = db.query(Project).filter(Project.client_id == client_id).all()
+    invoices = db.query(Invoice).filter(Invoice.client_id == client_id).all()
+    proposals = db.query(LeadProposal).filter(LeadProposal.client_id == client_id).all()
+
+    return {
+        "client": {"id": client.id, "business_name": client.business_name, "status": client.status, "email": getattr(client, "email", None)},
+        "projects": [{"id": p.id, "name": p.name, "status": p.status} for p in projects],
+        "invoices": [{"id": i.id, "invoice_number": i.invoice_number, "total_amount": float(i.total_amount), "status": i.status} for i in invoices],
+        "proposals": [{"id": pr.id, "service_name": pr.service_name, "final_amount": float(pr.final_amount), "status": pr.status} for pr in proposals],
+    }
