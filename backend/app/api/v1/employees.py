@@ -339,3 +339,70 @@ def delete_employee_document(
     db.delete(doc)
     db.commit()
     return {"deleted": True, "id": doc_id}
+
+
+@router.get("/me/notifications", summary="List current user's notifications")
+def list_my_notifications(
+    unread_only: bool = False,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from app.models.shared import Notification
+    q = db.query(Notification).filter(Notification.user_id == current_user.id)
+    if unread_only:
+        q = q.filter(Notification.is_read == False)  # noqa: E712
+    items = q.order_by(Notification.created_at.desc()).limit(100).all()
+    return [
+        {
+            "id": n.id,
+            "event_type": n.event_type,
+            "title": n.title,
+            "message": n.message,
+            "related_entity_type": n.related_entity_type,
+            "related_entity_id": n.related_entity_id,
+            "is_read": bool(n.is_read),
+            "created_at": n.created_at.isoformat() if n.created_at else None,
+        }
+        for n in items
+    ]
+
+
+@router.post("/notifications", summary="Create an employee/user notification")
+def create_notification(
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "HR Manager", "Branch Manager"])),
+):
+    from app.models.shared import Notification
+    user_id = (payload.get("user_id") or "").strip()
+    title = (payload.get("title") or "").strip()
+    event_type = (payload.get("event_type") or "HR_NOTICE").strip()
+    if not user_id or not title:
+        raise HTTPException(status_code=422, detail="user_id and title are required")
+    n = Notification(
+        user_id=user_id,
+        event_type=event_type,
+        title=title,
+        message=payload.get("message"),
+        related_entity_type=payload.get("related_entity_type"),
+        related_entity_id=payload.get("related_entity_id"),
+    )
+    db.add(n)
+    db.commit()
+    db.refresh(n)
+    return {"id": n.id, "user_id": n.user_id, "title": n.title, "is_read": bool(n.is_read)}
+
+
+@router.patch("/me/notifications/{notification_id}/read", summary="Mark a notification as read")
+def mark_notification_read(
+    notification_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from app.models.shared import Notification
+    n = db.query(Notification).filter(Notification.id == notification_id, Notification.user_id == current_user.id).first()
+    if not n:
+        raise HTTPException(status_code=404, detail="Notification not found")
+    n.is_read = True
+    db.commit()
+    return {"id": n.id, "is_read": True}
