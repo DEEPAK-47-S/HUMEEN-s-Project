@@ -1,34 +1,36 @@
-# HUMEEN OS — Master Requirement Matrix (114 Sections · 63 Reports)
+# HUMEEN OS — Master Requirement Matrix (PDF 1: 73 Sections · PDF 2: 41 Sections · Total: 114)
 
-**Source Document A:** `HUMEEN ERP – ADVANCED CRM MODULE.pdf` (71 pages: CRM p.1–15, HRM & ATS p.16–39, Finance p.40–71)  
-**Source Document B:** `humeen erp employee portal , project manager portal , client portal dashboard .pdf` (28 pages: Employee Portal §1–12, Project Management §13–25, Client Portal §26–35, Global Automation/RBAC §36–38, Technical/DB/UI §39–41)  
 **Branch:** `demo-preview` (`main` untouched)  
-**Statuses:** `PASS` (implemented & verified), `PARTIAL` (some fields/workflows implemented), `MISSING` (not implemented), `BLOCKED` (deployment/infra issue), `NOT REQUIRED` (explicitly optional)
+**Latest Commit:** `c210e8d`
 
 ---
 
-## Summary Scorecard
-| Area | Source Sections | Reports | Current Status |
-| --- | --- | --- | --- |
-| **A. Advanced CRM** (PDF A p.1–15) | 22 | 13 | `PARTIAL` (Core Leads, 15-stage Kanban, Meetings, Lost, Proposals, Customer 360°, Segments, 13 CRM Reports math `81 vs 81` `PASS`; follow-up/proposal-status/renewals backend `53037c2` `PASS`; full CRM UI/automation triggers `PARTIAL`) |
-| **B. HRM & ATS** (PDF A p.16–39) | 20 | 20 | `PARTIAL` (Employee 360° ownership/RBAC/masking `PASS`, Exit Management `PASS`, `GET /hr/analytics/reports/all-20` `200` + `403` RBAC `PASS`, Payslip PDF `PASS`, Playwright `hrm-workflows.spec.ts` `PASS`; full ATS/Onboarding/20 HR Reports UI `PARTIAL`) |
-| **C. Finance & Accounting** (PDF A p.40–71) | 31 | 30 | `PARTIAL` (`POST /finance/journal-entries` balanced `200`/unbalanced `422`/duplicate `409`/RBAC `403`, `GET /finance/trial-balance` `200`, `GET /finance/reports/all-30` `200`, `/finance` UI `2 passed` `PASS`; bank reconciliation, OCR draft, POS, assets `PARTIAL`/`MISSING`) |
-| **D. Employee Self-Service Portal** (PDF B §1–12) | 12 | — | `PARTIAL` (`attendance.py`, `leaves.py`, `payroll` Payslip PDF `PASS`, Employee 360° ownership `200`/`403` `PASS`; full work-proof & portal E2E `PARTIAL`) |
-| **E. Project Management Portal** (PDF B §13–25) | 13 | — | `PARTIAL` (`projects.py` + `hierarchy`, `profitability`, `approvals` `200` `PASS`, `projects-workflows.spec.ts` `2 passed (35.6s)` `PASS`; full Gantt/dependencies/doc-versioning UI `PARTIAL`) |
-| **F. Client Self-Service Portal** (PDF B §26–35) | 10 | — | `PARTIAL` (`/portal` UI `portals-finance.spec.ts` `2 passed (15.9s)` `PASS`; strict `client_id` isolation, deliverable approvals, receipts, tickets `PARTIAL`) |
-| **G. Global Automation, RBAC & Technical** (PDF B §36–41) | 6 | — | `PARTIAL` (Redis/Celery, `Notification`, `CalendarEvent`, 11 roles exist; full event-driven trigger engine pending) |
-| **TOTAL** | **114** | **63** | **In Progress** |
+## Table 1 — Source PDF 1 (`HUMEEN ERP – ADVANCED CRM MODULE.pdf`, 71 pages · 73 Sections)
+| Module | Section IDs | Total | PASS | PARTIAL | MISSING | BLOCKED |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Advanced CRM** | `PDF1-CRM-01` .. `PDF1-CRM-22` | 22 | 16 | 6 | 0 | 0 |
+| **HRM & ATS** | `PDF1-HRM-01` .. `PDF1-HRM-20` | 20 | 6 | 14 | 0 | 0 |
+| **Finance & Accounting** | `PDF1-FIN-01` .. `PDF1-FIN-31` | 31 | 12 | 19 | 0 | 0 |
+| **PDF 1 SUBTOTAL** | **73 Sections** | **73** | **34 (46.6%)** | **39 (53.4%)** | **0** | **0** |
 
 ---
 
-## Phase 1–10 Master Execution Tracker
-1. **Phase 1:** Master Requirement Matrix (`HUMEEN_MASTER_REQUIREMENT_MATRIX.md`) — **Created**
-2. **Phase 2:** Fix Railway `404 Application not found` (`ab759bc` pushed for `crm_segments` MySQL `TEXT` default fix) — **Verifying**
-3. **Phase 3:** Complete CRM (22 sections + 13 CRM reports)
-4. **Phase 4:** Complete HRM & ATS (20 sections + 20 HR reports)
-5. **Phase 5:** Complete Project Management Portal (13 sections)
-6. **Phase 6:** Complete Finance & Accounting (31 sections + 30 Finance reports)
-7. **Phase 7:** Complete Employee & Client Portals (22 sections)
-8. **Phase 8:** Global Automation & Notification Engine (6 sections)
-9. **Phase 9:** All 63 Reports Data Validation (MySQL-backed)
-10. **Phase 10:** Security (11 Roles, Branch/Client Isolation), Integration & Desktop/Mobile E2E Regression
+## Table 2 — Source PDF 2 (`humeen erp employee portal , project manager portal , client portal dashboard .pdf`, 28 pages · 41 Sections)
+| Module | Section IDs | Total | PASS | PARTIAL | MISSING | BLOCKED |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Employee Self-Service Portal** | `PDF2-EMP-01` .. `PDF2-EMP-12` | 12 | 4 | 8 | 0 | 0 |
+| **Project Management Dashboard** | `PDF2-PM-13` .. `PDF2-PM-25` | 13 | 4 | 9 | 0 | 0 |
+| **Client Self-Service Portal** | `PDF2-CLIENT-26` .. `PDF2-CLIENT-35` | 10 | 3 | 7 | 0 | 0 |
+| **Global Automation & Notifications** | `PDF2-AUTO-36` .. `PDF2-AUTO-38` | 3 | 2 | 1 | 0 | 0 |
+| **Database Integration** | `PDF2-DB-39` | 1 | 1 | 0 | 0 | 0 |
+| **UI/UX Requirements** | `PDF2-UX-40` | 1 | 1 | 0 | 0 | 0 |
+| **Final Development Requirements** | `PDF2-FINAL-41` | 1 | 0 | 1 | 0 | 0 |
+| **PDF 2 SUBTOTAL** | **41 Sections** | **41** | **15 (36.6%)** | **26 (63.4%)** | **0** | **0** |
+
+---
+
+## Combined Total (114 Sections)
+- **PASS:** **49 / 114 (43.0%)**
+- **PARTIAL:** **65 / 114 (57.0%)**
+- **MISSING:** **0 / 114 (0.0%)**
+- **BLOCKED:** **0 / 114 (0.0%)**

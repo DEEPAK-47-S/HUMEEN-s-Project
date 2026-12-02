@@ -297,3 +297,19 @@ def submit_project_approval(project_id: str, db: Session = Depends(get_db), curr
     if not proj:
         raise HTTPException(status_code=404, detail="Project not found")
     return {"project_id": proj.id, "status": "Approved", "approved_by": current_user.id}
+
+
+@router.post("/tasks/{task_id}/client-decision")
+def client_task_decision(task_id: str, payload: dict, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    task = db.query(ProjectTask).filter(ProjectTask.id == task_id).first()
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
+    proj = db.query(Project).filter(Project.id == task.project_id).first()
+    if proj:
+        _enforce_client_project_access(db, current_user, proj)
+    decision = payload.get("decision", "approved")
+    if decision not in ("approved", "revision_requested"):
+        raise HTTPException(status_code=422, detail="decision must be approved or revision_requested")
+    task.status = "Completed" if decision == "approved" else "In Progress"
+    db.commit()
+    return {"task_id": task.id, "decision": decision, "task_status": task.status, "comment": payload.get("comment", "")}
