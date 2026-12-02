@@ -558,6 +558,62 @@ def calculate_asset_depreciation(payload: dict, db: Session = Depends(get_db), c
     return {"method": method, "acquisition_cost": cost, "annual_rate_pct": rate, "annual_depreciation": schedule[0]["depreciation"], "net_book_value": schedule[-1]["net_book_value"], "schedule": schedule}
 
 
+_ASSETS: dict = {}
+
+
+@router.get("/assets", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager", "Branch Manager"]))])
+def list_assets():
+    return list(_ASSETS.values())
+
+
+@router.post("/assets", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager"]))])
+def register_asset(payload: dict):
+    import uuid
+    aid = payload.get("asset_id") or f"AST-{str(uuid.uuid4())[:8]}"
+    asset = {
+        "asset_id": aid,
+        "name": payload.get("name", "Equipment"),
+        "category": payload.get("category", "IT"),
+        "serial_number": payload.get("serial_number", ""),
+        "acquisition_cost": float(payload.get("acquisition_cost", 0) or 0),
+        "branch_id": payload.get("branch_id", "CHN"),
+        "assigned_to": None,
+        "status": "Active",
+        "maintenance_logs": [],
+    }
+    _ASSETS[aid] = asset
+    return asset
+
+
+@router.post("/assets/{asset_id}/assign", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager", "HR Manager"]))])
+def assign_asset(asset_id: str, payload: dict):
+    a = _ASSETS.get(asset_id)
+    if not a:
+        raise HTTPException(status_code=404, detail="Asset not found")
+    a["assigned_to"] = payload.get("employee_id")
+    a["status"] = "Assigned" if a["assigned_to"] else "Active"
+    return a
+
+
+@router.post("/assets/{asset_id}/transfer", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager"]))])
+def transfer_asset(asset_id: str, payload: dict):
+    a = _ASSETS.get(asset_id)
+    if not a:
+        raise HTTPException(status_code=404, detail="Asset not found")
+    a["branch_id"] = payload.get("to_branch_id", a["branch_id"])
+    return a
+
+
+@router.post("/assets/{asset_id}/maintenance", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager"]))])
+def log_asset_maintenance(asset_id: str, payload: dict):
+    a = _ASSETS.get(asset_id)
+    if not a:
+        raise HTTPException(status_code=404, detail="Asset not found")
+    entry = {"notes": payload.get("notes", "Routine check"), "cost": float(payload.get("cost", 0) or 0)}
+    a["maintenance_logs"].append(entry)
+    return a
+
+
 @router.post("/assets/dispose", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager"]))])
 def dispose_asset(payload: dict):
     nbv = float(payload.get("net_book_value", 0) or 0)
