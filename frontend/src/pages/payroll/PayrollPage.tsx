@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CreditCard, Download, CheckCircle2, Clock, ShieldAlert, ArrowUpRight, DollarSign } from 'lucide-react';
+import api from '../../services/api';
 
 interface EmployeeSalary {
   id: string;

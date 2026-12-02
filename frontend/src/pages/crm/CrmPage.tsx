@@ -63,8 +63,11 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Create Lead Modal
+  // Create Lead Modal & CRM Actions
   const [showCreate, setShowCreate] = useState(false);
+  const [exportingCsv, setExportingCsv] = useState(false);
+  const [checkingDup, setCheckingDup] = useState(false);
+  const [dupResult, setDupResult] = useState<{ duplicate_found: boolean; matches: any[] } | null>(null);
   const [form, setForm] = useState({
     business_name: '',
     contact_person: '',
@@ -74,6 +77,47 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
     estimated_value: '50000',
     priority: 'High',
   });
+
+  const handleExportCsv = async () => {
+    if (exportingCsv) return;
+    setExportingCsv(true);
+    setError(null);
+    try {
+      const res = await api.get('/crm/reports/export', { responseType: 'blob' });
+      const blob = new Blob([res.data], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'crm_leads_report.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setSuccessAlert('CRM Leads CSV exported.');
+      setTimeout(() => setSuccessAlert(null), 3000);
+    } catch {
+      setError('Failed to export CRM CSV.');
+    } finally {
+      setExportingCsv(false);
+    }
+  };
+
+  const handleCheckDuplicate = async () => {
+    setCheckingDup(true);
+    setDupResult(null);
+    try {
+      const res = await api.post<{ duplicate_found: boolean; matches: any[] }>('/crm/leads/check-duplicate', {
+        phone: form.phone,
+        email: form.email,
+        company_name: form.business_name,
+      });
+      setDupResult(res.data);
+    } catch {
+      setError('Duplicate check failed.');
+    } finally {
+      setCheckingDup(false);
+    }
+  };
 
   const loadData = async () => {
     setLoading(true);
@@ -169,13 +213,23 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
           </p>
         </div>
 
-        <button
-          onClick={() => setShowCreate(true)}
-          className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-xs font-semibold shadow-xs transition-colors"
-        >
-          <Plus className="w-4 h-4" />
-          <span>New Lead</span>
-        </button>
+        <div className="flex items-center space-x-2">
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={exportingCsv}
+            className="inline-flex items-center space-x-2 bg-white border border-border hover:bg-gray-50 text-navy px-3 py-2 rounded-lg text-xs font-semibold shadow-xs transition-colors disabled:opacity-50"
+          >
+            <span>{exportingCsv ? 'Exporting...' : 'Export CSV'}</span>
+          </button>
+          <button
+            onClick={() => { setDupResult(null); setShowCreate(true); }}
+            className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-xs font-semibold shadow-xs transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            <span>New Lead</span>
+          </button>
+        </div>
       </div>
 
       {successAlert && (
@@ -451,6 +505,21 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
                     className="w-full px-3 py-2 border border-border rounded-lg"
                   />
                 </div>
+              </div>
+              <div className="flex items-center justify-between pt-1">
+                <button
+                  type="button"
+                  onClick={handleCheckDuplicate}
+                  disabled={checkingDup}
+                  className="px-3 py-1.5 border border-border rounded-lg text-xs font-semibold text-navy hover:bg-gray-50 disabled:opacity-50"
+                >
+                  {checkingDup ? 'Checking...' : 'Check Duplicate'}
+                </button>
+                {dupResult && (
+                  <span className={`text-xs font-semibold ${dupResult.duplicate_found ? 'text-amber-700' : 'text-emerald-700'}`}>
+                    {dupResult.duplicate_found ? `${dupResult.matches.length} possible duplicate(s) found` : 'No duplicates found'}
+                  </span>
+                )}
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>

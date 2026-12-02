@@ -487,7 +487,7 @@ export const ProcurementPage: React.FC = () => {
                       {pr.vendor_name || 'Vendor Pending'}
                     </td>
                     <td className="px-6 py-4 font-mono font-semibold text-gray-900">
-                      ₹{Number(pr.estimated_total ?? (pr as any).estimated_budget ?? 0).toLocaleString('en-IN')}
+                      ₹{Number((pr as any).estimated_total ?? (pr as any).estimated_budget ?? 0).toLocaleString('en-IN')}
                     </td>
                     <td className="px-6 py-4">
                       <span

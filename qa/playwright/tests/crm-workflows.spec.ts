@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
+import * as fs from 'fs';
 
 test.describe('Phase 2 CRM Workflows', () => {
-  test('CRM page loads, displays leads/pipeline, and exports CSV', async ({ page }) => {
+  test('CRM page loads, checks duplicates, and exports real CSV', async ({ page }) => {
     const email = process.env.QA_FOUNDER_EMAIL;
     const password = process.env.QA_FOUNDER_PASSWORD;
     test.skip(!email || !password, 'Missing QA_FOUNDER_EMAIL or QA_FOUNDER_PASSWORD');
@@ -16,5 +17,20 @@ test.describe('Phase 2 CRM Workflows', () => {
     await expect(page.locator('main')).toBeVisible();
     await expect(page.getByText(/\bNaN\b/)).toHaveCount(0);
     await expect(page.getByText(/\bundefined\b/)).toHaveCount(0);
+
+    // 1. Test real CSV Export
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export CSV' }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe('crm_leads_report.csv');
+    const filePath = await download.path();
+    expect(filePath).toBeTruthy();
+    const csvContent = fs.readFileSync(filePath!, 'utf-8');
+    expect(csvContent).toContain('ID,Name,Company,Email,Phone,Status,Estimated Value');
+
+    // 2. Test Duplicate Lead Check UI
+    await page.getByRole('button', { name: 'New Lead' }).click();
+    await page.getByRole('button', { name: 'Check Duplicate' }).click();
+    await expect(page.getByText('No duplicates found')).toBeVisible();
   });
 });
