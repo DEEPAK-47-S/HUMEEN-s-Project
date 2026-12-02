@@ -571,7 +571,22 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
                       <div className="flex items-center space-x-1"><Phone className="w-3 h-3" /><span>{c.phone || '-'}</span></div>
                     </td>
                     <td className="py-3 px-4 font-bold text-emerald-600">₹{Number(c.total_deal_value).toLocaleString()}</td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-4 space-x-2">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setC360Data(null);
+                          try {
+                            const r = await api.get(`/crm/clients/${c.id}/360`);
+                            setC360Data(r.data);
+                          } catch {
+                            setError('Failed to load Customer 360°');
+                          }
+                        }}
+                        className="text-primary hover:underline font-semibold"
+                      >
+                        360° View
+                      </button>
                       <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-green-100 text-green-700">
                         <CheckCircle2 className="w-3 h-3" />
                         <span>{c.status}</span>
