@@ -4,7 +4,11 @@ import api from '../../services/api';
 import { extractErrorMessage } from '../../utils/errors';
 
 export const ClientPortalPage: React.FC = () => {
+  const [activeTab, setActiveTab] = useState<'projects' | 'invoices' | 'tickets'>('projects');
   const [projects, setProjects] = useState<any[]>([]);
+  const [invoices, setInvoices] = useState<any[]>([]);
+  const [tickets, setTickets] = useState<any[]>([]);
+  const [ticketForm, setTicketForm] = useState({ subject: '', description: '', priority: 'Medium' });
   const [tasksByProj, setTasksByProj] = useState<Record<string, any[]>>({});
   const [revisionComment, setRevisionComment] = useState<Record<string, string>>({});
   const [submittingId, setSubmittingId] = useState<string | null>(null);
@@ -25,6 +29,12 @@ export const ClientPortalPage: React.FC = () => {
         })
       );
       setTasksByProj(taskMap);
+      const [invRes, tickRes] = await Promise.all([
+        api.get<any[]>('/finance/invoices').catch(() => ({ data: [] })),
+        api.get<any[]>('/support/tickets').catch(() => ({ data: [] })),
+      ]);
+      setInvoices(invRes.data || []);
+      setTickets(tickRes.data || []);
     } catch (err: any) {
       setBanner({ type: 'error', msg: extractErrorMessage(err, 'Failed to load client portal') });
     } finally {
@@ -147,6 +157,93 @@ export const ClientPortalPage: React.FC = () => {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {!loading && (
+        <div className="flex gap-2 border-b border-border pb-2 mt-4">
+          {[
+            { id: 'projects', label: `Projects (${projects.length})` },
+            { id: 'invoices', label: `Invoices (${invoices.length})` },
+            { id: 'tickets', label: `Support Tickets (${tickets.length})` },
+          ].map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setActiveTab(t.id as any)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${activeTab === t.id ? 'bg-primary text-white' : 'bg-white border border-border text-text-muted'}`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {!loading && activeTab === 'invoices' && (
+        <div className="bg-white border border-border rounded-xl p-4 space-y-2">
+          <h3 className="text-sm font-bold text-navy">Client Invoices</h3>
+          {invoices.length === 0 ? (
+            <p className="text-xs text-text-muted py-4 text-center">No invoices found.</p>
+          ) : (
+            invoices.map((inv) => (
+              <div key={inv.id} className="flex items-center justify-between p-2.5 border border-border rounded-lg text-xs">
+                <div>
+                  <span className="font-semibold text-navy">{inv.invoice_number || inv.id.slice(0, 8)}</span>{' '}
+                  <span className="text-text-muted">· ₹{Number(inv.total_amount ?? 0).toLocaleString()} · {inv.status}</span>
+                </div>
+                <button
+                  onClick={async () => {
+                    const res = await api.get(`/finance/invoices/${inv.id}/pdf`, { responseType: 'blob' });
+                    const url = URL.createObjectURL(res.data);
+                    window.open(url, '_blank');
+                  }}
+                  className="text-primary font-semibold hover:underline"
+                >
+                  Download PDF
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {!loading && activeTab === 'tickets' && (
+        <div className="bg-white border border-border rounded-xl p-4 space-y-4">
+          <h3 className="text-sm font-bold text-navy">Support Tickets</h3>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!ticketForm.subject.trim()) return;
+              await api.post('/support/tickets', ticketForm);
+              setTicketForm({ subject: '', description: '', priority: 'Medium' });
+              const tickRes = await api.get<any[]>('/support/tickets').catch(() => ({ data: [] }));
+              setTickets(tickRes.data || []);
+              setBanner({ type: 'success', msg: 'Support ticket submitted.' });
+            }}
+            className="grid grid-cols-1 md:grid-cols-4 gap-2"
+          >
+            <input placeholder="Subject" value={ticketForm.subject} onChange={(e) => setTicketForm({ ...ticketForm, subject: e.target.value })} className="px-2.5 py-1.5 text-xs border border-border rounded-lg" required />
+            <input placeholder="Description" value={ticketForm.description} onChange={(e) => setTicketForm({ ...ticketForm, description: e.target.value })} className="px-2.5 py-1.5 text-xs border border-border rounded-lg" />
+            <select value={ticketForm.priority} onChange={(e) => setTicketForm({ ...ticketForm, priority: e.target.value })} className="px-2.5 py-1.5 text-xs border border-border rounded-lg bg-white">
+              <option value="Low">Low</option>
+              <option value="Medium">Medium</option>
+              <option value="High">High</option>
+            </select>
+            <button type="submit" className="px-3 py-1.5 bg-primary text-white text-xs font-semibold rounded-lg">Submit Ticket</button>
+          </form>
+          <div className="space-y-2">
+            {tickets.length === 0 ? (
+              <p className="text-xs text-text-muted py-4 text-center">No support tickets yet.</p>
+            ) : (
+              tickets.map((tk) => (
+                <div key={tk.id} className="flex items-center justify-between p-2.5 border border-border rounded-lg text-xs">
+                  <div>
+                    <span className="font-semibold text-navy">{tk.subject}</span>{' '}
+                    <span className="text-text-muted">· {tk.priority} · {tk.status}</span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         </div>
       )}
     </div>
