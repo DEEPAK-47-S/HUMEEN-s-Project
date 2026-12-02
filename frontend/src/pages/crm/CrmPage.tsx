@@ -52,13 +52,14 @@ interface CrmSummary {
   active_pipeline_value: number;
 }
 
-export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' | 'clients' }> = ({ initialTab = 'pipeline' }) => {
+export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' | 'clients' | 'future' }> = ({ initialTab = 'pipeline' }) => {
   const { activeBranchId } = useAuthStore();
-  const [tab, setTab] = useState<'overview' | 'leads' | 'pipeline' | 'clients'>(initialTab);
+  const [tab, setTab] = useState<'overview' | 'leads' | 'pipeline' | 'clients' | 'future'>(initialTab);
   const [summary, setSummary] = useState<CrmSummary | null>(null);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [stages, setStages] = useState<Stage[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
+  const [futureOpps, setFutureOpps] = useState<any[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -133,12 +134,13 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
     setLoading(true);
     setError(null);
     try {
-      const [sumRes, leadsRes, pipeRes, stages15Res, clientsRes] = await Promise.all([
+      const [sumRes, leadsRes, pipeRes, stages15Res, clientsRes, futRes] = await Promise.all([
         api.get<CrmSummary>('/crm/reports/summary'),
         api.get<Lead[]>('/crm/leads', { params: search ? { search } : {} }),
         api.get<{ stages: Stage[] }>('/crm/pipeline'),
         api.get<{ total: number; stages: { order: number; name: string }[] }>('/crm/pipeline/stages-15'),
         api.get<Client[]>('/crm/clients'),
+        api.get<any[]>('/crm/future-opportunities').catch(() => ({ data: [] })),
       ]);
       setSummary(sumRes.data);
       setLeads(leadsRes.data);
@@ -151,6 +153,7 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
       });
       setStages(mergedStages);
       setClients(clientsRes.data);
+      setFutureOpps(futRes.data || []);
     } catch (err: any) {
       setError(extractErrorMessage(err, 'Failed to load CRM data'));
     } finally {
@@ -294,6 +297,7 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
           { id: 'pipeline', label: '8-Stage Pipeline' },
           { id: 'leads', label: `Leads (${leads.length})` },
           { id: 'clients', label: `Clients (${clients.length})` },
+          { id: 'future', label: `Future Opportunities (${futureOpps.length})` },
         ].map((t) => (
           <button
             key={t.id}
@@ -518,6 +522,42 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
                     </td>
                   </tr>
                 ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Future Opportunities Tab */}
+      {tab === 'future' && !loading && (
+        <div className="bg-white rounded-xl border border-border shadow-xs overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-gray-50 border-b border-border text-text-muted font-semibold">
+                <tr>
+                  <th className="py-3 px-4">Business</th>
+                  <th className="py-3 px-4">Contact</th>
+                  <th className="py-3 px-4">Lost Reason</th>
+                  <th className="py-3 px-4">Future Category</th>
+                  <th className="py-3 px-4">Re-approach Date</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {futureOpps.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-text-muted">No future opportunities queued.</td>
+                  </tr>
+                ) : (
+                  futureOpps.map((f) => (
+                    <tr key={f.id} className="hover:bg-gray-50/70">
+                      <td className="py-3 px-4 font-bold text-navy">{f.business_name}</td>
+                      <td className="py-3 px-4">{f.contact_person}</td>
+                      <td className="py-3 px-4 text-rose-700">{f.lost_reason || '—'}</td>
+                      <td className="py-3 px-4">{f.future_category || '—'}</td>
+                      <td className="py-3 px-4">{f.reapproach_date ? f.reapproach_date.slice(0, 10) : '—'}</td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
