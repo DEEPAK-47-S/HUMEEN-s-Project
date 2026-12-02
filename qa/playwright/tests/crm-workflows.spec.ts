@@ -71,5 +71,14 @@ test.describe('Phase 2 CRM Workflows', () => {
     }
     await page.getByRole('button', { name: /Future Opportunities/ }).click();
     await expect(page.getByRole('columnheader', { name: 'Lost Reason' })).toBeVisible();
+
+    // 5. Test Mark Lost Modal UI
+    await page.getByRole('button', { name: /Leads/ }).click();
+    const lostBtn = page.getByRole('button', { name: 'Lost' }).first();
+    if (await lostBtn.isVisible()) {
+      await lostBtn.click();
+      await page.getByRole('button', { name: 'Confirm Lost' }).click();
+      await expect(page.getByText('Lead marked as Lost.')).toBeVisible();
+    }
   });
 });
