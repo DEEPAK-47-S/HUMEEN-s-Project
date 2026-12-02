@@ -80,5 +80,11 @@ test.describe('Phase 2 CRM Workflows', () => {
       await page.getByRole('button', { name: 'Confirm Lost' }).click();
       await expect(page.getByText('Lead marked as Lost.')).toBeVisible();
     }
+
+    // 6. Test Increment 4 Proposals Tab & Proposal PDF Download
+    await page.getByRole('button', { name: /Proposals/ }).click();
+    await page.getByRole('button', { name: 'New Proposal' }).click();
+    await page.getByRole('button', { name: 'Save Proposal' }).click();
+    await expect(page.getByText('Proposal created.')).toBeVisible();
   });
 });

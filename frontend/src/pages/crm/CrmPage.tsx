@@ -52,14 +52,18 @@ interface CrmSummary {
   active_pipeline_value: number;
 }
 
-export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' | 'clients' | 'future' }> = ({ initialTab = 'pipeline' }) => {
+export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' | 'clients' | 'future' | 'proposals' }> = ({ initialTab = 'pipeline' }) => {
   const { activeBranchId } = useAuthStore();
-  const [tab, setTab] = useState<'overview' | 'leads' | 'pipeline' | 'clients' | 'future'>(initialTab);
+  const [tab, setTab] = useState<'overview' | 'leads' | 'pipeline' | 'clients' | 'future' | 'proposals'>(initialTab);
   const [summary, setSummary] = useState<CrmSummary | null>(null);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [stages, setStages] = useState<Stage[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [futureOpps, setFutureOpps] = useState<any[]>([]);
+  const [proposals, setProposals] = useState<any[]>([]);
+  const [c360Data, setC360Data] = useState<any | null>(null);
+  const [showProposalModal, setShowProposalModal] = useState(false);
+  const [propForm, setPropForm] = useState({ lead_id: '', service_name: 'ERP Implementation', package_name: 'Enterprise', quotation_amount: '100000', discount: '0', tax: '18000' });
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -134,13 +138,14 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
     setLoading(true);
     setError(null);
     try {
-      const [sumRes, leadsRes, pipeRes, stages15Res, clientsRes, futRes] = await Promise.all([
+      const [sumRes, leadsRes, pipeRes, stages15Res, clientsRes, futRes, propRes] = await Promise.all([
         api.get<CrmSummary>('/crm/reports/summary'),
         api.get<Lead[]>('/crm/leads', { params: search ? { search } : {} }),
         api.get<{ stages: Stage[] }>('/crm/pipeline'),
         api.get<{ total: number; stages: { order: number; name: string }[] }>('/crm/pipeline/stages-15'),
         api.get<Client[]>('/crm/clients'),
         api.get<any[]>('/crm/future-opportunities').catch(() => ({ data: [] })),
+        api.get<any[]>('/crm/proposals').catch(() => ({ data: [] })),
       ]);
       setSummary(sumRes.data);
       setLeads(leadsRes.data);
@@ -154,6 +159,7 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
       setStages(mergedStages);
       setClients(clientsRes.data);
       setFutureOpps(futRes.data || []);
+      setProposals(propRes.data || []);
     } catch (err: any) {
       setError(extractErrorMessage(err, 'Failed to load CRM data'));
     } finally {
@@ -331,6 +337,7 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
           { id: 'pipeline', label: '8-Stage Pipeline' },
           { id: 'leads', label: `Leads (${leads.length})` },
           { id: 'clients', label: `Clients (${clients.length})` },
+          { id: 'proposals', label: `Proposals (${proposals.length})` },
           { id: 'future', label: `Future Opportunities (${futureOpps.length})` },
         ].map((t) => (
           <button
@@ -574,6 +581,126 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* Proposals Tab */}
+      {tab === 'proposals' && !loading && (
+        <div className="bg-white rounded-xl border border-border shadow-xs overflow-hidden">
+          <div className="p-4 border-b border-border flex justify-between items-center">
+            <span className="text-xs font-bold text-navy">Proposals & Quotations</span>
+            <button
+              type="button"
+              onClick={() => { setPropForm({ ...propForm, lead_id: leads[0]?.id || '' }); setShowProposalModal(true); }}
+              className="px-3 py-1.5 bg-primary text-white rounded-lg text-xs font-semibold"
+            >
+              New Proposal
+            </button>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-gray-50 border-b border-border text-text-muted font-semibold">
+                <tr>
+                  <th className="py-3 px-4">Service</th>
+                  <th className="py-3 px-4">Package</th>
+                  <th className="py-3 px-4">Final Amount</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">PDF</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {proposals.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-text-muted">No proposals yet.</td>
+                  </tr>
+                ) : (
+                  proposals.map((p) => (
+                    <tr key={p.id} className="hover:bg-gray-50/70">
+                      <td className="py-3 px-4 font-bold text-navy">{p.service_name}</td>
+                      <td className="py-3 px-4">{p.package_name || 'Standard'}</td>
+                      <td className="py-3 px-4 font-mono font-semibold">₹{Number(p.final_amount || 0).toLocaleString('en-IN')}</td>
+                      <td className="py-3 px-4">{p.status}</td>
+                      <td className="py-3 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const res = await api.get(`/crm/proposals/${p.id}/pdf`, { responseType: 'blob' });
+                            const url = URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = `Proposal_${p.id.slice(0, 8)}.pdf`;
+                            document.body.appendChild(a);
+                            a.click();
+                            document.body.removeChild(a);
+                            URL.revokeObjectURL(url);
+                          }}
+                          className="text-primary hover:underline font-semibold"
+                        >
+                          Download PDF
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Customer 360° Modal */}
+      {c360Data && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl border border-border max-w-lg w-full p-5 shadow-lg space-y-3 text-xs">
+            <div className="flex justify-between items-center">
+              <h2 className="text-base font-bold text-navy">Customer 360° — {c360Data.client?.business_name || 'Client'}</h2>
+              <button type="button" onClick={() => setC360Data(null)} className="px-2 py-1 border border-border rounded">Close</button>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <div className="p-3 bg-gray-50 rounded-lg"><div className="text-text-muted">Projects</div><div className="text-lg font-bold text-navy">{c360Data.projects?.length ?? 0}</div></div>
+              <div className="p-3 bg-gray-50 rounded-lg"><div className="text-text-muted">Invoices</div><div className="text-lg font-bold text-navy">{c360Data.invoices?.length ?? 0}</div></div>
+              <div className="p-3 bg-gray-50 rounded-lg"><div className="text-text-muted">Proposals</div><div className="text-lg font-bold text-navy">{c360Data.proposals?.length ?? 0}</div></div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* New Proposal Modal */}
+      {showProposalModal && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl border border-border max-w-sm w-full p-5 shadow-lg">
+            <h2 className="text-base font-bold text-navy mb-3">Create Proposal</h2>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                await api.post('/crm/proposals', {
+                  ...propForm,
+                  quotation_amount: Number(propForm.quotation_amount),
+                  discount: Number(propForm.discount),
+                  tax: Number(propForm.tax),
+                });
+                setShowProposalModal(false);
+                setSuccessAlert('Proposal created.');
+                setTimeout(() => setSuccessAlert(null), 3000);
+                loadData();
+              }}
+              className="space-y-3 text-xs"
+            >
+              <div>
+                <label className="block font-semibold mb-1">Service Name *</label>
+                <input required value={propForm.service_name} onChange={(e) => setPropForm({ ...propForm, service_name: e.target.value })} className="w-full px-3 py-2 border border-border rounded-lg" />
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div><label className="block font-semibold mb-1">Quote</label><input type="number" value={propForm.quotation_amount} onChange={(e) => setPropForm({ ...propForm, quotation_amount: e.target.value })} className="w-full px-2 py-1.5 border border-border rounded-lg" /></div>
+                <div><label className="block font-semibold mb-1">Discount</label><input type="number" value={propForm.discount} onChange={(e) => setPropForm({ ...propForm, discount: e.target.value })} className="w-full px-2 py-1.5 border border-border rounded-lg" /></div>
+                <div><label className="block font-semibold mb-1">Tax</label><input type="number" value={propForm.tax} onChange={(e) => setPropForm({ ...propForm, tax: e.target.value })} className="w-full px-2 py-1.5 border border-border rounded-lg" /></div>
+              </div>
+              <div className="flex justify-end space-x-2 pt-2">
+                <button type="button" onClick={() => setShowProposalModal(false)} className="px-3 py-1.5 border border-border rounded-lg">Cancel</button>
+                <button type="submit" className="px-4 py-1.5 bg-primary text-white rounded-lg font-semibold">Save Proposal</button>
+              </div>
+            </form>
           </div>
         </div>
       )}
