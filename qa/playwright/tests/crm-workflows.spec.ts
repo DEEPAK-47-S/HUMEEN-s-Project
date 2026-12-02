@@ -98,5 +98,17 @@ test.describe('Phase 2 CRM Workflows', () => {
     await page.getByRole('button', { name: '360° View' }).first().click();
     await expect(page.getByText(/Customer 360°/)).toBeVisible();
     await page.getByRole('button', { name: 'Close' }).click();
+
+    // 8. Test Increment 5: Segments & 13 CRM Reports
+    await page.getByRole('button', { name: /Segments/ }).click();
+    await page.getByRole('button', { name: '+ New Segment' }).click();
+    await page.locator('input').first().fill('E2E Segment');
+    await page.getByRole('button', { name: 'Save Segment' }).click();
+    await expect(page.getByText('E2E Segment').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Evaluate' }).first().click();
+    await expect(page.getByText(/leads/).first()).toBeVisible();
+
+    await page.getByRole('button', { name: '13 CRM Reports' }).click();
+    await expect(page.getByText('13 Database-Backed CRM Reports')).toBeVisible();
   });
 });

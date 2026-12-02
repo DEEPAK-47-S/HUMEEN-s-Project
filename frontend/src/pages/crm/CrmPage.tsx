@@ -52,15 +52,20 @@ interface CrmSummary {
   active_pipeline_value: number;
 }
 
-export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' | 'clients' | 'future' | 'proposals' }> = ({ initialTab = 'pipeline' }) => {
+export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' | 'clients' | 'future' | 'proposals' | 'segments' | 'reports13' }> = ({ initialTab = 'pipeline' }) => {
   const { activeBranchId } = useAuthStore();
-  const [tab, setTab] = useState<'overview' | 'leads' | 'pipeline' | 'clients' | 'future' | 'proposals'>(initialTab);
+  const [tab, setTab] = useState<'overview' | 'leads' | 'pipeline' | 'clients' | 'future' | 'proposals' | 'segments' | 'reports13'>(initialTab);
   const [summary, setSummary] = useState<CrmSummary | null>(null);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [stages, setStages] = useState<Stage[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [futureOpps, setFutureOpps] = useState<any[]>([]);
   const [proposals, setProposals] = useState<any[]>([]);
+  const [segments, setSegments] = useState<any[]>([]);
+  const [all13Reports, setAll13Reports] = useState<any | null>(null);
+  const [segEval, setSegEval] = useState<Record<string, number>>({});
+  const [showSegmentModal, setShowSegmentModal] = useState(false);
+  const [segForm, setSegForm] = useState({ name: '', description: '', status: '' });
   const [c360Data, setC360Data] = useState<any | null>(null);
   const [showProposalModal, setShowProposalModal] = useState(false);
   const [propForm, setPropForm] = useState({ lead_id: '', service_name: 'ERP Implementation', package_name: 'Enterprise', quotation_amount: '100000', discount: '0', tax: '18000' });
@@ -138,7 +143,7 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
     setLoading(true);
     setError(null);
     try {
-      const [sumRes, leadsRes, pipeRes, stages15Res, clientsRes, futRes, propRes] = await Promise.all([
+      const [sumRes, leadsRes, pipeRes, stages15Res, clientsRes, futRes, propRes, segRes, rep13Res] = await Promise.all([
         api.get<CrmSummary>('/crm/reports/summary'),
         api.get<Lead[]>('/crm/leads', { params: search ? { search } : {} }),
         api.get<{ stages: Stage[] }>('/crm/pipeline'),
@@ -146,6 +151,8 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
         api.get<Client[]>('/crm/clients'),
         api.get<any[]>('/crm/future-opportunities').catch(() => ({ data: [] })),
         api.get<any[]>('/crm/proposals').catch(() => ({ data: [] })),
+        api.get<any[]>('/crm/segments').catch(() => ({ data: [] })),
+        api.get<any>('/crm/reports/all-13').catch(() => ({ data: null })),
       ]);
       setSummary(sumRes.data);
       setLeads(leadsRes.data);
@@ -160,6 +167,8 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
       setClients(clientsRes.data);
       setFutureOpps(futRes.data || []);
       setProposals(propRes.data || []);
+      setSegments(segRes.data || []);
+      setAll13Reports(rep13Res.data || null);
     } catch (err: any) {
       setError(extractErrorMessage(err, 'Failed to load CRM data'));
     } finally {
@@ -339,6 +348,8 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
           { id: 'clients', label: `Clients (${clients.length})` },
           { id: 'proposals', label: `Proposals (${proposals.length})` },
           { id: 'future', label: `Future Opportunities (${futureOpps.length})` },
+          { id: 'segments', label: `Segments (${segments.length})` },
+          { id: 'reports13', label: '13 CRM Reports' },
         ].map((t) => (
           <button
             key={t.id}
@@ -717,6 +728,127 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
               </div>
             </form>
           </div>
+        </div>
+      )}
+
+      {/* Segments Tab */}
+      {tab === 'segments' && (
+        <div className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h2 className="text-sm font-bold text-navy">Dynamic CRM Segments</h2>
+            <button
+              type="button"
+              onClick={() => setShowSegmentModal(true)}
+              className="px-3 py-1.5 bg-primary text-white rounded-lg text-xs font-semibold"
+            >
+              + New Segment
+            </button>
+          </div>
+          <div className="bg-white border border-border rounded-xl overflow-hidden">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead className="bg-bg-main text-[11px] font-bold text-text-muted uppercase">
+                <tr>
+                  <th className="px-4 py-3">Segment Name</th>
+                  <th className="px-4 py-3">Description</th>
+                  <th className="px-4 py-3">Filters</th>
+                  <th className="px-4 py-3">Matched Leads</th>
+                  <th className="px-4 py-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {segments.map((s) => (
+                  <tr key={s.id} className="hover:bg-bg-main/50">
+                    <td className="px-4 py-3 font-semibold text-navy">{s.name}</td>
+                    <td className="px-4 py-3 text-text-muted">{s.description || '—'}</td>
+                    <td className="px-4 py-3 font-mono text-[11px]">{JSON.stringify(s.filters || {})}</td>
+                    <td className="px-4 py-3 font-semibold">{segEval[s.id] !== undefined ? `${segEval[s.id]} leads` : '—'}</td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await api.get<{ matched_count: number }>(`/crm/segments/${s.id}/evaluate`);
+                          setSegEval((prev) => ({ ...prev, [s.id]: res.data.matched_count }));
+                        }}
+                        className="px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded-md font-semibold hover:bg-indigo-100"
+                      >
+                        Evaluate
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {segments.length === 0 && (
+                  <tr><td colSpan={5} className="px-4 py-6 text-center text-text-muted">No segments created yet.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {showSegmentModal && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-5 space-y-4">
+            <h3 className="text-sm font-bold text-navy">Create CRM Segment</h3>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                await api.post('/crm/segments', {
+                  name: segForm.name,
+                  description: segForm.description,
+                  filters: segForm.status ? { status: segForm.status } : {},
+                });
+                setShowSegmentModal(false);
+                setSegForm({ name: '', description: '', status: '' });
+                setSuccessAlert('Segment created.');
+                setTimeout(() => setSuccessAlert(null), 3000);
+                loadData();
+              }}
+              className="space-y-3 text-xs"
+            >
+              <div>
+                <label className="block font-semibold mb-1">Segment Name *</label>
+                <input required value={segForm.name} onChange={(e) => setSegForm({ ...segForm, name: e.target.value })} className="w-full px-3 py-2 border border-border rounded-lg" />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Description</label>
+                <input value={segForm.description} onChange={(e) => setSegForm({ ...segForm, description: e.target.value })} className="w-full px-3 py-2 border border-border rounded-lg" />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Lead Status Filter (optional)</label>
+                <input placeholder="e.g. New, Qualified" value={segForm.status} onChange={(e) => setSegForm({ ...segForm, status: e.target.value })} className="w-full px-3 py-2 border border-border rounded-lg" />
+              </div>
+              <div className="flex justify-end space-x-2 pt-2">
+                <button type="button" onClick={() => setShowSegmentModal(false)} className="px-3 py-1.5 border border-border rounded-lg">Cancel</button>
+                <button type="submit" className="px-4 py-1.5 bg-primary text-white rounded-lg font-semibold">Save Segment</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 13 CRM Reports Tab */}
+      {tab === 'reports13' && (
+        <div className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h2 className="text-sm font-bold text-navy">13 Database-Backed CRM Reports</h2>
+            <span className="text-xs text-text-muted">Live MySQL aggregations</span>
+          </div>
+          {all13Reports ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {Object.entries(all13Reports.reports || all13Reports).map(([key, val]: [string, any]) => (
+                <div key={key} className="bg-white border border-border rounded-xl p-4 space-y-2">
+                  <div className="text-xs font-bold text-navy uppercase tracking-wide">{key.replace(/_/g, ' ')}</div>
+                  <pre className="text-[11px] bg-bg-main p-2.5 rounded-lg overflow-x-auto max-h-40 text-text-main">
+                    {JSON.stringify(val, null, 2)}
+                  </pre>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="bg-white border border-border rounded-xl p-6 text-center text-xs text-text-muted">
+              13 CRM Reports unavailable or restricted for this role.
+            </div>
+          )}
         </div>
       )}
 
