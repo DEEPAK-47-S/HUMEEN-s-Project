@@ -10,9 +10,9 @@
 ## Summary Scorecard
 | Area | Source Sections | Reports | Current Status |
 | --- | --- | --- | --- |
-| **A. Advanced CRM** (PDF A p.1–15) | 22 | 13 | `PARTIAL` (Core Leads, 15-stage Kanban, Meetings, Lost, Proposals, Customer 360°, Segments, 13 CRM Reports `PASS`; full communication timeline, follow-up rescheduling, renewals & automation triggers `PARTIAL`) |
-| **B. HRM & ATS** (PDF A p.16–39) | 20 | 20 | `PARTIAL` (`employees.py`, `attendance.py`, `leaves.py`, `performance.py`, `hrms.py`, `hr_analytics.py`, Payslip PDF exist; full ATS, 20 HR reports, onboarding/exit, encrypted PII `PARTIAL`/`MISSING`) |
-| **C. Finance & Accounting** (PDF A p.40–71) | 31 | 30 | `PARTIAL` (`finance.py`, `procurement.py`, `inventory.py` exist; double-entry ledger, bank reconciliation, OCR draft, POS, assets, 30 Finance reports `PARTIAL`/`MISSING`) |
+| **A. Advanced CRM** (PDF A p.1–15) | 22 | 13 | `PARTIAL` (Core Leads, 15-stage Kanban, Meetings, Lost, Proposals, Customer 360°, Segments, 13 CRM Reports math `81 vs 81` `PASS`; follow-up/proposal-status/renewals backend `53037c2` `PASS`; full CRM UI/automation triggers `PARTIAL`) |
+| **B. HRM & ATS** (PDF A p.16–39) | 20 | 20 | `PARTIAL` (`GET /hr/analytics/reports/all-20` `200` + `403` RBAC `PASS`, Payslip PDF `PASS`; full ATS, onboarding/exit, HR UI & encrypted PII `PARTIAL`/`MISSING`) |
+| **C. Finance & Accounting** (PDF A p.40–71) | 31 | 30 | `PARTIAL` (`GET /finance/reports/all-30` `200` + `403` RBAC `PASS`; double-entry ledger, bank reconciliation, OCR draft, POS, assets, Finance UI `PARTIAL`/`MISSING`) |
 | **D. Employee Self-Service Portal** (PDF B §1–12) | 12 | — | `PARTIAL` (`portal/` + `attendance` + `leaves` + `payroll` pages exist; full E2E isolation & work proof pending) |
 | **E. Project Management Portal** (PDF B §13–25) | 13 | — | `PARTIAL` (`projects.py` + `Project`, `ProjectService`, `ProjectPhase`, `CalendarEvent` exist; Gantt, dependencies, profitability, workload conflict `PARTIAL`/`MISSING`) |
 | **F. Client Self-Service Portal** (PDF B §26–35) | 10 | — | `PARTIAL` (`portal/` exists; strict `client_id` isolation, deliverable approvals, receipts, tickets pending) |
