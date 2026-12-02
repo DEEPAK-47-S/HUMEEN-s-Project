@@ -365,7 +365,9 @@ def create_double_entry_journal(
         raise HTTPException(status_code=422, detail=f"Unbalanced journal entry: debits ({total_debit}) != credits ({total_credit})")
     comp_id = _company_id(db, current_user)
     import uuid
-    jid = str(uuid.uuid4())
+    jid = payload.get("reference_id") or str(uuid.uuid4())
+    if db.query(CashFlowEntry).filter(CashFlowEntry.reference_id == jid).first():
+        raise HTTPException(status_code=409, detail=f"Duplicate journal posting for reference_id={jid}")
     for l in lines:
         amt = float(l.get("debit", 0) or 0) or float(l.get("credit", 0) or 0)
         etype = "INFLOW" if float(l.get("debit", 0) or 0) > 0 else "OUTFLOW"
@@ -373,10 +375,10 @@ def create_double_entry_journal(
             company_id=comp_id,
             branch_id=current_user.default_branch_id,
             entry_type=etype,
-            category=f"JOURNAL:{l.get('account', 'General')}",
+            category=f"JOURNAL:{l.get('account', 'General')}"[:50],
             amount=amt,
-            description=f"[{jid}] {payload.get('narration', 'Journal Entry')}",
-            recorded_by=current_user.id,
+            description=f"[{jid}] {payload.get('narration', 'Journal Entry')}"[:255],
+            reference_id=jid[:50],
         ))
     db.commit()
     return {"journal_id": jid, "total_debit": total_debit, "total_credit": total_credit, "balanced": True}
