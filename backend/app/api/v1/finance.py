@@ -345,6 +345,6 @@ def get_all_30_finance_reports(
         "inventory_valuation": {"valuation": 0.0},
         "stock_movement": {"movements_count": 0},
         "project_profitability": {"invoiced_revenue": invoiced_total},
-        "client_wise_revenue": {"total_clients_billed": len(set(i.customer_name for i in invoices if i.customer_name))},
+        "client_wise_revenue": {"total_clients_billed": len(set(i.client_name for i in invoices if getattr(i, "client_name", None)))},
         "monthly_financial_comparison": {"current_invoiced": invoiced_total, "current_collected": paid_total},
     }
