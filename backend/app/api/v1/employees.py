@@ -186,3 +186,33 @@ def get_employee(employee_id: str, db: Session = Depends(get_db)):
         if emp.profile.bank_account_number:
             emp.profile.bank_account_number = mask_sensitive_value(emp.profile.bank_account_number, 4)
     return emp
+
+
+@router.get("/employees/{employee_id}/360", dependencies=[Depends(get_current_user)])
+def get_employee_360(employee_id: str, db: Session = Depends(get_db)):
+    emp = db.query(Employee).filter(Employee.id == employee_id).first()
+    if not emp:
+        raise HTTPException(status_code=404, detail="Employee not found")
+    return {
+        "id": emp.id,
+        "employee_code": emp.employee_code,
+        "first_name": emp.first_name,
+        "last_name": emp.last_name,
+        "email": emp.email,
+        "status": emp.status,
+        "designation": emp.designation,
+        "branch_id": emp.branch_id,
+        "department_id": emp.department_id,
+        "masked_pan": mask_sensitive_value(emp.profile.pan_number, 4) if emp.profile and emp.profile.pan_number else None,
+        "masked_bank": mask_sensitive_value(emp.profile.bank_account_number, 4) if emp.profile and emp.profile.bank_account_number else None,
+    }
+
+
+@router.post("/employees/{employee_id}/exit", dependencies=[Depends(require_roles(["Founder", "Super Admin", "HR Manager"]))])
+def exit_employee(employee_id: str, db: Session = Depends(get_db)):
+    emp = db.query(Employee).filter(Employee.id == employee_id).first()
+    if not emp:
+        raise HTTPException(status_code=404, detail="Employee not found")
+    emp.status = "Exited"
+    db.commit()
+    return {"id": emp.id, "employee_code": emp.employee_code, "status": emp.status}
