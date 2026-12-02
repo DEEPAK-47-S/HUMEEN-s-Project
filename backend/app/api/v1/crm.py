@@ -784,3 +784,83 @@ def get_all_13_crm_reports(
         "future_targeting_report": {"eligible_leads": sum(1 for l in leads if l.can_reapproach)},
         "pipeline_performance_report": dict(Counter((l.status or "Active") for l in leads)),
     }
+
+
+@router.get("/leads/{lead_id}/followups", summary="List follow-ups for a lead")
+def list_lead_followups(
+    lead_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    rows = db.query(LeadFollowup).filter(LeadFollowup.lead_id == lead_id).order_by(LeadFollowup.scheduled_at.desc()).all()
+    return [
+        {
+            "id": r.id,
+            "lead_id": r.lead_id,
+            "scheduled_at": r.scheduled_at.isoformat() if r.scheduled_at else None,
+            "notes": r.notes,
+            "status": r.status,
+            "completed_at": r.completed_at.isoformat() if getattr(r, "completed_at", None) else None,
+        }
+        for r in rows
+    ]
+
+
+@router.patch("/followups/{followup_id}", summary="Update or reschedule a lead follow-up")
+def update_lead_followup(
+    followup_id: str,
+    payload: dict = Body(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Sales Manager", "Sales Executive", "Branch Manager"])),
+):
+    f = db.query(LeadFollowup).filter(LeadFollowup.id == followup_id).first()
+    if not f:
+        raise HTTPException(status_code=404, detail="Follow-up not found")
+    if "status" in payload:
+        f.status = payload["status"]
+    if "notes" in payload:
+        f.notes = payload["notes"]
+    if "scheduled_at" in payload and payload["scheduled_at"]:
+        from datetime import datetime
+        f.scheduled_at = datetime.fromisoformat(payload["scheduled_at"].replace("Z", "+00:00"))
+    db.commit()
+    db.refresh(f)
+    return {"id": f.id, "status": f.status, "notes": f.notes, "scheduled_at": f.scheduled_at.isoformat() if f.scheduled_at else None}
+
+
+@router.patch("/proposals/{proposal_id}/status", summary="Update proposal lifecycle status (Draft/Sent/Viewed/Accepted/Rejected/Expired)")
+def update_proposal_status(
+    proposal_id: str,
+    payload: dict = Body(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Sales Manager", "Branch Manager"])),
+):
+    p = db.query(Proposal).filter(Proposal.id == proposal_id).first()
+    if not p:
+        raise HTTPException(status_code=404, detail="Proposal not found")
+    allowed = {"Draft", "Sent", "Viewed", "Accepted", "Rejected", "Expired"}
+    new_status = payload.get("status")
+    if new_status not in allowed:
+        raise HTTPException(status_code=422, detail=f"Invalid proposal status. Allowed: {sorted(allowed)}")
+    p.status = new_status
+    db.commit()
+    db.refresh(p)
+    return {"id": p.id, "status": p.status, "final_amount": float(p.final_amount or 0)}
+
+
+@router.get("/clients/{client_id}/renewals", summary="List renewal records for a client")
+def list_client_renewals(
+    client_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    c = db.query(Client).filter(Client.id == client_id).first()
+    if not c:
+        raise HTTPException(status_code=404, detail="Client not found")
+    props = db.query(Proposal).filter(Proposal.client_id == client_id).all()
+    return {
+        "client_id": c.id,
+        "company_name": c.company_name,
+        "status": getattr(c, "status", "Active"),
+        "proposals": [{"id": p.id, "service_name": p.service_name, "status": p.status, "final_amount": float(p.final_amount or 0)} for p in props],
+    }
