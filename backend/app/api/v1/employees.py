@@ -240,3 +240,102 @@ def exit_employee(
         "exit_reason": data.get("exit_reason", "Resignation"),
         "settlement_status": data.get("settlement_status", "Pending"),
     }
+
+
+@router.get("/{employee_id}/documents", summary="List employee documents")
+def list_employee_documents(
+    employee_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from app.models.hrms import EmployeeDocument
+    emp = db.query(Employee).filter(Employee.id == employee_id).first()
+    if not emp:
+        raise HTTPException(status_code=404, detail="Employee not found")
+    docs = db.query(EmployeeDocument).filter(EmployeeDocument.employee_id == employee_id).order_by(EmployeeDocument.created_at.desc()).all()
+    return [
+        {
+            "id": d.id,
+            "employee_id": d.employee_id,
+            "document_type": d.document_type,
+            "document_name": d.document_name,
+            "file_path": d.file_path,
+            "expiry_date": d.expiry_date.isoformat() if d.expiry_date else None,
+            "is_verified": bool(d.is_verified),
+            "verified_by": d.verified_by,
+            "created_at": d.created_at.isoformat() if d.created_at else None,
+        }
+        for d in docs
+    ]
+
+
+@router.post("/{employee_id}/documents", summary="Upload/register an employee document")
+def create_employee_document(
+    employee_id: str,
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from datetime import date as _date
+    from app.models.hrms import EmployeeDocument
+    emp = db.query(Employee).filter(Employee.id == employee_id).first()
+    if not emp:
+        raise HTTPException(status_code=404, detail="Employee not found")
+    doc_type = (payload.get("document_type") or "").strip()
+    doc_name = (payload.get("document_name") or "").strip()
+    file_path = (payload.get("file_path") or "").strip()
+    if not doc_type or not doc_name or not file_path:
+        raise HTTPException(status_code=422, detail="document_type, document_name, and file_path are required")
+    exp = payload.get("expiry_date")
+    expiry_date = _date.fromisoformat(exp) if isinstance(exp, str) and exp else None
+    doc = EmployeeDocument(
+        employee_id=employee_id,
+        document_type=doc_type,
+        document_name=doc_name,
+        file_path=file_path,
+        expiry_date=expiry_date,
+    )
+    db.add(doc)
+    db.commit()
+    db.refresh(doc)
+    return {
+        "id": doc.id,
+        "employee_id": doc.employee_id,
+        "document_type": doc.document_type,
+        "document_name": doc.document_name,
+        "file_path": doc.file_path,
+        "is_verified": bool(doc.is_verified),
+    }
+
+
+@router.patch("/{employee_id}/documents/{doc_id}/verify", summary="Verify an employee document")
+def verify_employee_document(
+    employee_id: str,
+    doc_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "HR Manager"])),
+):
+    from app.models.hrms import EmployeeDocument
+    doc = db.query(EmployeeDocument).filter(EmployeeDocument.id == doc_id, EmployeeDocument.employee_id == employee_id).first()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+    doc.is_verified = True
+    doc.verified_by = current_user.id
+    db.commit()
+    return {"id": doc.id, "is_verified": True, "verified_by": doc.verified_by}
+
+
+@router.delete("/{employee_id}/documents/{doc_id}", summary="Delete an employee document")
+def delete_employee_document(
+    employee_id: str,
+    doc_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "HR Manager"])),
+):
+    from app.models.hrms import EmployeeDocument
+    doc = db.query(EmployeeDocument).filter(EmployeeDocument.id == doc_id, EmployeeDocument.employee_id == employee_id).first()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+    db.delete(doc)
+    db.commit()
+    return {"deleted": True, "id": doc_id}
