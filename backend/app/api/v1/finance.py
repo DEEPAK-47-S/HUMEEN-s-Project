@@ -595,6 +595,19 @@ def assign_asset(asset_id: str, payload: dict):
     return a
 
 
+@router.post("/assets/{asset_id}/return", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager", "HR Manager"]))])
+def return_asset(asset_id: str, payload: dict):
+    a = _ASSETS.get(asset_id)
+    if not a:
+        raise HTTPException(status_code=404, detail="Asset not found")
+    if a.get("status") != "Assigned":
+        raise HTTPException(status_code=409, detail="Asset is not currently assigned")
+    a["assigned_to"] = None
+    a["status"] = "Active"
+    a["last_return"] = {"condition": payload.get("condition", "Good"), "remarks": payload.get("remarks", "")}
+    return a
+
+
 @router.post("/assets/{asset_id}/transfer", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager"]))])
 def transfer_asset(asset_id: str, payload: dict):
     a = _ASSETS.get(asset_id)
