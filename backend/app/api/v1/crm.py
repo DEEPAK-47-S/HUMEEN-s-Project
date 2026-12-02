@@ -301,3 +301,79 @@ def get_crm_summary(
         "won_revenue": float(total_revenue),
         "active_pipeline_value": float(pipeline_value)
     }
+
+
+@router.post("/leads/check-duplicate", summary="Normalize and check duplicate leads")
+def check_duplicate_lead(
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Sales Manager", "Sales Executive", "Branch Manager"])),
+):
+    """Check existing leads by normalized phone, email, or company name."""
+    phone = (payload.get("phone") or "").strip().replace(" ", "").replace("-", "")
+    email = (payload.get("email") or "").strip().lower()
+    company = (payload.get("company_name") or "").strip().lower()
+
+    matches = []
+    for lead in db.query(Lead).all():
+        l_phone = (lead.phone or "").strip().replace(" ", "").replace("-", "")
+        l_email = (lead.email or "").strip().lower()
+        l_company = (lead.company_name or "").strip().lower()
+        if (phone and l_phone and phone == l_phone) or (email and l_email and email == l_email) or (company and l_company and company == l_company):
+            matches.append({"id": lead.id, "full_name": lead.full_name, "company_name": lead.company_name, "email": lead.email, "phone": lead.phone, "status": lead.status})
+    return {"duplicate_found": len(matches) > 0, "matches": matches}
+
+
+@router.post("/leads/{lead_id}/score", summary="Calculate 100-point lead qualification score")
+def score_lead(
+    lead_id: str,
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Sales Manager", "Sales Executive", "Branch Manager"])),
+):
+    """Calculate configurable 100-pt score and Hot/Warm/Cold classification."""
+    lead = db.query(Lead).filter(Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+
+    weights = {
+        "business_requirement": 20,
+        "budget": 20,
+        "decision_maker": 15,
+        "purchase_intention": 15,
+        "communication_response": 10,
+        "service_compatibility": 10,
+        "clear_objective": 10,
+    }
+    total_score = sum(min(int(payload.get(k, 0)), max_pts) for k, max_pts in weights.items())
+    temperature = "Hot" if total_score >= 80 else ("Warm" if total_score >= 50 else "Cold")
+    qualification = payload.get("override_qualification") or ("Qualified" if total_score >= 50 else "Pending Qualification")
+    return {
+        "lead_id": lead_id,
+        "score": total_score,
+        "temperature": temperature,
+        "qualification_status": qualification,
+        "override_reason": payload.get("override_reason"),
+    }
+
+
+@router.get("/reports/export", summary="Export CRM leads & pipeline as CSV")
+def export_crm_csv(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Sales Manager", "Branch Manager"])),
+):
+    """Return genuine CSV export of CRM leads."""
+    import csv
+    from io import StringIO
+    from fastapi import Response
+
+    buf = StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["ID", "Name", "Company", "Email", "Phone", "Status", "Estimated Value"])
+    for lead in db.query(Lead).all():
+        writer.writerow([lead.id, lead.full_name, lead.company_name, lead.email, lead.phone, lead.status, lead.estimated_value])
+    return Response(
+        content=buf.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="crm_leads_report.csv"'},
+    )

@@ -1,0 +1,6 @@
+workflow,endpoint,status
+Duplicate_Lead_Check,/api/v1/crm/leads/check-duplicate,IMPLEMENTED
+Lead_100_Point_Scoring,/api/v1/crm/leads/{lead_id}/score,IMPLEMENTED
+CRM_CSV_Export,/api/v1/crm/reports/export,IMPLEMENTED
+Lead_Pipeline_Stages,/api/v1/crm/pipeline,ALREADY_IMPLEMENTED
+Lead_to_Client_Conversion,/api/v1/crm/leads/{lead_id}/convert,ALREADY_IMPLEMENTED
