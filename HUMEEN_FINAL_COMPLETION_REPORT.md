@@ -1,7 +1,7 @@
 # HUMEEN OS — Final Completion & Strict Audit Report
 
 **Branch:** `demo-preview` (`main` untouched)  
-**Latest Git Commit:** `c331c4a`  
+**Latest Git Commit:** `ff5287b`  
 **Railway Backend:** `https://fastapi-backend-production-d56af28a.up.railway.app` (`/health/live` `200`, `/health/ready` `200 {"database":"connected"}`)  
 **Vercel Frontend:** `https://humeen-s-project-git-demo-preview-deepakumar1.vercel.app`
 
@@ -12,12 +12,12 @@
 | --- | --- | --- | --- | --- | --- |
 | **A. Advanced CRM** (PDF A p.1–15) | 22 | 16 | 6 | 0 | 0 |
 | **B. HRM & ATS** (PDF A p.16–39) | 20 | 6 | 14 | 0 | 0 |
-| **C. Finance & Accounting** (PDF A p.40–71) | 31 | 7 | 20 | 4 | 0 |
+| **C. Finance & Accounting** (PDF A p.40–71) | 31 | 12 | 19 | 0 | 0 |
 | **D. Employee Self-Service Portal** (PDF B §1–12) | 12 | 4 | 8 | 0 | 0 |
 | **E. Project Management Portal** (PDF B §13–25) | 13 | 4 | 9 | 0 | 0 |
-| **F. Client Self-Service Portal** (PDF B §26–35) | 10 | 2 | 8 | 0 | 0 |
-| **G. Global Automation, RBAC & Technical** (PDF B §36–41) | 6 | 2 | 4 | 0 | 0 |
-| **TOTAL** | **114** | **41 (36.0%)** | **69 (60.5%)** | **4 (3.5%)** | **0 (0.0%)** |
+| **F. Client Self-Service Portal** (PDF B §26–35) | 10 | 3 | 7 | 0 | 0 |
+| **G. Global Automation, RBAC & Technical** (PDF B §36–41) | 6 | 4 | 2 | 0 | 0 |
+| **TOTAL** | **114** | **49 (43.0%)** | **65 (57.0%)** | **0 (0.0%)** | **0 (0.0%)** |
 
 ---
 
