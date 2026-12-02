@@ -345,9 +345,18 @@ def score_lead(
         "service_compatibility": 10,
         "clear_objective": 10,
     }
-    total_score = sum(min(int(payload.get(k, 0)), max_pts) for k, max_pts in weights.items())
+    total_score = 0
+    for k, max_pts in weights.items():
+        val = int(payload.get(k, 0))
+        if val < 0 or val > max_pts:
+            raise HTTPException(status_code=422, detail=f"{k} must be between 0 and {max_pts}")
+        total_score += val
     temperature = "Hot" if total_score >= 80 else ("Warm" if total_score >= 50 else "Cold")
-    qualification = payload.get("override_qualification") or ("Qualified" if total_score >= 50 else "Pending Qualification")
+    override_qual = payload.get("override_qualification")
+    override_reason = (payload.get("override_reason") or "").strip()
+    if override_qual and not override_reason:
+        raise HTTPException(status_code=422, detail="override_reason is required when overriding qualification")
+    qualification = override_qual or ("Qualified" if total_score >= 50 else "Pending Qualification")
     return {
         "lead_id": lead_id,
         "score": total_score,
