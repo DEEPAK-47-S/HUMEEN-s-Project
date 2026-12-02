@@ -81,6 +81,17 @@ def create_lead(db: Session, company_id: str, user_id: str, branch_id: Optional[
         priority=payload.priority,
         score=payload.score,
         next_followup_at=payload.next_followup_at,
+        original_source=payload.original_source,
+        utm_source=payload.utm_source,
+        utm_medium=payload.utm_medium,
+        utm_campaign=payload.utm_campaign,
+        utm_term=payload.utm_term,
+        utm_content=payload.utm_content,
+        instagram_url=payload.instagram_url,
+        facebook_url=payload.facebook_url,
+        linkedin_url=payload.linkedin_url,
+        youtube_url=payload.youtube_url,
+        website_url=payload.website_url,
         created_by=user_id
     )
     db.add(lead)
