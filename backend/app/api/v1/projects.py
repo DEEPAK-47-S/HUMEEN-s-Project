@@ -66,6 +66,15 @@ def create_project(
         raise HTTPException(status_code=403, detail="Cannot create project for another branch")
     return project_service.create_project(db, company_id, current_user.id, branch_scope or current_user.default_branch_id, payload)
 
+def _enforce_client_project_access(db: Session, current_user: User, project: Project):
+    from app.middleware.auth_middleware import get_user_roles
+    if "Client" in get_user_roles(current_user, db):
+        from app.models.crm import Client
+        own_client = db.query(Client).filter(Client.email == current_user.email).first()
+        if not own_client or project.client_id != own_client.id:
+            raise HTTPException(status_code=403, detail="Access denied: cannot view another client's project")
+
+
 @router.get("/projects/{project_id}")
 def get_project_detail(
     project_id: str,
@@ -78,12 +87,7 @@ def get_project_detail(
         raise HTTPException(status_code=404, detail="Project not found")
     if branch_scope and project.branch_id and project.branch_id != branch_scope:
         raise HTTPException(status_code=403, detail="Access denied: project belongs to another branch")
-    from app.middleware.auth_middleware import get_user_roles
-    if "Client" in get_user_roles(current_user, db):
-        from app.models.crm import Client
-        own_client = db.query(Client).filter(Client.email == current_user.email).first()
-        if not own_client or project.client_id != own_client.id:
-            raise HTTPException(status_code=403, detail="Access denied: cannot view another client's project")
+    _enforce_client_project_access(db, current_user, project)
 
     budget = db.query(ProjectBudget).filter(ProjectBudget.project_id == project.id).first()
     milestones = db.query(ProjectMilestone).filter(ProjectMilestone.project_id == project.id).all()
@@ -249,6 +253,7 @@ def get_project_hierarchy(project_id: str, db: Session = Depends(get_db), curren
     proj = db.query(Project).filter(Project.id == project_id).first()
     if not proj:
         raise HTTPException(status_code=404, detail="Project not found")
+    _enforce_client_project_access(db, current_user, proj)
     tasks = db.query(ProjectTask).filter(ProjectTask.project_id == project_id).all()
     done_tasks = sum(1 for t in tasks if getattr(t, "status", "") in ("Done", "Completed"))
     progress_pct = round((done_tasks / len(tasks) * 100), 1) if tasks else 0.0
