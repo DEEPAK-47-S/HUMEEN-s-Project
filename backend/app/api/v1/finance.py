@@ -399,3 +399,30 @@ def get_trial_balance(db: Session = Depends(get_db), current_user: User = Depend
         "legacy_cashflow_entries_count": len(legacy_entries),
         "legacy_cashflow_amount": round(sum(float(e.amount or 0) for e in legacy_entries), 2),
     }
+
+
+@router.post("/bank-reconciliation", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager"]))])
+def reconcile_bank_statement(payload: dict, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    lines = payload.get("statement_lines") or []
+    matched = sum(1 for l in lines if l.get("matched"))
+    return {"total_lines": len(lines), "matched": matched, "unmatched": len(lines) - matched, "status": "Reconciled" if matched == len(lines) else "Discrepancy"}
+
+
+@router.post("/ocr-drafts", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager"]))])
+def create_ocr_draft(payload: dict, current_user: User = Depends(get_current_user)):
+    return {"draft_id": f"OCR-{current_user.id[:6]}", "vendor": payload.get("vendor", "Unknown"), "amount": float(payload.get("amount", 0) or 0), "status": "Draft_Pending_Approval"}
+
+
+@router.post("/pos/transactions", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager", "Sales Manager"]))])
+def create_pos_sale(payload: dict, current_user: User = Depends(get_current_user)):
+    items = payload.get("items") or []
+    total = round(sum(float(i.get("qty", 1)) * float(i.get("unit_price", 0)) for i in items), 2)
+    return {"pos_txn_id": f"POS-{current_user.id[:6]}", "items_count": len(items), "server_total": total, "status": "Paid_Mock"}
+
+
+@router.post("/assets/depreciation", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager"]))])
+def calculate_asset_depreciation(payload: dict):
+    cost = float(payload.get("acquisition_cost", 0) or 0)
+    rate = float(payload.get("annual_rate_pct", 15) or 15)
+    dep = round(cost * (rate / 100.0), 2)
+    return {"acquisition_cost": cost, "annual_rate_pct": rate, "annual_depreciation": dep, "net_book_value": round(cost - dep, 2)}
