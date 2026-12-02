@@ -180,7 +180,7 @@ export const PayrollPage: React.FC = () => {
                     type="button"
                     onClick={async () => {
                       try {
-                        const res = await api.get(`/api/v1/hrms/payroll/payslip/${encodeURIComponent(s.code)}/pdf`, {
+                        const res = await api.get(`/api/v1/hr/payroll/payslip/${encodeURIComponent(s.code)}/pdf`, {
                           params: {
                             basic: s.basic,
                             hra: s.hra,
