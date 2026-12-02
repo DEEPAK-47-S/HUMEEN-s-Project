@@ -33,8 +33,6 @@ def create_workflow(payload: dict, db: Session = Depends(get_db), current_user: 
         "created_by": current_user.id,
     }
     _WORKFLOWS[wid] = wf
-    db.add(AuditLog(user_id=current_user.id, action="AUTOMATION_CREATE", resource_type="Workflow", resource_id=wid))
-    db.commit()
     return wf
 
 
@@ -69,8 +67,6 @@ def trigger_workflow(workflow_id: str, payload: dict, db: Session = Depends(get_
     status = "dry_run" if dry_run else ("pending_approval" if wf["requires_approval"] else "completed_mock")
     rec = {"execution_id": exec_id, "workflow_id": workflow_id, "status": status, "dry_run": dry_run, "mock_delivery": True}
     _EXECUTIONS[exec_id] = rec
-    db.add(AuditLog(user_id=current_user.id, action=f"AUTOMATION_TRIGGER:{status}", resource_type="Workflow", resource_id=workflow_id))
-    db.commit()
     return rec
 
 
