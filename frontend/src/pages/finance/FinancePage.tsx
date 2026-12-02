@@ -47,7 +47,9 @@ export const FinancePage: React.FC = () => {
   const { user } = useAuthStore();
   const isFounder = (user as any)?.role === 'FOUNDER' || (user as any)?.role === 'ADMIN' || user?.roles?.some(r => ['Founder', 'Super Admin', 'FOUNDER', 'ADMIN'].includes(r));
 
-  const [activeTab, setActiveTab] = useState<'invoices' | 'cash_flow'>('invoices');
+  const [activeTab, setActiveTab] = useState<'invoices' | 'cash_flow' | 'operations' | 'reports30'>('invoices');
+  const [finReports30, setFinReports30] = useState<any | null>(null);
+  const [opsResult, setOpsResult] = useState<string | null>(null);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [cashFlow, setCashFlow] = useState<CashFlowEntry[]>([]);
   const [summary, setSummary] = useState({
@@ -277,6 +279,28 @@ export const FinancePage: React.FC = () => {
           }`}
         >
           Cash Flow & Bank Ledger
+        </button>
+        <button
+          onClick={() => setActiveTab('operations')}
+          className={`pb-3 text-sm font-medium border-b-2 transition-colors ${
+            activeTab === 'operations' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-700'
+          }`}
+        >
+          Bank Recon / OCR / POS / Assets
+        </button>
+        <button
+          onClick={async () => {
+            setActiveTab('reports30');
+            if (!finReports30) {
+              const res = await api.get('/finance/reports/all-30');
+              setFinReports30(res.data);
+            }
+          }}
+          className={`pb-3 text-sm font-medium border-b-2 transition-colors ${
+            activeTab === 'reports30' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-700'
+          }`}
+        >
+          30 Finance Reports
         </button>
       </div>
 
@@ -624,6 +648,32 @@ export const FinancePage: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {activeTab === 'operations' && (
+        <div className="bg-white border border-border rounded-xl p-5 space-y-4 text-xs">
+          <h2 className="text-sm font-bold text-navy">Bank Reconciliation, OCR, POS & Assets</h2>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={async () => { const r = await api.post('/finance/bank-reconciliation', { statement_lines: [{ matched: true }] }); setOpsResult(JSON.stringify(r.data)); }} className="px-3 py-2 bg-primary text-white rounded-lg font-semibold">Run Bank Reconciliation</button>
+            <button type="button" onClick={async () => { const d = await api.post('/finance/ocr-drafts', { vendor: 'UI Vendor', amount: 2500 }); const a = await api.post(`/finance/ocr-drafts/${d.data.draft_id}/approve`); setOpsResult(JSON.stringify(a.data)); }} className="px-3 py-2 bg-emerald-600 text-white rounded-lg font-semibold">Create & Approve OCR Draft</button>
+            <button type="button" onClick={async () => { const p = await api.post('/finance/pos/transactions', { items: [{ qty: 1, unit_price: 1500 }] }); setOpsResult(JSON.stringify(p.data)); }} className="px-3 py-2 bg-indigo-600 text-white rounded-lg font-semibold">Record POS Sale</button>
+            <button type="button" onClick={async () => { const a = await api.post('/finance/assets/depreciation', { acquisition_cost: 100000, annual_rate_pct: 15 }); setOpsResult(JSON.stringify(a.data)); }} className="px-3 py-2 bg-amber-600 text-white rounded-lg font-semibold">Compute Asset Depreciation</button>
+          </div>
+          {opsResult && <pre className="p-3 bg-bg-main rounded-lg overflow-x-auto">{opsResult}</pre>}
+        </div>
+      )}
+
+      {activeTab === 'reports30' && finReports30 && (
+        <div className="bg-white border border-border rounded-xl p-5 space-y-3">
+          <h2 className="text-sm font-bold text-navy">30 Database-Backed Finance Reports</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            {Object.entries(finReports30).map(([k, v]: [string, any]) => (
+              <div key={k} className="border border-border rounded-lg p-3">
+                <div className="font-bold text-navy uppercase text-[11px] mb-1">{k.replace(/_/g, ' ')}</div>
+                <pre className="text-[11px] bg-bg-main p-2 rounded overflow-x-auto">{JSON.stringify(v, null, 2)}</pre>
+              </div>
+            ))}
           </div>
         </div>
       )}
