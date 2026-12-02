@@ -348,3 +348,43 @@ def get_all_30_finance_reports(
         "client_wise_revenue": {"total_clients_billed": len(set(i.client_name for i in invoices if getattr(i, "client_name", None)))},
         "monthly_financial_comparison": {"current_invoiced": invoiced_total, "current_collected": paid_total},
     }
+
+
+@router.post("/journal-entries", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager"]))])
+def create_double_entry_journal(
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    lines = payload.get("lines") or []
+    if len(lines) < 2:
+        raise HTTPException(status_code=422, detail="Double-entry journal requires at least 2 lines")
+    total_debit = round(sum(float(l.get("debit", 0) or 0) for l in lines), 2)
+    total_credit = round(sum(float(l.get("credit", 0) or 0) for l in lines), 2)
+    if total_debit <= 0 or total_debit != total_credit:
+        raise HTTPException(status_code=422, detail=f"Unbalanced journal entry: debits ({total_debit}) != credits ({total_credit})")
+    comp_id = _company_id(db, current_user)
+    import uuid
+    jid = str(uuid.uuid4())
+    for l in lines:
+        amt = float(l.get("debit", 0) or 0) or float(l.get("credit", 0) or 0)
+        etype = "INFLOW" if float(l.get("debit", 0) or 0) > 0 else "OUTFLOW"
+        db.add(CashFlowEntry(
+            company_id=comp_id,
+            branch_id=current_user.default_branch_id,
+            entry_type=etype,
+            category=f"JOURNAL:{l.get('account', 'General')}",
+            amount=amt,
+            description=f"[{jid}] {payload.get('narration', 'Journal Entry')}",
+            recorded_by=current_user.id,
+        ))
+    db.commit()
+    return {"journal_id": jid, "total_debit": total_debit, "total_credit": total_credit, "balanced": True}
+
+
+@router.get("/trial-balance", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager", "Branch Manager"]))])
+def get_trial_balance(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    entries = db.query(CashFlowEntry).all()
+    debits = round(sum(float(e.amount or 0) for e in entries if e.entry_type == "INFLOW"), 2)
+    credits = round(sum(float(e.amount or 0) for e in entries if e.entry_type == "OUTFLOW"), 2)
+    return {"total_debits": debits, "total_credits": credits, "entries_count": len(entries)}
