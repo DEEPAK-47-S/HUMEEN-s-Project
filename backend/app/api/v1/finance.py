@@ -521,10 +521,13 @@ def calculate_asset_depreciation(payload: dict, db: Session = Depends(get_db), c
         schedule.append({"period": p, "depreciation": dep, "net_book_value": nbv})
     if payload.get("post_journal") and schedule:
         comp_id = _get_company_id(db)
-        dep_amt = schedule[0]["depreciation"]
-        ref = f"DEP-{asset_id or 'AST'}-{period or 'P1'}"[:50]
-        db.add(CashFlowEntry(company_id=comp_id, branch_id=current_user.default_branch_id, entry_type="INFLOW", category="JOURNAL:Depreciation_Exp", amount=dep_amt, description=f"[{ref}] Depreciation ({method})", reference_id=ref))
-        db.add(CashFlowEntry(company_id=comp_id, branch_id=current_user.default_branch_id, entry_type="OUTFLOW", category="JOURNAL:Accum_Depreciation", amount=dep_amt, description=f"[{ref}] Depreciation ({method})", reference_id=ref))
+        for item in schedule:
+            dep_amt = item["depreciation"]
+            ref = f"DEP-{asset_id or 'AST'}-{period or 'P'}{item['period']}"[:50]
+            if db.query(CashFlowEntry).filter(CashFlowEntry.reference_id == ref).first():
+                raise HTTPException(status_code=409, detail=f"Duplicate depreciation journal for {ref}")
+            db.add(CashFlowEntry(company_id=comp_id, branch_id=current_user.default_branch_id, entry_type="INFLOW", category="JOURNAL:Depreciation_Exp", amount=dep_amt, description=f"[{ref}] Depreciation ({method})", reference_id=ref))
+            db.add(CashFlowEntry(company_id=comp_id, branch_id=current_user.default_branch_id, entry_type="OUTFLOW", category="JOURNAL:Accum_Depreciation", amount=dep_amt, description=f"[{ref}] Depreciation ({method})", reference_id=ref))
         db.commit()
     return {"method": method, "acquisition_cost": cost, "annual_rate_pct": rate, "annual_depreciation": schedule[0]["depreciation"], "net_book_value": schedule[-1]["net_book_value"], "schedule": schedule}
 
