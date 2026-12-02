@@ -78,6 +78,12 @@ def get_project_detail(
         raise HTTPException(status_code=404, detail="Project not found")
     if branch_scope and project.branch_id and project.branch_id != branch_scope:
         raise HTTPException(status_code=403, detail="Access denied: project belongs to another branch")
+    from app.middleware.auth_middleware import get_user_roles
+    if "Client" in get_user_roles(current_user, db):
+        from app.models.crm import Client
+        own_client = db.query(Client).filter(Client.email == current_user.email).first()
+        if not own_client or project.client_id != own_client.id:
+            raise HTTPException(status_code=403, detail="Access denied: cannot view another client's project")
 
     budget = db.query(ProjectBudget).filter(ProjectBudget.project_id == project.id).first()
     milestones = db.query(ProjectMilestone).filter(ProjectMilestone.project_id == project.id).all()

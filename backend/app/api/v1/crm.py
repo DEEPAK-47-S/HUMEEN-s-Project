@@ -669,6 +669,8 @@ def get_customer_360(
     client = db.query(Client).filter(Client.id == client_id).first()
     if not client:
         raise HTTPException(status_code=404, detail="Client not found")
+    if "Client" in get_user_roles(current_user, db) and getattr(client, "email", None) != current_user.email:
+        raise HTTPException(status_code=403, detail="Access denied: cannot view another client's 360 profile")
 
     projects = db.query(Project).filter(Project.client_id == client_id).all()
     invoices = db.query(Invoice).filter(Invoice.client_id == client_id).all()
