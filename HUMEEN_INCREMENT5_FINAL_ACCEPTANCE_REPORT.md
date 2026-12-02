@@ -22,5 +22,8 @@
 | Check | Result | Notes |
 | --- | --- | --- |
 | Frontend TypeScript + Vite Build (`npm run build`) | **PASS** | Built in `8.81s` (`1630 modules transformed`) |
-| Railway API Verification (`fastapi-backend-production-d56af28a.up.railway.app`) | **BLOCKED (404)** | Railway returned `404 Application not found` on `/health` and `/api/v1/auth/login` |
-| Playwright E2E (`qa/playwright/tests/crm-workflows.spec.ts`) | **SKIPPED (2 skipped)** | `desktop-chromium` and `mobile-chromium` skipped |
+| Railway Health (`/health/live`, `/health/ready`, `/openapi.json`) | **PASS** | All `200` after `ab759bc` (`filters_json` MySQL `TEXT` default fix) |
+| Segment Create, List, Evaluate (`POST /crm/segments`, `GET /crm/segments`, `GET /crm/segments/{id}/evaluate`) | **PASS** | `200`, `persisted=True`, `count=1` (`TVS Digital`) |
+| 13 CRM Reports (`GET /crm/reports/all-13`) | **PASS** | `200`, all 13 database-backed reports returned |
+| RBAC (`Employee` on `/crm/segments`, `/crm/reports/all-13`) | **PASS** | `403 Forbidden` |
+| Playwright E2E (`qa/playwright/tests/crm-workflows.spec.ts`) | **PASS (2 passed, 33.3s)** | `desktop-chromium` (`30.3s`) and `mobile-chromium` (`30.3s`) |
