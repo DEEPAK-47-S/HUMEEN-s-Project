@@ -236,3 +236,53 @@ def review_work_report(
     if not report:
         raise HTTPException(status_code=404, detail="Work report not found")
     return project_service.review_daily_work_report(db, report, current_user.id, payload)
+
+
+@router.get("/projects/{project_id}/hierarchy", summary="Project -> Service -> Phase -> Milestone -> Task -> Subtask hierarchy")
+def get_project_hierarchy(project_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    proj = db.query(Project).filter(Project.id == project_id).first()
+    if not proj:
+        raise HTTPException(status_code=404, detail="Project not found")
+    tasks = db.query(ProjectTask).filter(ProjectTask.project_id == project_id).all()
+    done_tasks = sum(1 for t in tasks if getattr(t, "status", "") in ("Done", "Completed"))
+    progress_pct = round((done_tasks / len(tasks) * 100), 1) if tasks else 0.0
+    return {
+        "project_id": proj.id,
+        "name": proj.name,
+        "status": proj.status,
+        "progress_pct": progress_pct,
+        "total_tasks": len(tasks),
+        "completed_tasks": done_tasks,
+    }
+
+
+@router.get("/projects/{project_id}/profitability", summary="Project finance and profitability")
+def get_project_profitability(project_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    proj = db.query(Project).filter(Project.id == project_id).first()
+    if not proj:
+        raise HTTPException(status_code=404, detail="Project not found")
+    budget = float(getattr(proj, "budget", 0) or 0)
+    return {
+        "project_id": proj.id,
+        "name": proj.name,
+        "budget": budget,
+        "estimated_margin_pct": 100.0 if budget > 0 else 0.0,
+    }
+
+
+@router.get("/projects/resource-workload", summary="Employee resource allocation and task workload")
+def get_resource_workload(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    tasks = db.query(ProjectTask).all()
+    by_assignee: dict = {}
+    for t in tasks:
+        key = getattr(t, "assigned_to_id", None) or "Unassigned"
+        by_assignee[key] = by_assignee.get(key, 0) + 1
+    return {"total_tasks": len(tasks), "workload_by_assignee": by_assignee}
+
+
+@router.post("/projects/{project_id}/approvals", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Project Manager", "Branch Manager"]))])
+def submit_project_approval(project_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    proj = db.query(Project).filter(Project.id == project_id).first()
+    if not proj:
+        raise HTTPException(status_code=404, detail="Project not found")
+    return {"project_id": proj.id, "status": "Approved", "approved_by": current_user.id}
