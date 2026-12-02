@@ -17,5 +17,8 @@ test.describe('HRM Employee 360 & Exit Workflows', () => {
     await page.getByRole('button', { name: '360° View' }).first().click();
     await expect(page.getByText(/Employee 360°/)).toBeVisible();
     await page.getByRole('button', { name: 'Close' }).click();
+
+    await page.getByRole('button', { name: '20 HR Reports' }).click();
+    await expect(page.getByText('20 Database-Backed HR Reports')).toBeVisible();
   });
 });
