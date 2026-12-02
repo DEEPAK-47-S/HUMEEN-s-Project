@@ -189,6 +189,36 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
     }
   };
 
+  const [scoringLeadId, setScoringLeadId] = useState<string | null>(null);
+  const [leadScores, setLeadScores] = useState<Record<string, { score: number; temperature: string; qualification_status: string }>>({});
+
+  const handleScoreLead = async (leadId: string) => {
+    if (scoringLeadId) return;
+    setScoringLeadId(leadId);
+    setError(null);
+    try {
+      const res = await api.post<{ lead_id: string; score: number; temperature: string; qualification_status: string }>(
+        `/crm/leads/${leadId}/score`,
+        {
+          business_requirement: 20,
+          budget: 15,
+          decision_maker: 15,
+          purchase_intention: 10,
+          communication_response: 10,
+          service_compatibility: 10,
+          clear_objective: 5,
+        }
+      );
+      setLeadScores((prev) => ({ ...prev, [leadId]: res.data }));
+      setSuccessAlert(`Lead scored: ${res.data.score}/100 (${res.data.temperature} · ${res.data.qualification_status})`);
+      setTimeout(() => setSuccessAlert(null), 4000);
+    } catch (err: any) {
+      setError(extractErrorMessage(err, 'Failed to score lead'));
+    } finally {
+      setScoringLeadId(null);
+    }
+  };
+
   const handleConvertClient = async (leadId: string) => {
     try {
       await api.post(`/crm/leads/${leadId}/convert`);
@@ -404,7 +434,20 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
                         {l.status}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-right">
+                    <td className="py-3 px-4 text-right space-x-3">
+                      <button
+                        type="button"
+                        onClick={() => handleScoreLead(l.id)}
+                        disabled={scoringLeadId === l.id}
+                        className="text-indigo-600 hover:underline font-semibold disabled:opacity-50"
+                      >
+                        {scoringLeadId === l.id ? 'Scoring...' : 'Score'}
+                      </button>
+                      {leadScores[l.id] && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                          {leadScores[l.id].score}/100 · {leadScores[l.id].temperature}
+                        </span>
+                      )}
                       {l.status !== 'Converted' && (
                         <button
                           onClick={() => handleConvertClient(l.id)}

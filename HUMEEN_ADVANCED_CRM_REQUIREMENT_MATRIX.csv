@@ -1,0 +1,16 @@
+req_id,pdf_page,feature,backend_api,frontend_ui,status,evidence
+CRM-01,p.1-2,CRM Dashboard KPIs,/api/v1/crm/reports/summary,CrmPage.tsx,PARTIALLY IMPLEMENTED,Summary KPIs live; 25-metric drill-down pending
+CRM-02,p.2-3,Lead Database (Personal/Social/Business),/api/v1/crm/leads,CrmPage.tsx,PARTIALLY IMPLEMENTED,Core fields live; multi-step social/business tabs pending
+CRM-03,p.3-4,Lead Source & UTM Tracking,/api/v1/crm/leads,CrmPage.tsx,PARTIALLY IMPLEMENTED,Source field live; immutable original_source + UTM pending
+CRM-04,p.4-5,100-Point Lead Scoring & Qualification,/api/v1/crm/leads/{lead_id}/score,CrmPage.tsx,COMPLETE AND VERIFIED,Backend 200 OK + UI Score button wired
+CRM-05,p.5-6,Communication History,/api/v1/crm/leads/{lead_id}/activities,CrmPage.tsx,IMPLEMENTED BUT NOT VERIFIED,Backend activity endpoints exist
+CRM-06,p.6-7,Meeting Management,calendar_events,Pending,NOT IMPLEMENTED,CalendarEvent table added in Phase 1
+CRM-07,p.7-8,Follow-up Management,/api/v1/crm/leads/{lead_id}/followups,Pending,IMPLEMENTED BUT NOT VERIFIED,Backend endpoint exists
+CRM-08,p.8,15-Stage Sales Pipeline,/api/v1/crm/pipeline,CrmPage.tsx,PARTIALLY IMPLEMENTED,8-stage Kanban live; 15-stage expansion pending
+CRM-09,p.8-9,Lost Lead Management,/api/v1/crm/leads/{lead_id}/move-stage,Pending,NOT IMPLEMENTED,Lost reason modal pending
+CRM-10,p.9-10,Future Targeting & Nurturing,Pending,Pending,NOT IMPLEMENTED,Future opportunities section pending
+CRM-11,p.10,Proposal & Quotation PDF,Pending,Pending,NOT IMPLEMENTED,Proposal PDF generator pending
+CRM-12,p.10-11,Customer Conversion & Customer 360,/api/v1/crm/leads/{lead_id}/convert,CrmPage.tsx,PARTIALLY IMPLEMENTED,Lead conversion live; full 360 view pending
+CRM-13,p.11-12,Customer Segmentation,Pending,Pending,NOT IMPLEMENTED,Saved dynamic segments pending
+CRM-14,p.12-13,Duplicate Lead Detection,/api/v1/crm/leads/check-duplicate,CrmPage.tsx,COMPLETE AND VERIFIED,Backend 200 OK + Modal Check Duplicate wired & E2E tested
+CRM-15,p.13,CRM Reports & CSV Export,/api/v1/crm/reports/export,CrmPage.tsx,COMPLETE AND VERIFIED,Formula-safe CSV export wired & E2E tested

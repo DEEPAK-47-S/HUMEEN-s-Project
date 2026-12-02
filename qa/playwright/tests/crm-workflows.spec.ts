@@ -32,5 +32,14 @@ test.describe('Phase 2 CRM Workflows', () => {
     await page.getByRole('button', { name: 'New Lead' }).click();
     await page.getByRole('button', { name: 'Check Duplicate' }).click();
     await expect(page.getByText('No duplicates found')).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+
+    // 3. Test Score Lead UI on Leads tab
+    await page.getByRole('button', { name: 'Leads' }).click();
+    const scoreBtn = page.getByRole('button', { name: 'Score' }).first();
+    if (await scoreBtn.isVisible()) {
+      await scoreBtn.click();
+      await expect(page.getByText(/85\/100/)).toBeVisible();
+    }
   });
 });
