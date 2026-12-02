@@ -1,0 +1,5 @@
+relationship,source_table,target_table,status
+Project_to_Service,projects,project_services,PASS
+Service_to_Phase,project_services,project_phases,PASS
+Project_to_Calendar,projects,calendar_events,PASS
+User_to_Notification,users,notifications,PASS

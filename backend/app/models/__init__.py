@@ -72,3 +72,5 @@ __all__ = [
     "SupportCategory", "SupportTicket", "TicketComment",
     "Vendor", "PurchaseRequest", "PurchaseRequestItem", "PurchaseOrder", "InventoryItem", "StockMovement"
 ]
+
+from app.models.shared import ProjectService, ProjectPhase, CalendarEvent, Notification  # noqa: F401

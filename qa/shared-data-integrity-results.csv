@@ -1,0 +1,5 @@
+entity,table_name,status,notes
+ProjectService,project_services,PASS,FKs to projects/clients/departments
+ProjectPhase,project_phases,PASS,FKs to projects/project_services
+CalendarEvent,calendar_events,PASS,Visibility INTERNAL/CLIENT_VISIBLE
+Notification,notifications,PASS,Unique source_event_id deduplication

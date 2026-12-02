@@ -1,0 +1,2 @@
+artifact,endpoint,mime_type,header_bytes,size_bytes,idor_check,playwright_desktop,playwright_mobile,status
+Payslip_CH-000002_December_2026.pdf,/api/v1/hr/payroll/payslip/CH-000002/pdf,application/pdf,%PDF-,3706,403_BLOCKED_FOR_CBE-000003,PASS,PASS,VERIFIED
