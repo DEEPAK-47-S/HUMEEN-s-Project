@@ -423,3 +423,132 @@ def get_exact_15_stages(
         {"order": 15, "name": "Nurture / Future Opportunity"},
     ]
     return {"total": len(stages), "stages": stages}
+
+
+@router.get("/leads/{lead_id}/meetings", summary="List meetings for a lead")
+def list_lead_meetings(
+    lead_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from app.models.crm import LeadMeeting
+    rows = db.query(LeadMeeting).filter(LeadMeeting.lead_id == lead_id).order_by(LeadMeeting.meeting_date.desc()).all()
+    return [
+        {
+            "id": m.id,
+            "lead_id": m.lead_id,
+            "title": m.title,
+            "meeting_mode": m.meeting_mode,
+            "meeting_date": m.meeting_date.isoformat() if m.meeting_date else None,
+            "location": m.location,
+            "online_link": m.online_link,
+            "status": m.status,
+            "outcome": m.outcome,
+            "calendar_event_id": m.calendar_event_id,
+        }
+        for m in rows
+    ]
+
+
+@router.post("/leads/{lead_id}/meetings", summary="Schedule a lead meeting and sync to CalendarEvent")
+def create_lead_meeting(
+    lead_id: str,
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Sales Manager", "Sales Executive", "Branch Manager"])),
+):
+    from datetime import datetime
+    from app.models.crm import LeadMeeting
+    from app.models.shared import CalendarEvent
+
+    lead = db.query(Lead).filter(Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+
+    title = (payload.get("title") or "").strip()
+    if not title:
+        raise HTTPException(status_code=422, detail="Meeting title is required")
+
+    dt_str = payload.get("meeting_date")
+    meeting_dt = datetime.fromisoformat(dt_str.replace("Z", "+00:00")) if dt_str else datetime.utcnow()
+
+    cal = CalendarEvent(
+        company_id=lead.company_id,
+        branch_id=lead.branch_id,
+        user_id=current_user.id,
+        title=f"CRM Meeting: {title}",
+        event_type="CRM_MEETING",
+        start_at=meeting_dt,
+        visibility="INTERNAL",
+        related_entity_type="LEAD",
+        related_entity_id=lead_id,
+    )
+    db.add(cal)
+    db.flush()
+
+    meeting = LeadMeeting(
+        lead_id=lead_id,
+        title=title,
+        meeting_mode=payload.get("meeting_mode", "Video"),
+        meeting_date=meeting_dt,
+        location=payload.get("location"),
+        online_link=payload.get("online_link"),
+        agenda=payload.get("agenda"),
+        status="Scheduled",
+        calendar_event_id=cal.id,
+        created_by=current_user.id,
+    )
+    db.add(meeting)
+    db.commit()
+    db.refresh(meeting)
+    return {"id": meeting.id, "lead_id": lead_id, "title": meeting.title, "status": meeting.status, "calendar_event_id": cal.id}
+
+
+@router.post("/leads/{lead_id}/lost", summary="Mark a lead as Lost with mandatory reason and optional future targeting")
+def mark_lead_lost(
+    lead_id: str,
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Sales Manager", "Sales Executive", "Branch Manager"])),
+):
+    from datetime import datetime
+    lead = db.query(Lead).filter(Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+
+    reason = (payload.get("lost_reason") or "").strip()
+    if not reason:
+        raise HTTPException(status_code=422, detail="lost_reason is required")
+
+    lead.status = "Lost"
+    lead.lost_reason = reason
+    lead.lost_date = datetime.utcnow()
+    lead.lost_competitor = payload.get("lost_competitor")
+    lead.lost_deal_value = payload.get("lost_deal_value")
+    lead.can_reapproach = bool(payload.get("can_reapproach", False))
+    if payload.get("reapproach_date"):
+        lead.reapproach_date = datetime.fromisoformat(payload["reapproach_date"].replace("Z", "+00:00"))
+    lead.future_category = payload.get("future_category")
+    lead.future_notes = payload.get("future_notes")
+    db.commit()
+    db.refresh(lead)
+    return {"id": lead.id, "status": lead.status, "lost_reason": lead.lost_reason, "can_reapproach": lead.can_reapproach, "future_category": lead.future_category}
+
+
+@router.get("/future-opportunities", summary="List leads eligible for future targeting")
+def list_future_opportunities(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    rows = db.query(Lead).filter((Lead.can_reapproach == True) | (Lead.future_category != None)).all()  # noqa: E711, E712
+    return [
+        {
+            "id": l.id,
+            "business_name": l.business_name,
+            "contact_person": l.contact_person,
+            "lost_reason": l.lost_reason,
+            "future_category": l.future_category,
+            "reapproach_date": l.reapproach_date.isoformat() if l.reapproach_date else None,
+        }
+        for l in rows
+    ]
