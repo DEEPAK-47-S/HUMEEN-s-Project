@@ -618,6 +618,28 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
                       className="w-full px-3 py-2 border border-border rounded-lg"
                     />
                   </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-semibold mb-1">Facebook URL</label>
+                      <input
+                        type="url"
+                        placeholder="https://facebook.com/..."
+                        value={form.facebook_url}
+                        onChange={(e) => setForm({ ...form, facebook_url: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">YouTube URL</label>
+                      <input
+                        type="url"
+                        placeholder="https://youtube.com/..."
+                        value={form.youtube_url}
+                        onChange={(e) => setForm({ ...form, youtube_url: e.target.value })}
+                        className="w-full px-3 py-2 border border-border rounded-lg"
+                      />
+                    </div>
+                  </div>
                 </div>
               )}
 
@@ -661,13 +683,21 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
                       <option value="Referral">Referral</option>
                     </select>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-3 gap-2">
                     <div>
                       <label className="block font-semibold mb-1">UTM Source</label>
                       <input
                         value={form.utm_source}
                         onChange={(e) => setForm({ ...form, utm_source: e.target.value })}
-                        className="w-full px-3 py-2 border border-border rounded-lg"
+                        className="w-full px-2.5 py-2 border border-border rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold mb-1">UTM Medium</label>
+                      <input
+                        value={form.utm_medium}
+                        onChange={(e) => setForm({ ...form, utm_medium: e.target.value })}
+                        className="w-full px-2.5 py-2 border border-border rounded-lg"
                       />
                     </div>
                     <div>
@@ -675,7 +705,7 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
                       <input
                         value={form.utm_campaign}
                         onChange={(e) => setForm({ ...form, utm_campaign: e.target.value })}
-                        className="w-full px-3 py-2 border border-border rounded-lg"
+                        className="w-full px-2.5 py-2 border border-border rounded-lg"
                       />
                     </div>
                   </div>

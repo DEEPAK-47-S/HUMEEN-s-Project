@@ -28,8 +28,12 @@ test.describe('Phase 2 CRM Workflows', () => {
     const csvContent = fs.readFileSync(filePath!, 'utf-8');
     expect(csvContent).toContain('ID,Name,Company,Email,Phone,Status,Estimated Value');
 
-    // 2. Test 3-step Personal / Social / Business Lead Form + Duplicate Check
+    // 2. Test 3-step Personal / Social / Business Lead Form + Real Creation
+    const uniqueBiz = `QA Synth ${Date.now()}`;
     await page.getByRole('button', { name: 'New Lead' }).click();
+    const modal = page.locator('form');
+    await modal.locator('input').nth(0).fill(uniqueBiz);
+    await modal.locator('input').nth(1).fill('QA Contact');
     await page.getByRole('button', { name: 'Check Duplicate' }).click();
     await expect(page.getByText('No duplicates found')).toBeVisible();
     await page.getByRole('button', { name: 'Next' }).click();
@@ -39,7 +43,9 @@ test.describe('Phase 2 CRM Workflows', () => {
     await expect(page.getByText('Original Source')).toBeVisible();
     await page.getByRole('button', { name: 'Previous' }).click();
     await expect(page.getByPlaceholder('https://instagram.com/...')).toHaveValue('https://instagram.com/humeen_qa');
-    await page.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await page.getByRole('button', { name: 'Save Lead' }).click();
+    await expect(page.getByText(uniqueBiz).first()).toBeVisible();
 
     // 3. Test Score Lead UI on Leads tab
     await page.getByRole('button', { name: 'Leads' }).click();
