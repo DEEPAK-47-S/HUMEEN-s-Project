@@ -141,6 +141,6 @@ jobs:
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:4173
         run: |
-          npm ci
+          npm install
           npx playwright install chromium
           npx playwright test tests/all-roles-smoke.spec.ts --reporter=list
