@@ -253,63 +253,67 @@ def import_data_feed(payload: dict, current_user: User = Depends(get_current_use
     comp_id = comp.id if comp else None
     branch_id = branch.id if branch else None
 
-    for idx in range(1, emp_count + 1):
-        code = f"DEMO-{batch_tag}-{idx:03d}"
-        db.add(Employee(
-            id=str(uuid.uuid4()),
-            branch_id=branch_id,
-            employee_code=code,
-            login_identifier=f"demo.{batch_tag.lower()}.{idx:03d}@example.com",
-            first_name="Demo",
-            last_name=f"Emp{batch_tag}{idx:03d}",
-            email=f"demo.{batch_tag.lower()}.{idx:03d}@example.com",
-            status="Active",
-        ))
+    try:
+        for idx in range(1, emp_count + 1):
+            code = f"DEMO-{batch_tag}-{idx:03d}"
+            db.add(Employee(
+                id=str(uuid.uuid4()),
+                branch_id=branch_id,
+                employee_code=code,
+                login_identifier=f"demo.{batch_tag.lower()}.{idx:03d}@example.com",
+                first_name="Demo",
+                last_name=f"Emp{batch_tag}{idx:03d}",
+                email=f"demo.{batch_tag.lower()}.{idx:03d}@example.com",
+                status="Active",
+            ))
 
-    today = date.today()
-    for m in range(months):
-        dt = today - timedelta(days=30 * m)
-        inv_num = f"DEMO-INV-{batch_tag}-{m+1:02d}"
-        amt = 100000.0 + (m * 5000.0)
-        inv = Invoice(
-            id=str(uuid.uuid4()),
-            company_id=comp_id,
-            branch_id=branch_id,
-            client_name=f"Demo Client {batch_tag}",
-            invoice_number=inv_num,
-            issue_date=dt,
-            due_date=dt + timedelta(days=15),
-            subtotal=amt,
-            tax_amount=0.0,
-            total_amount=amt,
-            paid_amount=amt,
-            balance_due=0.0,
-            status="Paid",
-        )
-        db.add(inv)
-        db.flush()
-        db.add(Payment(
-            id=str(uuid.uuid4()),
-            company_id=comp_id,
-            branch_id=branch_id,
-            invoice_id=inv.id,
-            payment_number=f"DEMO-PAY-{batch_tag}-{m+1:02d}",
-            payment_date=dt,
-            amount=amt,
-            payment_method="Bank Transfer",
-            reference_number=f"DEMO-PAY-{batch_tag}-{m+1:02d}",
-        ))
+        today = date.today()
+        for m in range(months):
+            dt = today - timedelta(days=30 * m)
+            inv_num = f"DEMO-INV-{batch_tag}-{m+1:02d}"
+            amt = 100000.0 + (m * 5000.0)
+            inv = Invoice(
+                id=str(uuid.uuid4()),
+                company_id=comp_id,
+                branch_id=branch_id,
+                client_name=f"Demo Client {batch_tag}",
+                invoice_number=inv_num,
+                issue_date=dt,
+                due_date=dt + timedelta(days=15),
+                subtotal=amt,
+                tax_amount=0.0,
+                total_amount=amt,
+                paid_amount=amt,
+                balance_due=0.0,
+                status="Paid",
+            )
+            db.add(inv)
+            db.flush()
+            db.add(Payment(
+                id=str(uuid.uuid4()),
+                company_id=comp_id,
+                branch_id=branch_id,
+                invoice_id=inv.id,
+                payment_number=f"DEMO-PAY-{batch_tag}-{m+1:02d}",
+                payment_date=dt,
+                amount=amt,
+                payment_method="Bank Transfer",
+                reference_number=f"DEMO-PAY-{batch_tag}-{m+1:02d}",
+            ))
 
-    db.add(AuditLog(
-        id=str(uuid.uuid4()),
-        user_id=current_user.id,
-        action="DATA_FEED_IMPORT",
-        entity_type="data_feed",
-        entity_id=batch_tag,
-        details=f"Imported {emp_count} demo employees and {months} months of invoices/payments",
-    ))
-    db.commit()
-    return {"batch_tag": batch_tag, "employees_created": emp_count, "invoices_created": months, "payments_created": months}
+        db.add(AuditLog(
+            id=str(uuid.uuid4()),
+            user_id=current_user.id,
+            action="DATA_FEED_IMPORT",
+            entity_type="data_feed",
+            entity_id=batch_tag,
+            details=f"Imported {emp_count} demo employees and {months} months of invoices/payments",
+        ))
+        db.commit()
+        return {"batch_tag": batch_tag, "employees_created": emp_count, "invoices_created": months, "payments_created": months}
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"{type(exc).__name__}: {exc}")
 
 
 @router.get("/data-feed/history", dependencies=[Depends(require_roles(["Super Admin"]))])
