@@ -101,11 +101,18 @@ def list_invoices(
 def get_invoice_detail(
     invoice_id: str,
     branch_scope: Optional[str] = Depends(get_branch_scope),
-    current_user: User = Depends(require_roles(FINANCE_ROLES)),
+    current_user: User = Depends(require_roles(FINANCE_ROLES + ["Client"])),
     db: Session = Depends(get_db),
 ):
     comp_id = _get_company_id(db)
     query = db.query(Invoice).filter(Invoice.id == invoice_id, Invoice.company_id == comp_id)
+    role_names = {ur.role.name for ur in (getattr(current_user, "roles", None) or []) if getattr(ur, "role", None)}
+    if "Client" in role_names and not role_names.intersection(set(FINANCE_ROLES)):
+        from app.models.crm import Client
+        client_rec = db.query(Client).filter(Client.email == current_user.email).first()
+        if not client_rec:
+            raise HTTPException(status_code=403, detail="Access denied")
+        query = query.filter(Invoice.client_id == client_rec.id)
     if branch_scope:
         query = query.filter(Invoice.branch_id == branch_scope)
     invoice = query.first()
@@ -153,11 +160,18 @@ def update_invoice_draft(
     invoice_id: str,
     payload: InvoiceUpdate,
     branch_scope: Optional[str] = Depends(get_branch_scope),
-    current_user: User = Depends(require_roles(FINANCE_ROLES)),
+    current_user: User = Depends(require_roles(FINANCE_ROLES + ["Client"])),
     db: Session = Depends(get_db),
 ):
     comp_id = _get_company_id(db)
     query = db.query(Invoice).filter(Invoice.id == invoice_id, Invoice.company_id == comp_id)
+    role_names = {ur.role.name for ur in (getattr(current_user, "roles", None) or []) if getattr(ur, "role", None)}
+    if "Client" in role_names and not role_names.intersection(set(FINANCE_ROLES)):
+        from app.models.crm import Client
+        client_rec = db.query(Client).filter(Client.email == current_user.email).first()
+        if not client_rec:
+            raise HTTPException(status_code=403, detail="Access denied")
+        query = query.filter(Invoice.client_id == client_rec.id)
     if branch_scope:
         query = query.filter(Invoice.branch_id == branch_scope)
     invoice = query.first()
