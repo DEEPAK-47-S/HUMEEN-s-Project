@@ -18,7 +18,7 @@ for (const role of ALL_11_ROLES) {
       await page.getByPlaceholder('Min. 8 character').fill(password!);
       await page.getByRole('button', { name: 'Login', exact: true }).click();
 
-      await page.waitForURL('**/');
+      await expect(page).toHaveURL(/\/$/, { timeout: 15000 });
       const badgeLocator = page.getByText(role.expectedBadge, { exact: false }).first();
       if (test.info().project.name === 'mobile-chromium') {
         await expect(badgeLocator).toBeAttached();
