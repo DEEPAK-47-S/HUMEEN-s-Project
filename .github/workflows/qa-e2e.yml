@@ -26,6 +26,7 @@ jobs:
       TEST_MYSQL_URL: mysql+pymysql://root:qa_root_password@127.0.0.1:3306/humeen_qa_test
       SECRET_KEY: qa-ci-secret-key-not-for-prod
       ENVIRONMENT: qa
+      FRONTEND_ORIGINS: http://127.0.0.1:4173
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -64,6 +65,7 @@ jobs:
       TEST_MYSQL_URL: mysql+pymysql://root:qa_root_password@127.0.0.1:3306/humeen_qa_test
       SECRET_KEY: qa-ci-secret-key-not-for-prod
       ENVIRONMENT: qa
+      FRONTEND_ORIGINS: http://127.0.0.1:4173
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
