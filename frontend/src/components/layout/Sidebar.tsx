@@ -123,7 +123,7 @@ export const Sidebar: React.FC = () => {
               <NavLink
                 key={item.path}
                 to={item.path}
-                end={item.path === '/'}
+                end={item.path === '/' || item.path === '/founder'}
                 title={collapsed ? item.label : undefined}
                 className={({ isActive }) =>
                   `flex items-center space-x-3 px-3 py-2 rounded-lg text-xs font-medium transition-all ${

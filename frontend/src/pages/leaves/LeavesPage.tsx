@@ -154,31 +154,40 @@ export const LeavesPage: React.FC = () => {
 
       {/* Balance Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-        {balances.map((b) => (
+        {balances.map((b) => {
+          const matchedType = leaveTypes.find((lt) => lt.id === (b as any).leave_type_id);
+          const typeName = b.leave_type?.name || b.leave_type_name || matchedType?.name || b.leave_type_code || 'Leave Type';
+          const isPaid = b.leave_type?.is_paid ?? matchedType?.is_paid ?? true;
+          const remaining = Math.max(0, Number(b.remaining_days) || 0);
+          const used = Math.max(0, Number(b.used_days) || 0);
+          const total = Math.max(0, Number(b.total_allocated ?? b.allocated_days ?? (remaining + used)) || 0);
+          const usedPct = total > 0 ? Math.min(100, Math.max(0, Math.round((used / total) * 100))) : 0;
+          return (
           <div key={b.id} className="bg-white p-5 rounded-2xl border border-border shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold uppercase text-text-muted">
-                {b.leave_type?.name || b.leave_type_name || 'Leave Type'}
+                {typeName}
               </span>
-              <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${b.leave_type?.is_paid !== false ? 'bg-blue-50 text-primary' : 'bg-slate-100 text-slate-700'}`}>
-                {b.leave_type?.is_paid !== false ? 'Paid' : 'Unpaid'}
+              <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${isPaid ? 'bg-blue-50 text-primary' : 'bg-slate-100 text-slate-700'}`}>
+                {isPaid ? 'Paid' : 'Unpaid'}
               </span>
             </div>
             <div className="mt-3 flex items-baseline justify-between">
               <div>
-                <span className="text-3xl font-extrabold text-navy">{b.remaining_days}</span>
+                <span className="text-3xl font-extrabold text-navy">{remaining.toFixed(1)}</span>
                 <span className="text-xs text-text-muted ml-1">days left</span>
               </div>
-              <span className="text-xs text-text-subtle">{b.used_days} used</span>
+              <span className="text-xs text-text-subtle">{used.toFixed(1)} used</span>
             </div>
             <div className="mt-3 w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
               <div 
-                className="bg-primary h-1.5 rounded-full" 
-                style={{ width: `${Math.min(100, ((b.used_days || 0) / (b.total_allocated || b.allocated_days || 1)) * 100)}%` }}
+                className="bg-primary h-1.5 rounded-full transition-all" 
+                style={{ width: `${usedPct}%` }}
               />
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Leave Applications History */}

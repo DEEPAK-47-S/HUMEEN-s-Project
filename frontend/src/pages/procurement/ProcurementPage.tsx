@@ -353,7 +353,7 @@ export const ProcurementPage: React.FC = () => {
         <div className="bg-white p-5 rounded-xl border border-border shadow-xs">
           <div className="text-xs font-semibold text-text-muted uppercase">Total Requests</div>
           <div className="text-2xl font-bold text-gray-900 mt-2">
-            {summary ? ((summary as any).total_purchase_requests ?? (summary as any).pending_requests ?? 0) : 0}
+            {Math.max(requests.length, (summary as any)?.total_purchase_requests ?? (summary as any)?.total_requests ?? 0)}
           </div>
           <div className="text-xs text-emerald-600 font-medium mt-1">Lifecycle audit logged</div>
         </div>
