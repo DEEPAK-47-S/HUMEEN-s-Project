@@ -53,7 +53,7 @@ export const LoginPage: React.FC = () => {
               <img
                 src="/humeen-logo.png"
                 alt="HUMEEN OS Emblem"
-                className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-2xl object-contain bg-[#0002D5] p-2 shadow-xl border border-white/20"
+                className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 object-contain drop-shadow-lg"
               />
               <span className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white">
                 HUMEEN OS
