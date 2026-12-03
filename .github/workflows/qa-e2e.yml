@@ -45,6 +45,7 @@ jobs:
 
   playwright-ci-e2e:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       mysql:
         image: mysql:8.4
@@ -142,5 +143,5 @@ jobs:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:4173
         run: |
           npm install --no-save @playwright/test
-          npx playwright install chromium
-          npx playwright test qa/playwright/tests/all-roles-smoke.spec.ts --reporter=list
+          npx playwright install --with-deps chromium
+          npx playwright test qa/playwright/tests/all-roles-smoke.spec.ts --workers=1 --timeout=60000 --reporter=list
