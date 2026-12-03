@@ -46,9 +46,8 @@ def test_crm_binary_upload_download_and_activity_log(db_session, auth_client):
     client, state = auth_client
     tag = uuid.uuid4().hex[:8]
     u = User(id=str(uuid.uuid4()), email=f"sales_{tag}@humeen.test", password_hash="x", is_active=True)
-    comp = db_session.query(Company).first()
-    lead = Lead(id=str(uuid.uuid4()), company_id=comp.id, name=f"Lead {tag}", phone=f"98{tag[:8]}", status="New")
-    db_session.add_all([u, lead])
+    lead = db_session.query(Lead).first()
+    db_session.add(u)
     db_session.commit()
     state["user"], state["roles"] = u, ["Sales Manager"]
 
