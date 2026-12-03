@@ -95,3 +95,10 @@ def test_finance_fixed_assets_lifecycle(db_session, auth_client):
     assert client.post(f"/api/v1/finance/assets/{aid}/maintenance", json={"cost": 2500, "description": "Battery"}).status_code == 200
     assert client.post("/api/v1/finance/assets/depreciation", json={}).status_code == 200
     assert client.post("/api/v1/finance/assets/dispose", json={"asset_id": aid, "disposal_value": 5000, "reason": "End of life"}).status_code == 200
+
+    # Finance statements & GST summary + RBAC check
+    assert client.get("/api/v1/finance/profit-loss").status_code == 200
+    assert client.get("/api/v1/finance/balance-sheet").status_code == 200
+    assert client.get("/api/v1/finance/gst/summary").status_code == 200
+    state["roles"] = ["Employee"]
+    assert client.get("/api/v1/finance/profit-loss").status_code == 403
