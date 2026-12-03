@@ -185,6 +185,32 @@ def get_founder_analytics(
         b_code = branches.get(i.branch_id, "HQ")
         rev_by_branch[b_code] = rev_by_branch.get(b_code, 0.0) + float(i.total_amount or 0)
 
+    def _bucket_key(d: Optional[date]) -> str:
+        if not d:
+            return "Unknown"
+        if period == "daily":
+            return d.strftime("%Y-%m-%d")
+        if period == "yearly":
+            return d.strftime("%Y")
+        return d.strftime("%Y-%m")
+
+    trend_map: Dict[str, Dict[str, float]] = {}
+    for i in invoices:
+        bk = _bucket_key(getattr(i, "issue_date", None))
+        if bk not in trend_map:
+            trend_map[bk] = {"invoiced": 0.0, "collected": 0.0}
+        trend_map[bk]["invoiced"] += float(i.total_amount or 0)
+    for p in payments:
+        bk = _bucket_key(getattr(p, "payment_date", None))
+        if bk not in trend_map:
+            trend_map[bk] = {"invoiced": 0.0, "collected": 0.0}
+        trend_map[bk]["collected"] += float(p.amount or 0)
+    revenue_trend = [
+        {"label": k, "invoiced": round(v["invoiced"], 2), "collected": round(v["collected"], 2)}
+        for k, v in sorted(trend_map.items())
+        if k != "Unknown"
+    ]
+
     timeline_rows = audit_q.order_by(AuditLog.created_at.desc()).limit(25).all()
     timeline_events = [
         {
@@ -225,5 +251,6 @@ def get_founder_analytics(
             "invoices_by_status": count_by(invoices, lambda i: i.status),
             "tickets_by_status": count_by(tickets, lambda t: t.status),
         },
+        "revenue_trend": revenue_trend,
         "timeline_events": timeline_events,
     }

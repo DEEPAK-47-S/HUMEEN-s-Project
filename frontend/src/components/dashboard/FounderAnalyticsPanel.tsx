@@ -35,6 +35,7 @@ interface FounderAnalyticsData {
     open_tickets: number;
   };
   pie_charts: Record<string, PieSlice[]>;
+  revenue_trend?: { label: string; invoiced: number; collected: number }[];
   timeline_events: TimelineEvent[];
 }
 
@@ -293,21 +294,23 @@ export const FounderAnalyticsPanel: React.FC = () => {
                 <line x1="20" y1="90" x2="305" y2="90" stroke="#e2e8f0" strokeWidth="1" />
                 <line x1="20" y1="50" x2="305" y2="50" stroke="#f1f5f9" strokeWidth="1" strokeDasharray="3 3" />
                 {(() => {
-                  const inv = Number(analytics?.summary?.invoiced_revenue || 0);
-                  const col = Number(analytics?.summary?.paid_revenue || 0);
-                  const maxV = Math.max(inv, col, 1);
-                  const invY = inv > 0 ? Math.round(90 - (inv / maxV) * 68) : 90;
-                  const colY = col > 0 ? Math.round(90 - (col / maxV) * 68) : 90;
-                  const invPts = inv > 0
-                    ? `25,90 80,${Math.round(90 - (inv / maxV) * 20)} 135,${Math.round(90 - (inv / maxV) * 35)} 190,${Math.round(90 - (inv / maxV) * 50)} 245,${Math.round(90 - (inv / maxV) * 60)} 300,${invY}`
-                    : '25,90 300,90';
-                  const colPts = col > 0
-                    ? `25,90 80,${Math.round(90 - (col / maxV) * 16)} 135,${Math.round(90 - (col / maxV) * 28)} 190,${Math.round(90 - (col / maxV) * 42)} 245,${Math.round(90 - (col / maxV) * 52)} 300,${colY}`
-                    : '25,90 300,90';
+                  const series = analytics?.revenue_trend || [];
+                  if (series.length === 0) {
+                    return (
+                      <>
+                        <polyline fill="none" stroke="#2563eb" strokeWidth="2.5" points="25,90 300,90" />
+                        <polyline fill="none" stroke="#10b981" strokeWidth="2.5" points="25,90 300,90" />
+                      </>
+                    );
+                  }
+                  const maxV = Math.max(...series.map((s) => Math.max(s.invoiced, s.collected)), 1);
+                  const stepX = series.length > 1 ? 275 / (series.length - 1) : 0;
+                  const invPts = series.map((s, idx) => `${Math.round(25 + idx * stepX)},${Math.round(90 - (s.invoiced / maxV) * 68)}`).join(' ');
+                  const colPts = series.map((s, idx) => `${Math.round(25 + idx * stepX)},${Math.round(90 - (s.collected / maxV) * 68)}`).join(' ');
                   return (
                     <>
-                      <polyline fill="none" stroke="#2563eb" strokeWidth="2.5" points={invPts} />
-                      <polyline fill="none" stroke="#10b981" strokeWidth="2.5" points={colPts} />
+                      <polyline fill="none" stroke="#2563eb" strokeWidth="2.5" points={series.length === 1 ? `25,${Math.round(90 - (series[0].invoiced / maxV) * 68)} 300,${Math.round(90 - (series[0].invoiced / maxV) * 68)}` : invPts} />
+                      <polyline fill="none" stroke="#10b981" strokeWidth="2.5" points={series.length === 1 ? `25,${Math.round(90 - (series[0].collected / maxV) * 68)} 300,${Math.round(90 - (series[0].collected / maxV) * 68)}` : colPts} />
                     </>
                   );
                 })()}
