@@ -188,7 +188,18 @@ export const EmployeesPage: React.FC = () => {
             {Object.entries(hrReports20).map(([k, v]: [string, any]) => (
               <div key={k} className="border border-border rounded-lg p-3 text-xs">
                 <div className="font-bold text-navy uppercase text-[11px] mb-1">{k.replace(/_/g, ' ')}</div>
-                <pre className="text-[11px] bg-bg-main p-2 rounded overflow-x-auto">{JSON.stringify(v, null, 2)}</pre>
+                <div className="space-y-1 text-xs">
+                  {v && typeof v === 'object' ? (
+                    Object.entries(v).map(([rk, rv]) => (
+                      <div key={rk} className="flex items-center justify-between py-0.5 border-b border-border/50 last:border-0">
+                        <span className="text-text-muted capitalize">{rk.replace(/_/g, ' ')}</span>
+                        <span className="font-semibold text-navy">{typeof rv === 'object' ? JSON.stringify(rv) : String(rv)}</span>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="font-semibold text-navy">{String(v)}</div>
+                  )}
+                </div>
               </div>
             ))}
           </div>
