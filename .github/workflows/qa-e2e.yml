@@ -42,7 +42,7 @@ jobs:
         run: alembic upgrade head
       - name: Run HRM Documents & Notifications + Client Creation/IDOR pytest
         working-directory: backend
-        run: pytest tests/test_hrm_documents_and_notifications.py tests/test_client_creation_and_portal_idor.py -v
+        run: pytest tests/test_hrm_documents_and_notifications.py tests/test_client_creation_and_portal_idor.py tests/test_finance_assets_and_crm_docs.py -v
 
   playwright-ci-e2e:
     runs-on: ubuntu-latest
