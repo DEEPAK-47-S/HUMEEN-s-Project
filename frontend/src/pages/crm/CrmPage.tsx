@@ -59,6 +59,7 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
   const [leadDocs, setLeadDocs] = useState<any[]>([]);
   const [docForm, setDocForm] = useState({ title: '', category: 'General' });
   const [docFile, setDocFile] = useState<File | null>(null);
+  const [clientForm, setClientForm] = useState({ company_name: '', contact_person: '', email: '', phone: '', portal_password: '' });
   const [summary, setSummary] = useState<CrmSummary | null>(null);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [stages, setStages] = useState<Stage[]>([]);
@@ -563,6 +564,24 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
       {/* Clients Table */}
       {tab === 'clients' && (
         <div className="bg-white border border-border rounded-xl overflow-hidden shadow-xs">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!clientForm.company_name.trim()) return;
+              await api.post('/crm/clients', clientForm);
+              setClientForm({ company_name: '', contact_person: '', email: '', phone: '', portal_password: '' });
+              const res = await api.get<Client[]>('/crm/clients').catch(() => ({ data: [] }));
+              setClients(res.data || []);
+            }}
+            className="p-3 border-b border-border grid grid-cols-1 sm:grid-cols-6 gap-2 bg-gray-50"
+          >
+            <input placeholder="Company Name *" value={clientForm.company_name} onChange={(e) => setClientForm({ ...clientForm, company_name: e.target.value })} className="px-2.5 py-1.5 text-xs border border-border rounded-lg bg-white" required />
+            <input placeholder="Contact Person" value={clientForm.contact_person} onChange={(e) => setClientForm({ ...clientForm, contact_person: e.target.value })} className="px-2.5 py-1.5 text-xs border border-border rounded-lg bg-white" />
+            <input type="email" placeholder="Portal Email (Username)" value={clientForm.email} onChange={(e) => setClientForm({ ...clientForm, email: e.target.value })} className="px-2.5 py-1.5 text-xs border border-border rounded-lg bg-white" />
+            <input placeholder="Phone" value={clientForm.phone} onChange={(e) => setClientForm({ ...clientForm, phone: e.target.value })} className="px-2.5 py-1.5 text-xs border border-border rounded-lg bg-white" />
+            <input type="password" placeholder="Portal Password" value={clientForm.portal_password} onChange={(e) => setClientForm({ ...clientForm, portal_password: e.target.value })} className="px-2.5 py-1.5 text-xs border border-border rounded-lg bg-white" />
+            <button type="submit" className="px-3 py-1.5 bg-primary text-white text-xs font-semibold rounded-lg">Add Client</button>
+          </form>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-surface-secondary text-text-muted font-semibold uppercase border-b border-border">

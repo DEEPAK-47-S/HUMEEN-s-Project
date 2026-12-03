@@ -1004,3 +1004,59 @@ def delete_lead_document(
     db.delete(doc)
     db.commit()
     return {"deleted": True, "id": doc_id}
+
+
+@router.post("/clients", summary="Create a client and optional Client Portal login")
+def create_client_with_portal(
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    import uuid
+    from app.models.crm import Client
+    from app.models.identity import Role, UserRole
+    from app.core.security import get_password_hash
+
+    company_name = (payload.get("company_name") or "").strip()
+    if not company_name:
+        raise HTTPException(status_code=422, detail="company_name is required")
+    email = (payload.get("email") or "").strip().lower() or None
+    client = Client(
+        id=str(uuid.uuid4()),
+        company_name=company_name,
+        contact_person=(payload.get("contact_person") or "").strip() or None,
+        email=email,
+        phone=(payload.get("phone") or "").strip() or None,
+        status="Active",
+    )
+    db.add(client)
+
+    portal_created = False
+    portal_password = (payload.get("portal_password") or "").strip()
+    if email and portal_password:
+        existing_user = db.query(User).filter(User.email == email).first()
+        if not existing_user:
+            u = User(
+                id=str(uuid.uuid4()),
+                email=email,
+                password_hash=get_password_hash(portal_password),
+                is_active=True,
+            )
+            db.add(u)
+            db.flush()
+            role = db.query(Role).filter(Role.name == "Client").first()
+            if not role:
+                role = Role(id=str(uuid.uuid4()), name="Client")
+                db.add(role)
+                db.flush()
+            db.add(UserRole(id=str(uuid.uuid4()), user_id=u.id, role_id=role.id))
+            portal_created = True
+
+    db.commit()
+    db.refresh(client)
+    return {
+        "id": client.id,
+        "company_name": client.company_name,
+        "email": client.email,
+        "portal_login_created": portal_created,
+    }
