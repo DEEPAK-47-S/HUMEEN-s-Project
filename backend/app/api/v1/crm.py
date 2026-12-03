@@ -898,35 +898,57 @@ def list_lead_documents(
     ]
 
 
-@router.post("/leads/{lead_id}/documents", summary="Attach a document to a lead")
-def create_lead_document(
+@router.post("/leads/{lead_id}/documents", summary="Upload a binary document to a lead")
+async def create_lead_document(
     lead_id: str,
-    payload: dict,
+    title: str = Form(...),
+    category: str = Form("General"),
+    notes: Optional[str] = Form(None),
+    file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    from app.models.crm import LeadDocument
+    import os, uuid
+    from pathlib import Path
+    from app.models.crm import LeadDocument, LeadActivity
+
     lead = db.query(Lead).filter(Lead.id == lead_id).first()
     if not lead:
         raise HTTPException(status_code=404, detail="Lead not found")
-    title = (payload.get("title") or "").strip()
-    file_name = (payload.get("file_name") or "").strip()
-    file_url = (payload.get("file_url") or "").strip()
-    if not title or not file_name or not file_url:
-        raise HTTPException(status_code=422, detail="title, file_name, and file_url are required")
+
+    orig_name = os.path.basename(file.filename or "document.pdf")
+    ext = os.path.splitext(orig_name)[1].lower()
+    if ext not in {".pdf", ".png", ".jpg", ".jpeg", ".webp"}:
+        raise HTTPException(status_code=400, detail=f"Invalid file type {ext}")
+    content = await file.read()
+    if len(content) == 0 or len(content) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File size must be between 1 byte and 5 MB")
+
+    base_upload = Path(os.getenv("RAILWAY_VOLUME_MOUNT_PATH") or os.getenv("UPLOAD_DIR") or "uploads")
+    upload_dir = base_upload / "crm_documents" / lead_id
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    stored_path = upload_dir / f"{uuid.uuid4().hex}_{orig_name}"
+    stored_path.write_bytes(content)
+
     doc = LeadDocument(
         lead_id=lead_id,
-        client_id=payload.get("client_id") or getattr(lead, "converted_client_id", None),
-        title=title,
-        category=(payload.get("category") or "General").strip(),
-        file_name=file_name,
-        file_url=file_url,
-        file_size=payload.get("file_size"),
-        mime_type=payload.get("mime_type"),
-        notes=payload.get("notes"),
+        client_id=getattr(lead, "converted_client_id", None),
+        title=title.strip(),
+        category=category.strip(),
+        file_name=orig_name,
+        file_url=str(stored_path),
+        file_size=len(content),
+        mime_type=file.content_type,
+        notes=notes,
         uploaded_by=current_user.id,
     )
     db.add(doc)
+    db.add(LeadActivity(
+        lead_id=lead_id,
+        user_id=current_user.id,
+        activity_type="Document",
+        summary=f"Uploaded document: {title.strip()} ({orig_name})",
+    ))
     db.commit()
     db.refresh(doc)
     return {
@@ -935,9 +957,29 @@ def create_lead_document(
         "title": doc.title,
         "category": doc.category,
         "file_name": doc.file_name,
-        "file_url": doc.file_url,
+        "file_size": doc.file_size,
         "created_at": doc.created_at.isoformat() if doc.created_at else None,
     }
+
+
+@router.get("/leads/{lead_id}/documents/{doc_id}/download", summary="Authorized download of lead document")
+def download_lead_document(
+    lead_id: str,
+    doc_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from pathlib import Path
+    from fastapi.responses import FileResponse
+    from app.models.crm import LeadDocument
+
+    doc = db.query(LeadDocument).filter(LeadDocument.id == doc_id, LeadDocument.lead_id == lead_id).first()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+    p = Path(doc.file_url)
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="Stored file not found")
+    return FileResponse(path=str(p), filename=doc.file_name)
 
 
 @router.delete("/leads/{lead_id}/documents/{doc_id}", summary="Delete a lead document")

@@ -57,7 +57,8 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
   const [tab, setTab] = useState<'overview' | 'leads' | 'pipeline' | 'clients' | 'future' | 'proposals' | 'segments' | 'reports13' | 'documents'>(initialTab);
   const [docLeadId, setDocLeadId] = useState<string>('');
   const [leadDocs, setLeadDocs] = useState<any[]>([]);
-  const [docForm, setDocForm] = useState({ title: '', category: 'General', file_name: '', file_url: '' });
+  const [docForm, setDocForm] = useState({ title: '', category: 'General' });
+  const [docFile, setDocFile] = useState<File | null>(null);
   const [summary, setSummary] = useState<CrmSummary | null>(null);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [stages, setStages] = useState<Stage[]>([]);
@@ -645,19 +646,23 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
-                  if (!docForm.title || !docForm.file_name || !docForm.file_url) return;
-                  await api.post(`/crm/leads/${docLeadId}/documents`, docForm);
-                  setDocForm({ title: '', category: 'General', file_name: '', file_url: '' });
+                  if (!docForm.title || !docFile) return;
+                  const fd = new FormData();
+                  fd.append('title', docForm.title);
+                  fd.append('category', docForm.category || 'General');
+                  fd.append('file', docFile);
+                  await api.post(`/crm/leads/${docLeadId}/documents`, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+                  setDocForm({ title: '', category: 'General' });
+                  setDocFile(null);
                   const res = await api.get<any[]>(`/crm/leads/${docLeadId}/documents`).catch(() => ({ data: [] }));
                   setLeadDocs(res.data || []);
                 }}
-                className="grid grid-cols-1 md:grid-cols-5 gap-2"
+                className="grid grid-cols-1 md:grid-cols-4 gap-2"
               >
                 <input placeholder="Title" value={docForm.title} onChange={(e) => setDocForm({ ...docForm, title: e.target.value })} className="px-2.5 py-1.5 text-xs border border-border rounded-lg" required />
                 <input placeholder="Category" value={docForm.category} onChange={(e) => setDocForm({ ...docForm, category: e.target.value })} className="px-2.5 py-1.5 text-xs border border-border rounded-lg" />
-                <input placeholder="File name" value={docForm.file_name} onChange={(e) => setDocForm({ ...docForm, file_name: e.target.value })} className="px-2.5 py-1.5 text-xs border border-border rounded-lg" required />
-                <input placeholder="File URL" value={docForm.file_url} onChange={(e) => setDocForm({ ...docForm, file_url: e.target.value })} className="px-2.5 py-1.5 text-xs border border-border rounded-lg" required />
-                <button type="submit" className="px-3 py-1.5 bg-primary text-white text-xs font-semibold rounded-lg">Attach Document</button>
+                <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" onChange={(e) => setDocFile(e.target.files?.[0] || null)} className="text-xs" required />
+                <button type="submit" className="px-3 py-1.5 bg-primary text-white text-xs font-semibold rounded-lg">Upload Document</button>
               </form>
               <div className="space-y-2">
                 {leadDocs.length === 0 ? (
@@ -670,7 +675,16 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
                         <span className="text-text-muted">({d.category} · {d.file_name})</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <a href={d.file_url} target="_blank" rel="noreferrer" className="text-primary underline">Open</a>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const res = await api.get(`/crm/leads/${docLeadId}/documents/${d.id}/download`, { responseType: 'blob' });
+                            window.open(URL.createObjectURL(res.data), '_blank');
+                          }}
+                          className="text-primary underline"
+                        >
+                          Download
+                        </button>
                         <button
                           onClick={async () => {
                             await api.delete(`/crm/leads/${docLeadId}/documents/${d.id}`);
