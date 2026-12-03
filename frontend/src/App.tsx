@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore } from './stores/authStore';
 import { Navbar } from './components/layout/Navbar';
@@ -47,6 +47,35 @@ import { NotFoundPage } from './pages/NotFoundPage';
 
 const ProtectedLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const token = useAuthStore((state) => state.token);
+  useEffect(() => {
+    if (!token) return;
+    const apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+    const wsBase = apiBase
+      ? apiBase.replace(/^http/, 'ws')
+      : `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}`;
+    let ws: WebSocket | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const connect = () => {
+      try {
+        ws = new WebSocket(`${wsBase}/ws/updates`);
+        ws.onmessage = (e) => {
+          try {
+            window.dispatchEvent(new CustomEvent('humeen:ws', { detail: JSON.parse(e.data) }));
+          } catch {
+            window.dispatchEvent(new CustomEvent('humeen:ws', { detail: e.data }));
+          }
+        };
+        ws.onclose = () => {
+          timer = setTimeout(connect, 5000);
+        };
+      } catch {}
+    };
+    connect();
+    return () => {
+      if (timer) clearTimeout(timer);
+      ws?.close();
+    };
+  }, [token]);
 
   if (!token) {
     return <Navigate to="/login" replace />;
