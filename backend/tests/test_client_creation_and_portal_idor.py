@@ -95,8 +95,8 @@ def test_client_a_b_invoice_isolation(db_session, auth_client):
     db_session.add_all([u_a, u_b, c_a, c_b])
     db_session.flush()
 
-    inv_a = Invoice(id=str(uuid.uuid4()), invoice_number=f"INV-A-{tag}", client_id=c_a.id, client_name="Client A", total_amount=Decimal("1000.00"), status="Sent")
-    inv_b = Invoice(id=str(uuid.uuid4()), invoice_number=f"INV-B-{tag}", client_id=c_b.id, client_name="Client B", total_amount=Decimal("2000.00"), status="Sent")
+    inv_a = Invoice(id=str(uuid.uuid4()), company_id=comp.id, invoice_number=f"INV-A-{tag}", client_id=c_a.id, client_name="Client A", total_amount=Decimal("1000.00"), status="Sent")
+    inv_b = Invoice(id=str(uuid.uuid4()), company_id=comp.id, invoice_number=f"INV-B-{tag}", client_id=c_b.id, client_name="Client B", total_amount=Decimal("2000.00"), status="Sent")
     db_session.add_all([inv_a, inv_b])
     db_session.commit()
 
