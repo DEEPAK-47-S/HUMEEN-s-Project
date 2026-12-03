@@ -143,4 +143,4 @@ jobs:
         run: |
           npm install --no-save @playwright/test
           npx playwright install chromium
-          npx playwright test qa/playwright/tests/all-roles-smoke.spec.ts --config=qa/playwright/playwright.config.ts --reporter=list
+          npx playwright test qa/playwright/tests/all-roles-smoke.spec.ts --reporter=list
