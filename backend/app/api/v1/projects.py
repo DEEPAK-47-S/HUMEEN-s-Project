@@ -49,7 +49,7 @@ def list_projects(
     role_names = {r.name for r in (getattr(current_user, "roles", None) or [])}
     if "Client" in role_names and not role_names.intersection({"Founder", "Super Admin", "Branch Manager", "Project Manager", "HR Manager", "Finance Manager", "Sales Manager", "Team Lead", "Employee"}):
         from app.models.crm import Client
-        client = db.query(Client).filter((Client.email == current_user.email) | (Client.user_id == current_user.id)).first()
+        client = db.query(Client).filter(Client.email == current_user.email).first()
         if not client:
             return []
         query = query.filter(Project.client_id == client.id)
