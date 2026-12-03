@@ -130,8 +130,28 @@ jobs:
       - name: Start FastAPI backend
         working-directory: backend
         run: |
-          nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/backend.log 2>&1 &
+          PYTHONUNBUFFERED=1 nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/backend.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/health && break || sleep 1; done
+      - name: Preflight direct API login for Founder (no secrets printed)
+        run: |
+          python - << 'EOF'
+          import os, urllib.request, json
+          email = os.environ["QA_FOUNDER_EMAIL"]
+          pw = os.environ["QA_FOUNDER_PASSWORD"]
+          req = urllib.request.Request(
+              "http://127.0.0.1:8000/api/v1/auth/login",
+              data=json.dumps({"email": email, "password": pw}).encode(),
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=10) as r:
+                  body = json.loads(r.read().decode())
+                  print("DIRECT LOGIN HTTP:", r.status, "has_token:", bool(body.get("access_token")))
+          except urllib.error.HTTPError as e:
+              print("DIRECT LOGIN FAILED HTTP:", e.code, e.read().decode())
+              raise
+          EOF
       - name: Build & start frontend
         working-directory: frontend
         env:
