@@ -159,7 +159,8 @@ jobs:
         env:
           VITE_API_URL: http://127.0.0.1:8000
         run: |
-          echo "VITE_API_URL=http://127.0.0.1:8000" > .env.production.local
+          rm -f .env .env.local .env.production .env.production.local
+          echo "VITE_API_URL=http://127.0.0.1:8000" > .env.production
           npm ci
           npm run build
           nohup npx vite preview --host 127.0.0.1 --port 4173 > /tmp/frontend.log 2>&1 &
