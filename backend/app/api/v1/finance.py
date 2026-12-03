@@ -679,3 +679,38 @@ def download_my_client_invoice_pdf(
     if not inv:
         raise HTTPException(status_code=403, detail="Not authorized to access this invoice")
     return get_invoice_pdf(invoice_id=invoice_id, current_user=current_user, db=db)
+
+
+@router.get("/profit-loss", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager", "Branch Manager"]))], summary="Profit and Loss statement from MySQL")
+def get_profit_and_loss(db: Session = Depends(get_db)):
+    from sqlalchemy import func as _func
+    comp_id = _get_company_id(db)
+    total_revenue = float(db.query(_func.coalesce(_func.sum(Invoice.total_amount), 0)).filter(Invoice.company_id == comp_id, Invoice.status != "Cancelled").scalar() or 0)
+    total_collected = float(db.query(_func.coalesce(_func.sum(Invoice.paid_amount), 0)).filter(Invoice.company_id == comp_id, Invoice.status != "Cancelled").scalar() or 0)
+    return {
+        "company_id": comp_id,
+        "total_revenue": total_revenue,
+        "total_collected": total_collected,
+        "receivables": max(0.0, total_revenue - total_collected),
+    }
+
+
+@router.get("/balance-sheet", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager", "Branch Manager"]))], summary="Balance Sheet summary from MySQL")
+def get_balance_sheet(db: Session = Depends(get_db)):
+    from sqlalchemy import func as _func
+    comp_id = _get_company_id(db)
+    total_receivables = float(db.query(_func.coalesce(_func.sum(Invoice.total_amount - Invoice.paid_amount), 0)).filter(Invoice.company_id == comp_id, Invoice.status != "Cancelled").scalar() or 0)
+    return {
+        "company_id": comp_id,
+        "assets": {"accounts_receivable": max(0.0, total_receivables)},
+        "liabilities": {},
+    }
+
+
+@router.get("/gst/summary", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager", "Branch Manager"]))], summary="GST summary from MySQL")
+def get_gst_summary(db: Session = Depends(get_db)):
+    from sqlalchemy import func as _func
+    comp_id = _get_company_id(db)
+    taxable = float(db.query(_func.coalesce(_func.sum(Invoice.subtotal), 0)).filter(Invoice.company_id == comp_id, Invoice.status != "Cancelled").scalar() or 0)
+    gst_total = float(db.query(_func.coalesce(_func.sum(Invoice.tax_amount), 0)).filter(Invoice.company_id == comp_id, Invoice.status != "Cancelled").scalar() or 0)
+    return {"company_id": comp_id, "taxable_value": taxable, "total_gst": gst_total}
