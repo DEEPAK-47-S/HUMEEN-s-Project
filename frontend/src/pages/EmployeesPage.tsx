@@ -186,19 +186,6 @@ export const EmployeesPage: React.FC = () => {
 
         {canRegisterEmployee && (
           <div className="flex items-center space-x-2">
-            <button
-              type="button"
-              onClick={async () => {
-                if (!hrReports20) {
-                  const res = await api.get('/hr/analytics/reports/all-20');
-                  setHrReports20(res.data);
-                }
-                setShowHrReports((v) => !v);
-              }}
-              className="inline-flex items-center space-x-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-3 py-2 rounded-lg text-xs font-semibold transition-colors"
-            >
-              <span>{showHrReports ? 'Hide 20 HR Reports' : '20 HR Reports'}</span>
-            </button>
             <button 
               onClick={() => setShowAddModal(true)}
               className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-xs font-semibold shadow-xs transition-colors"
