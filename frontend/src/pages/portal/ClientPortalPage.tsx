@@ -30,7 +30,7 @@ export const ClientPortalPage: React.FC = () => {
       );
       setTasksByProj(taskMap);
       const [invRes, tickRes] = await Promise.all([
-        api.get<any[]>('/finance/invoices').catch(() => ({ data: [] })),
+        api.get<any[]>('/finance/portal/my-invoices').catch(() => ({ data: [] })),
         api.get<any[]>('/support/tickets').catch(() => ({ data: [] })),
       ]);
       setInvoices(invRes.data || []);
@@ -192,7 +192,7 @@ export const ClientPortalPage: React.FC = () => {
                 </div>
                 <button
                   onClick={async () => {
-                    const res = await api.get(`/finance/invoices/${inv.id}/pdf`, { responseType: 'blob' });
+                    const res = await api.get(`/finance/portal/my-invoices/${inv.id}/pdf`, { responseType: 'blob' });
                     const url = URL.createObjectURL(res.data);
                     window.open(url, '_blank');
                   }}

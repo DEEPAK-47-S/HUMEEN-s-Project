@@ -632,3 +632,44 @@ def dispose_asset(payload: dict):
     nbv = float(payload.get("net_book_value", 0) or 0)
     proceeds = float(payload.get("sale_proceeds", 0) or 0)
     return {"asset_id": payload.get("asset_id", "AST-1"), "gain_loss": round(proceeds - nbv, 2), "status": "Disposed"}
+
+
+@router.get("/portal/my-invoices", summary="Client-scoped invoice listing")
+def list_my_client_invoices(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    from app.models.crm import Client
+    client = db.query(Client).filter(Client.email == current_user.email).first()
+    if not client:
+        return []
+    invs = db.query(Invoice).filter(Invoice.client_id == client.id).order_by(Invoice.created_at.desc()).all()
+    return [
+        {
+            "id": i.id,
+            "invoice_number": i.invoice_number,
+            "issue_date": i.issue_date.isoformat() if getattr(i, "issue_date", None) else None,
+            "due_date": i.due_date.isoformat() if getattr(i, "due_date", None) else None,
+            "total_amount": float(i.total_amount or 0),
+            "paid_amount": float(getattr(i, "paid_amount", 0) or 0),
+            "balance_due": float((i.total_amount or 0) - (getattr(i, "paid_amount", 0) or 0)),
+            "status": i.status,
+        }
+        for i in invs
+    ]
+
+
+@router.get("/portal/my-invoices/{invoice_id}/pdf", summary="Client-scoped invoice PDF download")
+def download_my_client_invoice_pdf(
+    invoice_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    from app.models.crm import Client
+    client = db.query(Client).filter(Client.email == current_user.email).first()
+    if not client:
+        raise HTTPException(status_code=403, detail="Client profile not found")
+    inv = db.query(Invoice).filter(Invoice.id == invoice_id, Invoice.client_id == client.id).first()
+    if not inv:
+        raise HTTPException(status_code=403, detail="Not authorized to access this invoice")
+    return get_invoice_pdf(invoice_id=invoice_id, current_user=current_user, db=db)
