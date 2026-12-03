@@ -318,6 +318,14 @@ async def upload_employee_document(
     content = await file.read()
     if len(content) == 0 or len(content) > MAX_DOC_BYTES:
         raise HTTPException(status_code=400, detail="File size must be between 1 byte and 5 MB")
+    sig_ok = (
+        (ext == ".pdf" and content.startswith(b"%PDF-"))
+        or (ext == ".png" and content.startswith(b"\x89PNG\r\n\x1a\n"))
+        or (ext in {".jpg", ".jpeg"} and content.startswith(b"\xff\xd8\xff"))
+        or (ext == ".webp" and content[:4] == b"RIFF" and content[8:12] == b"WEBP")
+    )
+    if not sig_ok:
+        raise HTTPException(status_code=400, detail="File content does not match declared file extension")
 
     upload_dir = Path("uploads") / "employee_documents" / employee_id
     upload_dir.mkdir(parents=True, exist_ok=True)

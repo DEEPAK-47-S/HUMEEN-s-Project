@@ -64,11 +64,13 @@ export const EmployeesPage: React.FC = () => {
     setLoading(true);
     Promise.all([
       api.get<Employee[]>('/employees'),
-      api.get<Branch[]>('/branches')
+      api.get<Branch[]>('/branches'),
+      api.get<any[]>('/employees/me/notifications').catch(() => ({ data: [] })),
     ])
-      .then(([empRes, branchRes]) => {
+      .then(([empRes, branchRes, notifRes]) => {
         setEmployees(empRes.data);
         setBranches(branchRes.data);
+        setNotifications(notifRes.data || []);
         if (branchRes.data.length > 0 && !form.branch_id) {
           setForm(prev => ({ ...prev, branch_id: branchRes.data[0].id }));
         }
@@ -199,6 +201,53 @@ export const EmployeesPage: React.FC = () => {
           <span>{successAlert}</span>
         </div>
       )}
+
+      {/* Employee Notifications Bar */}
+      <div className="bg-white border border-border rounded-xl p-3 text-xs space-y-2">
+        <div className="flex items-center justify-between">
+          <span className="font-bold text-navy">
+            My Notifications ({notifications.filter((n) => !n.is_read).length} unread)
+          </span>
+          {notifications.some((n) => !n.is_read) && (
+            <button
+              type="button"
+              onClick={async () => {
+                await api.patch('/employees/me/notifications/read-all');
+                setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+              }}
+              className="text-primary font-semibold hover:underline"
+            >
+              Mark all as read
+            </button>
+          )}
+        </div>
+        {notifications.length === 0 ? (
+          <p className="text-text-muted">No notifications yet.</p>
+        ) : (
+          <div className="max-h-28 overflow-y-auto space-y-1">
+            {notifications.slice(0, 5).map((n) => (
+              <div key={n.id} className={`flex items-center justify-between p-1.5 rounded border ${n.is_read ? 'bg-gray-50 border-border' : 'bg-blue-50/50 border-blue-200'}`}>
+                <div>
+                  <span className="font-semibold text-navy">{n.title}</span>
+                  {n.message && <span className="text-text-muted"> — {n.message}</span>}
+                </div>
+                {!n.is_read && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await api.patch(`/employees/me/notifications/${n.id}/read`);
+                      setNotifications((prev) => prev.map((x) => (x.id === n.id ? { ...x, is_read: true } : x)));
+                    }}
+                    className="text-primary hover:underline ml-2 shrink-0"
+                  >
+                    Mark read
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Filter and Search */}
       <div className="flex items-center justify-between bg-white border border-border rounded-xl p-4 shadow-xs">
