@@ -164,8 +164,8 @@ export const ClientPortalPage: React.FC = () => {
         <div className="flex gap-2 border-b border-border pb-2 mt-4">
           {[
             { id: 'projects', label: `Projects (${projects.length})` },
-            { id: 'invoices', label: `Invoices (${invoices.length})` },
-            { id: 'tickets', label: `Support Tickets (${tickets.length})` },
+            { id: 'invoices', label: `Invoices (${invoices?.length ?? 0})` },
+            { id: 'tickets', label: `Support Tickets (${tickets?.length ?? 0})` },
           ].map((t) => (
             <button
               key={t.id}

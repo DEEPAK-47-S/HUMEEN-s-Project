@@ -819,7 +819,7 @@ export const FounderCommandCenterPage: React.FC = () => {
           <div className="p-3 rounded-lg border border-emerald-200 bg-emerald-50/40">
             <div className="font-semibold text-emerald-800 flex items-center space-x-1.5">
               <Database className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Database (SQLite)</span>
+              <span>Database (MySQL 8.4)</span>
             </div>
             <div className="text-[11px] text-emerald-700 mt-1">
               Alembic Migrations 100% Passed
