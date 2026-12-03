@@ -327,7 +327,8 @@ async def upload_employee_document(
     if not sig_ok:
         raise HTTPException(status_code=400, detail="File content does not match declared file extension")
 
-    upload_dir = Path("uploads") / "employee_documents" / employee_id
+    base_upload = Path(os.getenv("RAILWAY_VOLUME_MOUNT_PATH") or os.getenv("UPLOAD_DIR") or "uploads")
+    upload_dir = base_upload / "employee_documents" / employee_id
     upload_dir.mkdir(parents=True, exist_ok=True)
     stored_name = f"{uuid.uuid4().hex}_{orig_name}"
     stored_path = upload_dir / stored_name
