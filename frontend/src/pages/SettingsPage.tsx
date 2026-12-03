@@ -119,6 +119,113 @@ export const SettingsPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {user?.roles?.includes('Super Admin') && <SuperAdminDataFeedCard />}
+    </div>
+  );
+};
+
+const SuperAdminDataFeedCard: React.FC = () => {
+  const [empCount, setEmpCount] = useState(120);
+  const [months, setMonths] = useState(24);
+  const [preview, setPreview] = useState<any>(null);
+  const [history, setHistory] = useState<any[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const loadHistory = async () => {
+    try {
+      const res = await api.get('/auth/data-feed/history');
+      setHistory(res.data || []);
+    } catch {
+      setHistory([]);
+    }
+  };
+
+  useEffect(() => {
+    loadHistory();
+  }, []);
+
+  const handlePreview = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const res = await api.post('/auth/data-feed/preview', { employee_count: empCount, months });
+      setPreview(res.data);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleImport = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const res = await api.post('/auth/data-feed/import', { employee_count: empCount, months });
+      setMsg(`Imported batch ${res.data.batch_tag}: ${res.data.employees_created} employees, ${res.data.invoices_created} invoices.`);
+      setPreview(null);
+      loadHistory();
+    } catch (err: any) {
+      setMsg(err?.response?.data?.detail || 'Import failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRollback = async (tag: string) => {
+    setBusy(true);
+    try {
+      const res = await api.post(`/auth/data-feed/rollback/${tag}`);
+      setMsg(`Rolled back ${tag}: ${res.data.employees_deleted} employees, ${res.data.invoices_deleted} invoices.`);
+      loadHistory();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-2xl border border-border p-6 space-y-4">
+      <div>
+        <h2 className="text-sm font-bold text-navy">Super Admin Data Feed (Demo / Historical Generator)</h2>
+        <p className="text-xs text-text-muted mt-0.5">Generate isolated DEMO-tagged employees (100–200) and up to 24 months of financial records with safe rollback.</p>
+      </div>
+      {msg && <div className="p-2.5 rounded-lg bg-blue-50 text-blue-800 text-xs font-medium">{msg}</div>}
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end text-xs">
+        <div>
+          <label className="block font-semibold text-navy mb-1">Employees (100–200)</label>
+          <input type="number" min={100} max={200} value={empCount} onChange={(e) => setEmpCount(Number(e.target.value))} className="w-full px-3 py-2 border border-border rounded-lg" />
+        </div>
+        <div>
+          <label className="block font-semibold text-navy mb-1">Months (1–24)</label>
+          <input type="number" min={1} max={24} value={months} onChange={(e) => setMonths(Number(e.target.value))} className="w-full px-3 py-2 border border-border rounded-lg" />
+        </div>
+        <button type="button" disabled={busy} onClick={handlePreview} className="px-4 py-2 rounded-lg border border-border font-semibold text-navy hover:bg-surface-secondary">
+          Preview Dataset
+        </button>
+        <button type="button" disabled={busy} onClick={handleImport} className="px-4 py-2 rounded-lg bg-primary text-white font-semibold hover:bg-primary-hover">
+          Run Safe Import
+        </button>
+      </div>
+      {preview && (
+        <div className="p-3 rounded-lg bg-slate-50 border border-border text-xs">
+          Preview: {preview.valid ? 'Valid' : preview.errors?.join(', ')} — {preview.preview?.employees} employees, {preview.preview?.invoices} invoices, {preview.preview?.payments} payments.
+        </div>
+      )}
+      {history.length > 0 && (
+        <div className="space-y-1.5 text-xs">
+          <div className="font-bold text-navy">Import & Rollback History</div>
+          {history.map((h) => (
+            <div key={h.id} className="flex items-center justify-between p-2 rounded-lg bg-surface-secondary border border-border/60">
+              <span><strong>{h.action}</strong> ({h.batch_tag}) — {h.details}</span>
+              {h.action === 'DATA_FEED_IMPORT' && (
+                <button type="button" disabled={busy} onClick={() => handleRollback(h.batch_tag)} className="text-red-600 font-semibold hover:underline">
+                  Rollback
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 };
