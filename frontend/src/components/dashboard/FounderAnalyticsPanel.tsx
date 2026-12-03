@@ -293,8 +293,8 @@ export const FounderAnalyticsPanel: React.FC = () => {
                 <line x1="20" y1="90" x2="305" y2="90" stroke="#e2e8f0" strokeWidth="1" />
                 <line x1="20" y1="50" x2="305" y2="50" stroke="#f1f5f9" strokeWidth="1" strokeDasharray="3 3" />
                 {(() => {
-                  const inv = Number(data?.summary?.invoiced_revenue || 0);
-                  const col = Number(data?.summary?.paid_revenue || 0);
+                  const inv = Number(analytics?.summary?.invoiced_revenue || 0);
+                  const col = Number(analytics?.summary?.paid_revenue || 0);
                   const maxV = Math.max(inv, col, 1);
                   const invY = inv > 0 ? Math.round(90 - (inv / maxV) * 68) : 90;
                   const colY = col > 0 ? Math.round(90 - (col / maxV) * 68) : 90;
