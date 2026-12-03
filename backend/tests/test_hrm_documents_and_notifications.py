@@ -28,7 +28,7 @@ def db_session():
 
 
 def _make_user(db, email: str, role: str):
-    u = User(id=str(uuid.uuid4()), email=email, password_hash="x", full_name=email, is_active=True)
+    u = User(id=str(uuid.uuid4()), email=email, password_hash="x", is_active=True)
     u.role = role
     db.add(u)
     db.commit()
