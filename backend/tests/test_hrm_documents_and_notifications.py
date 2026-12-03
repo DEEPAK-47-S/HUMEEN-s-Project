@@ -73,8 +73,11 @@ def test_hrm_documents_idor_rbac_and_validation(db_session):
     app.dependency_overrides[get_current_user] = override_user
 
     import app.api.v1.employees as emp_mod
-    orig_get_roles = emp_mod.get_user_roles
+    import app.middleware.auth_middleware as auth_mw
+    orig_emp_roles = emp_mod.get_user_roles
+    orig_mw_roles = auth_mw.get_user_roles
     emp_mod.get_user_roles = lambda u, d: state["roles"]
+    auth_mw.get_user_roles = lambda u, d: state["roles"]
 
     try:
         client = TestClient(app)
@@ -163,5 +166,6 @@ def test_hrm_documents_idor_rbac_and_validation(db_session):
         assert len(client.get("/api/v1/employees/me/notifications").json()) == 1
         assert client.patch(f"/api/v1/employees/me/notifications/{nid}/read").status_code == 200
     finally:
-        emp_mod.get_user_roles = orig_get_roles
+        emp_mod.get_user_roles = orig_emp_roles
+        auth_mw.get_user_roles = orig_mw_roles
         app.dependency_overrides.clear()
