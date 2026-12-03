@@ -53,3 +53,46 @@ def test_founder_analytics_count_by_serializes_pipeline_stage_and_normalizes_sta
 
     projects_by_status = res["pie_charts"]["projects_by_status"]
     assert projects_by_status == [{"name": "Active", "value": 2}]
+
+
+def test_founder_analytics_revenue_trend_buckets():
+    """Verify daily/monthly/yearly revenue_trend date bucketing from Invoice & Payment records."""
+    from datetime import date
+    from app.api.v1.dashboard import get_founder_analytics
+
+    inv1 = SimpleNamespace(issue_date=date(2026, 1, 15), total_amount=1000.0, branch_id="b1")
+    inv2 = SimpleNamespace(issue_date=date(2026, 2, 10), total_amount=2500.0, branch_id="b1")
+    pay1 = SimpleNamespace(payment_date=date(2026, 1, 20), amount=1000.0, branch_id="b1")
+
+    db = MagicMock()
+    def query_side_effect(model):
+        q = MagicMock()
+        q.filter.return_value = q
+        q.order_by.return_value = q
+        q.limit.return_value = q
+        name = getattr(model, "__name__", "")
+        if name == "Invoice":
+            q.all.return_value = [inv1, inv2]
+        elif name == "Payment":
+            q.all.return_value = [pay1]
+        else:
+            q.all.return_value = []
+        return q
+    db.query.side_effect = query_side_effect
+    founder_user = SimpleNamespace(id="u1", email="deepak@humeen.com", roles=[])
+
+    import app.middleware.auth_middleware as auth_mw
+    orig_req = auth_mw.require_founder_only
+    auth_mw.require_founder_only = lambda **kwargs: None
+    try:
+        res_m = get_founder_analytics(period="monthly", current_user=founder_user, db=db)
+        assert res_m["revenue_trend"] == [
+            {"label": "2026-01", "invoiced": 1000.0, "collected": 1000.0},
+            {"label": "2026-02", "invoiced": 2500.0, "collected": 0.0},
+        ]
+        res_y = get_founder_analytics(period="yearly", current_user=founder_user, db=db)
+        assert res_y["revenue_trend"] == [
+            {"label": "2026", "invoiced": 3500.0, "collected": 1000.0},
+        ]
+    finally:
+        auth_mw.require_founder_only = orig_req
