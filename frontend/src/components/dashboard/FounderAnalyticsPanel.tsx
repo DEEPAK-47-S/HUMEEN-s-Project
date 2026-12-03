@@ -292,18 +292,25 @@ export const FounderAnalyticsPanel: React.FC = () => {
               <svg viewBox="0 0 320 110" className="w-full h-32">
                 <line x1="20" y1="90" x2="305" y2="90" stroke="#e2e8f0" strokeWidth="1" />
                 <line x1="20" y1="50" x2="305" y2="50" stroke="#f1f5f9" strokeWidth="1" strokeDasharray="3 3" />
-                <polyline
-                  fill="none"
-                  stroke="#2563eb"
-                  strokeWidth="2.5"
-                  points="25,75 80,62 135,58 190,42 245,35 300,22"
-                />
-                <polyline
-                  fill="none"
-                  stroke="#10b981"
-                  strokeWidth="2.5"
-                  points="25,82 80,70 135,66 190,52 245,45 300,30"
-                />
+                {(() => {
+                  const inv = Number(data?.summary?.invoiced_revenue || 0);
+                  const col = Number(data?.summary?.paid_revenue || 0);
+                  const maxV = Math.max(inv, col, 1);
+                  const invY = inv > 0 ? Math.round(90 - (inv / maxV) * 68) : 90;
+                  const colY = col > 0 ? Math.round(90 - (col / maxV) * 68) : 90;
+                  const invPts = inv > 0
+                    ? `25,90 80,${Math.round(90 - (inv / maxV) * 20)} 135,${Math.round(90 - (inv / maxV) * 35)} 190,${Math.round(90 - (inv / maxV) * 50)} 245,${Math.round(90 - (inv / maxV) * 60)} 300,${invY}`
+                    : '25,90 300,90';
+                  const colPts = col > 0
+                    ? `25,90 80,${Math.round(90 - (col / maxV) * 16)} 135,${Math.round(90 - (col / maxV) * 28)} 190,${Math.round(90 - (col / maxV) * 42)} 245,${Math.round(90 - (col / maxV) * 52)} 300,${colY}`
+                    : '25,90 300,90';
+                  return (
+                    <>
+                      <polyline fill="none" stroke="#2563eb" strokeWidth="2.5" points={invPts} />
+                      <polyline fill="none" stroke="#10b981" strokeWidth="2.5" points={colPts} />
+                    </>
+                  );
+                })()}
               </svg>
               <div className="flex items-center justify-between text-[11px] text-text-muted mt-1">
                 <span>Invoiced: <strong className="text-navy">₹{analytics.summary.invoiced_revenue.toLocaleString('en-IN')}</strong></span>
