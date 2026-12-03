@@ -275,10 +275,15 @@ def import_data_feed(payload: dict, current_user: User = Depends(get_current_use
             id=str(uuid.uuid4()),
             company_id=comp_id,
             branch_id=branch_id,
+            client_name=f"Demo Client {batch_tag}",
             invoice_number=inv_num,
             issue_date=dt,
             due_date=dt + timedelta(days=15),
+            subtotal=amt,
+            tax_amount=0.0,
             total_amount=amt,
+            paid_amount=amt,
+            balance_due=0.0,
             status="Paid",
         )
         db.add(inv)
@@ -288,6 +293,7 @@ def import_data_feed(payload: dict, current_user: User = Depends(get_current_use
             company_id=comp_id,
             branch_id=branch_id,
             invoice_id=inv.id,
+            payment_number=f"DEMO-PAY-{batch_tag}-{m+1:02d}",
             payment_date=dt,
             amount=amt,
             payment_method="Bank Transfer",
