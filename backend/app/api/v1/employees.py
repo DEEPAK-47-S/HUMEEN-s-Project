@@ -27,7 +27,7 @@ def mask_sensitive_value(val: Optional[str], visible_chars: int = 4) -> Optional
         return "****"
     return "*" * (len(clean) - visible_chars) + clean[-visible_chars:]
 
-@router.get("/employees", response_model=List[EmployeeResponse], dependencies=[Depends(get_current_user)])
+@router.get("/employees", response_model=List[EmployeeResponse], dependencies=[Depends(require_roles(["Founder", "Super Admin", "Branch Manager", "HR Manager", "Finance Manager", "Sales Manager", "Project Manager", "Team Lead", "Employee", "DEMO_VIEWER"]))])
 def list_employees(
     branch_scope: Optional[str] = Depends(get_branch_scope),
     db: Session = Depends(get_db)
