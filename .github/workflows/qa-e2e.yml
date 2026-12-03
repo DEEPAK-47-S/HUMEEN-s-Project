@@ -119,6 +119,7 @@ jobs:
                   db.commit()
                   f.write(f"{e_key}={email}\n")
                   f.write(f"{p_key}={pw}\n")
+                  print(f"::add-mask::{pw}")
           db.close()
           print("Seeded 11 synthetic QA roles.")
           EOF
@@ -137,10 +138,9 @@ jobs:
           nohup npx vite preview --host 127.0.0.1 --port 4173 > /tmp/frontend.log 2>&1 &
           for i in $(seq 1 20); do curl -sf http://127.0.0.1:4173 && break || sleep 1; done
       - name: Install Playwright & run 11-role smoke tests
-        working-directory: qa/playwright
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:4173
         run: |
-          npm install
+          npm install --no-save @playwright/test
           npx playwright install chromium
-          npx playwright test tests/all-roles-smoke.spec.ts --reporter=list
+          npx playwright test qa/playwright/tests/all-roles-smoke.spec.ts --config=qa/playwright/playwright.config.ts --reporter=list
