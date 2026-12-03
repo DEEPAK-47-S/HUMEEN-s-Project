@@ -640,9 +640,13 @@ def list_my_client_invoices(
     db: Session = Depends(get_db),
 ):
     from app.models.crm import Client
-    client = db.query(Client).filter(Client.email == current_user.email).first()
-    if not client:
+    norm_email = (current_user.email or "").strip().lower()
+    if not norm_email:
         return []
+    matches = db.query(Client).filter(func.lower(func.trim(Client.email)) == norm_email).all()
+    if len(matches) != 1:
+        return []
+    client = matches[0]
     invs = db.query(Invoice).filter(Invoice.client_id == client.id).order_by(Invoice.created_at.desc()).all()
     return [
         {
@@ -666,9 +670,11 @@ def download_my_client_invoice_pdf(
     db: Session = Depends(get_db),
 ):
     from app.models.crm import Client
-    client = db.query(Client).filter(Client.email == current_user.email).first()
-    if not client:
+    norm_email = (current_user.email or "").strip().lower()
+    matches = db.query(Client).filter(func.lower(func.trim(Client.email)) == norm_email).all() if norm_email else []
+    if len(matches) != 1:
         raise HTTPException(status_code=403, detail="Client profile not found")
+    client = matches[0]
     inv = db.query(Invoice).filter(Invoice.id == invoice_id, Invoice.client_id == client.id).first()
     if not inv:
         raise HTTPException(status_code=403, detail="Not authorized to access this invoice")
