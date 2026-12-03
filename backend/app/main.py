@@ -101,6 +101,15 @@ ws_manager = ConnectionManager()
 
 @app.websocket("/ws/updates")
 async def websocket_updates(websocket: WebSocket):
+    token = websocket.query_params.get("token")
+    if not token:
+        auth_hdr = websocket.headers.get("authorization") or ""
+        if auth_hdr.lower().startswith("bearer "):
+            token = auth_hdr.split(" ", 1)[1].strip()
+    payload = decode_token(token) if token else None
+    if not payload or payload.get("type") != "access":
+        await websocket.close(code=1008)
+        return
     await ws_manager.connect(websocket)
     try:
         while True:
