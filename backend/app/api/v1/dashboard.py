@@ -168,7 +168,8 @@ def get_founder_analytics(
     def count_by(items, key_fn):
         counts: Dict[str, int] = {}
         for item in items:
-            k = key_fn(item) or "Unassigned"
+            raw_k = key_fn(item)
+            k = raw_k.value if hasattr(raw_k, "value") else (str(raw_k) if raw_k is not None else "Unassigned")
             counts[k] = counts.get(k, 0) + 1
         return [{"name": k, "value": v} for k, v in counts.items()]
 
