@@ -26,6 +26,12 @@ export const EmployeesPage: React.FC = () => {
   const [showHrReports, setShowHrReports] = useState(false);
   const [successAlert, setSuccessAlert] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'personal' | 'parents' | 'address' | 'identity' | 'bank' | 'contract'>('personal');
+  const [createLoginAccount, setCreateLoginAccount] = useState(true);
+  const [loginUsername, setLoginUsername] = useState('');
+  const [tempPassword, setTempPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [roleName, setRoleName] = useState('Employee');
 
   // Preview state for auto-generated IDs
   const [idPreview, setIdPreview] = useState<{ code: string; login: string }>({ code: 'CH-000001', login: 'user@humeench.com' });
@@ -114,17 +120,40 @@ export const EmployeesPage: React.FC = () => {
 
   const handleAddEmployee = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (createLoginAccount) {
+      if (tempPassword.length < 8) {
+        alert('Temporary password must be at least 8 characters.');
+        return;
+      }
+      if (tempPassword !== confirmPassword) {
+        alert('Temporary password and Confirm password do not match.');
+        return;
+      }
+    }
     try {
+      const effectiveEmail = form.email || idPreview.login;
+      const effectiveLogin = (loginUsername || effectiveEmail).trim().toLowerCase();
       await api.post('/employees', {
         ...form,
-        email: form.email || idPreview.login,
+        email: effectiveEmail,
         employee_code: idPreview.code,
         login_identifier: idPreview.login,
         branch_id: form.branch_id || (branches[0]?.id || null),
+        create_login_account: createLoginAccount,
+        login_username: createLoginAccount ? effectiveLogin : undefined,
+        password: createLoginAccount ? tempPassword : undefined,
+        role_name: createLoginAccount ? roleName : undefined,
       });
       setShowAddModal(false);
-      setSuccessAlert(`Staff member ${form.first_name} ${form.last_name} onboarded as ${idPreview.code} (${idPreview.login})!`);
-      setTimeout(() => setSuccessAlert(null), 5000);
+      setSuccessAlert(
+        createLoginAccount
+          ? `Staff member ${form.first_name} ${form.last_name} onboarded as ${idPreview.code}. Login: ${effectiveLogin} | Temp Password: ${tempPassword} (save now, shown once)`
+          : `Staff member ${form.first_name} ${form.last_name} onboarded as ${idPreview.code} (${idPreview.login})!`
+      );
+      setTempPassword('');
+      setConfirmPassword('');
+      setLoginUsername('');
+      setTimeout(() => setSuccessAlert(null), 15000);
       loadData();
     } catch (err: any) {
       const errMsg = extractErrorMessage(err);
@@ -490,6 +519,99 @@ export const EmployeesPage: React.FC = () => {
                         placeholder="+91 98765 43210"
                       />
                     </div>
+                  </div>
+                  {/* Login Account Details */}
+                  <div className="mt-4 p-3.5 bg-slate-50 border border-border rounded-xl space-y-3">
+                    <div className="flex items-center justify-between">
+                      <label className="flex items-center space-x-2 font-bold text-navy cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={createLoginAccount}
+                          onChange={(e) => setCreateLoginAccount(e.target.checked)}
+                          className="rounded border-border text-primary"
+                        />
+                        <span>Create Login Account (Portal Access)</span>
+                      </label>
+                      {createLoginAccount && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#$';
+                            let pw = '';
+                            for (let i = 0; i < 12; i++) pw += chars[Math.floor(Math.random() * chars.length)];
+                            setTempPassword(pw);
+                            setConfirmPassword(pw);
+                            setShowPassword(true);
+                          }}
+                          className="text-[11px] font-semibold text-primary hover:underline"
+                        >
+                          Generate Secure Password
+                        </button>
+                      )}
+                    </div>
+                    {createLoginAccount && (
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block font-semibold mb-1 text-navy">Login Username / Email</label>
+                          <input
+                            type="text"
+                            value={loginUsername}
+                            onChange={(e) => setLoginUsername(e.target.value)}
+                            placeholder={form.email || idPreview.login}
+                            className="w-full px-3 py-2 border border-border rounded-lg bg-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-semibold mb-1 text-navy">Employee Role</label>
+                          <select
+                            value={roleName}
+                            onChange={(e) => setRoleName(e.target.value)}
+                            className="w-full px-3 py-2 border border-border rounded-lg bg-white"
+                          >
+                            <option value="Employee">Employee</option>
+                            <option value="Team Lead">Team Lead</option>
+                            <option value="Project Manager">Project Manager</option>
+                            <option value="Sales Manager">Sales Manager</option>
+                            <option value="HR Manager">HR Manager</option>
+                            <option value="Finance Manager">Finance Manager</option>
+                            <option value="Branch Manager">Branch Manager</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block font-semibold mb-1 text-navy">Temporary Password *</label>
+                          <div className="relative">
+                            <input
+                              type={showPassword ? 'text' : 'password'}
+                              required={createLoginAccount}
+                              minLength={8}
+                              value={tempPassword}
+                              onChange={(e) => setTempPassword(e.target.value)}
+                              placeholder="Min 8 characters"
+                              className="w-full px-3 py-2 border border-border rounded-lg bg-white pr-12"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPassword((v) => !v)}
+                              className="absolute right-2.5 top-2 text-[11px] font-semibold text-text-muted hover:text-navy"
+                            >
+                              {showPassword ? 'Hide' : 'Show'}
+                            </button>
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block font-semibold mb-1 text-navy">Confirm Password *</label>
+                          <input
+                            type={showPassword ? 'text' : 'password'}
+                            required={createLoginAccount}
+                            minLength={8}
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            placeholder="Re-enter password"
+                            className="w-full px-3 py-2 border border-border rounded-lg bg-white"
+                          />
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

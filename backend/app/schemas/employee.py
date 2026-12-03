@@ -14,6 +14,10 @@ class EmployeeCreate(BaseModel):
     last_name: str
     email: str
     personal_email: Optional[str] = None
+    create_login_account: bool = False
+    login_username: Optional[str] = None
+    password: Optional[str] = None
+    role_name: Optional[str] = "Employee"
     phone: Optional[str] = None
     alternate_phone: Optional[str] = None
     date_of_birth: Optional[date] = None
@@ -107,6 +111,10 @@ class EmployeeResponse(BaseModel):
     last_name: str
     email: str
     personal_email: Optional[str] = None
+    create_login_account: bool = False
+    login_username: Optional[str] = None
+    password: Optional[str] = None
+    role_name: Optional[str] = "Employee"
     phone: Optional[str] = None
     alternate_phone: Optional[str] = None
     date_of_birth: Optional[date] = None

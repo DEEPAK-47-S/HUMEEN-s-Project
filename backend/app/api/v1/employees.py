@@ -88,6 +88,35 @@ def create_employee(payload: EmployeeCreate, db: Session = Depends(get_db)):
     if existing:
         raise HTTPException(status_code=400, detail="Employee code or email already exists")
 
+    created_user_id = payload.user_id or None
+    if payload.create_login_account or payload.password:
+        from sqlalchemy import func
+        from app.models.identity import User, Role, UserRole
+        from app.core.security import get_password_hash
+        import uuid
+
+        raw_pw = (payload.password or "").strip()
+        if len(raw_pw) < 8:
+            raise HTTPException(status_code=422, detail="Temporary password must be at least 8 characters")
+        login_email = (payload.login_username or payload.email or final_login).strip().lower()
+        if db.query(User).filter(func.lower(func.trim(User.email)) == login_email).first():
+            raise HTTPException(status_code=409, detail="User with this login username/email already exists")
+        new_user = User(
+            id=str(uuid.uuid4()),
+            email=login_email,
+            password_hash=get_password_hash(raw_pw),
+            is_active=True,
+        )
+        db.add(new_user)
+        db.flush()
+        target_role_name = (payload.role_name or "Employee").strip()
+        role_obj = db.query(Role).filter(Role.name == target_role_name).first()
+        if not role_obj:
+            role_obj = db.query(Role).filter(Role.name == "Employee").first()
+        if role_obj:
+            db.add(UserRole(user_id=new_user.id, role_id=role_obj.id))
+        created_user_id = new_user.id
+
     # Mask Aadhaar default if provided full 12 digits
     aadhaar_masked_val = payload.aadhaar_masked
     if aadhaar_masked_val and len(aadhaar_masked_val.replace("-", "").replace(" ", "")) == 12:
@@ -95,7 +124,7 @@ def create_employee(payload: EmployeeCreate, db: Session = Depends(get_db)):
         aadhaar_masked_val = f"XXXX-XXXX-{digits[-4:]}"
 
     employee = Employee(
-        user_id=payload.user_id or None,
+        user_id=created_user_id,
         branch_id=branch_id_val or None,
         department_id=payload.department_id or None,
         designation_id=payload.designation_id or None,
