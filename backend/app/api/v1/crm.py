@@ -1023,6 +1023,8 @@ def create_client_with_portal(
     email = (payload.get("email") or "").strip().lower() or None
     if email and db.query(Client).filter(func.lower(func.trim(Client.email)) == email).first():
         raise HTTPException(status_code=409, detail="Client with this email already exists")
+    if email and db.query(User).filter(func.lower(func.trim(User.email)) == email).first():
+        raise HTTPException(status_code=409, detail="User with this email already exists")
     client = Client(
         id=str(uuid.uuid4()),
         company_name=company_name,
