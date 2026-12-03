@@ -923,6 +923,14 @@ async def create_lead_document(
     content = await file.read()
     if len(content) == 0 or len(content) > 5 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="File size must be between 1 byte and 5 MB")
+    sig_ok = (
+        (ext == ".pdf" and content.startswith(b"%PDF-"))
+        or (ext == ".png" and content.startswith(b"\x89PNG\r\n\x1a\n"))
+        or (ext in {".jpg", ".jpeg"} and content.startswith(b"\xff\xd8\xff"))
+        or (ext == ".webp" and content[:4] == b"RIFF" and content[8:12] == b"WEBP")
+    )
+    if not sig_ok:
+        raise HTTPException(status_code=400, detail="File content does not match declared file extension")
 
     base_upload = Path(os.getenv("RAILWAY_VOLUME_MOUNT_PATH") or os.getenv("UPLOAD_DIR") or "uploads")
     upload_dir = base_upload / "crm_documents" / lead_id
