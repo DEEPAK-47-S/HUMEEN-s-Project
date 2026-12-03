@@ -39,7 +39,7 @@ def get_support_summary(
 ):
     comp_id = _get_company_id(db)
     query = db.query(SupportTicket).filter(SupportTicket.company_id == comp_id)
-    role_names = {r.name for r in (getattr(current_user, "roles", None) or [])}
+    role_names = {ur.role.name for ur in (getattr(current_user, "roles", None) or []) if getattr(ur, "role", None)}
     if "Client" in role_names and not role_names.intersection(set(ALL_AUTHENTICATED_ROLES)):
         from app.models.crm import Client
         client_rec = db.query(Client).filter(Client.email == current_user.email).first()
@@ -88,7 +88,7 @@ def list_tickets(
 ):
     comp_id = _get_company_id(db)
     query = db.query(SupportTicket).filter(SupportTicket.company_id == comp_id)
-    role_names = {r.name for r in (getattr(current_user, "roles", None) or [])}
+    role_names = {ur.role.name for ur in (getattr(current_user, "roles", None) or []) if getattr(ur, "role", None)}
     if "Client" in role_names and not role_names.intersection(set(ALL_AUTHENTICATED_ROLES)):
         from app.models.crm import Client
         client_rec = db.query(Client).filter(Client.email == current_user.email).first()

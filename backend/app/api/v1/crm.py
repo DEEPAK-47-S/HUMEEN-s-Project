@@ -1027,7 +1027,7 @@ def create_client_with_portal(
         raise HTTPException(status_code=409, detail="Client with this email already exists")
     existing_user = db.query(User).filter(func.lower(func.trim(User.email)) == email).first() if email else None
     if existing_user:
-        user_roles = {r.name for r in (getattr(existing_user, "roles", None) or [])}
+        user_roles = {ur.role.name for ur in (getattr(existing_user, "roles", None) or []) if getattr(ur, "role", None)}
         if "Client" not in user_roles:
             raise HTTPException(status_code=409, detail="User with this email already exists with a non-Client role")
     comp_id = payload.get("company_id")
