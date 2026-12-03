@@ -31,13 +31,14 @@ def reset_and_seed_isolated_db():
     ai_config.OPENAI_API_KEY = None
     ai_config.OPENAI_ENABLED = False
 
+    fk_off = "SET FOREIGN_KEY_CHECKS=0;" if engine.dialect.name == "mysql" else "PRAGMA foreign_keys=OFF;"
+    fk_on = "SET FOREIGN_KEY_CHECKS=1;" if engine.dialect.name == "mysql" else "PRAGMA foreign_keys=ON;"
     with engine.begin() as conn:
-        # Disable FK checks briefly during SQLite drop/recreate to handle circular refs cleanly
-        conn.execute(text("PRAGMA foreign_keys=OFF;"))
+        conn.execute(text(fk_off))
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
     with engine.begin() as conn:
-        conn.execute(text("PRAGMA foreign_keys=ON;"))
+        conn.execute(text(fk_on))
     seed_database()
 
 
