@@ -1,0 +1,44 @@
+name: QA MySQL & Playwright E2E
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [demo-preview]
+
+jobs:
+  backend-mysql-pytest:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: qa_root_password
+          MYSQL_DATABASE: humeen_qa_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pqa_root_password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      DATABASE_URL: mysql+pymysql://root:qa_root_password@127.0.0.1:3306/humeen_qa_test
+      TEST_MYSQL_URL: mysql+pymysql://root:qa_root_password@127.0.0.1:3306/humeen_qa_test
+      SECRET_KEY: qa-ci-secret-key-not-for-prod
+      ENVIRONMENT: qa
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install backend dependencies
+        working-directory: backend
+        run: |
+          pip install -r requirements.txt
+          pip install pytest
+      - name: Run Alembic migrations
+        working-directory: backend
+        run: alembic upgrade head
+      - name: Run HRM Documents & Notifications pytest
+        working-directory: backend
+        run: pytest tests/test_hrm_documents_and_notifications.py -v
