@@ -134,7 +134,7 @@ def list_tickets(
 def get_ticket_detail(
     ticket_id: str,
     branch_scope: Optional[str] = Depends(get_branch_scope),
-    current_user: User = Depends(require_roles(ALL_AUTHENTICATED_ROLES)),
+    current_user: User = Depends(require_roles(ALL_AUTHENTICATED_ROLES + ["Client"])),
     db: Session = Depends(get_db),
 ):
     comp_id = _get_company_id(db)
@@ -142,6 +142,13 @@ def get_ticket_detail(
         (SupportTicket.id == ticket_id) | (SupportTicket.ticket_number == ticket_id),
         SupportTicket.company_id == comp_id,
     )
+    role_names = {ur.role.name for ur in (getattr(current_user, "roles", None) or []) if getattr(ur, "role", None)}
+    if "Client" in role_names and not role_names.intersection(set(ALL_AUTHENTICATED_ROLES)):
+        from app.models.crm import Client
+        client_rec = db.query(Client).filter(Client.email == current_user.email).first()
+        if not client_rec:
+            raise HTTPException(status_code=403, detail="Access denied")
+        query = query.filter(SupportTicket.client_id == client_rec.id)
     if branch_scope:
         query = query.filter(SupportTicket.branch_id == branch_scope)
     ticket = query.first()
@@ -155,10 +162,17 @@ def get_ticket_detail(
 def create_ticket(
     payload: SupportTicketCreate,
     branch_scope: Optional[str] = Depends(get_branch_scope),
-    current_user: User = Depends(require_roles(ALL_AUTHENTICATED_ROLES)),
+    current_user: User = Depends(require_roles(ALL_AUTHENTICATED_ROLES + ["Client"])),
     db: Session = Depends(get_db),
 ):
     comp_id = _get_company_id(db)
+    role_names = {ur.role.name for ur in (getattr(current_user, "roles", None) or []) if getattr(ur, "role", None)}
+    if "Client" in role_names and not role_names.intersection(set(ALL_AUTHENTICATED_ROLES)):
+        from app.models.crm import Client
+        client_rec = db.query(Client).filter(Client.email == current_user.email).first()
+        if not client_rec:
+            raise HTTPException(status_code=403, detail="Access denied")
+        payload.client_id = client_rec.id
     target_branch = branch_scope or payload.branch_id or current_user.default_branch_id
 
     try:
@@ -234,10 +248,17 @@ def add_ticket_comment(
     ticket_id: str,
     payload: TicketCommentCreate,
     branch_scope: Optional[str] = Depends(get_branch_scope),
-    current_user: User = Depends(require_roles(ALL_AUTHENTICATED_ROLES)),
+    current_user: User = Depends(require_roles(ALL_AUTHENTICATED_ROLES + ["Client"])),
     db: Session = Depends(get_db),
 ):
     comp_id = _get_company_id(db)
+    role_names = {ur.role.name for ur in (getattr(current_user, "roles", None) or []) if getattr(ur, "role", None)}
+    if "Client" in role_names and not role_names.intersection(set(ALL_AUTHENTICATED_ROLES)):
+        from app.models.crm import Client
+        client_rec = db.query(Client).filter(Client.email == current_user.email).first()
+        if not client_rec:
+            raise HTTPException(status_code=403, detail="Access denied")
+        payload.client_id = client_rec.id
     ticket = db.query(SupportTicket).filter(
         (SupportTicket.id == ticket_id) | (SupportTicket.ticket_number == ticket_id),
         SupportTicket.company_id == comp_id,
