@@ -34,9 +34,9 @@ export const Navbar: React.FC = () => {
       <div className="flex items-center space-x-6">
         <div className="flex items-center space-x-2.5">
           <img 
-            src="/humeen-logo.svg" 
+            src="/humeen-logo.png" 
             alt="HUMEEN OS Emblem" 
-            className="w-8 h-8 rounded object-contain border border-blue-100 shadow-2xs" 
+            className="w-8 h-8 object-contain" 
           />
           <div>
             <span className="font-extrabold text-lg tracking-tight text-navy">HUMEEN</span>
