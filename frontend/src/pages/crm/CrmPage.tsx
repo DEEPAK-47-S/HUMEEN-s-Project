@@ -950,9 +950,18 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
               {Object.entries(all13Reports.reports || all13Reports).map(([key, val]: [string, any]) => (
                 <div key={key} className="bg-white border border-border rounded-xl p-4 space-y-2">
                   <div className="text-xs font-bold text-navy uppercase tracking-wide">{key.replace(/_/g, ' ')}</div>
-                  <pre className="text-[11px] bg-bg-main p-2.5 rounded-lg overflow-x-auto max-h-40 text-text-main">
-                    {JSON.stringify(val, null, 2)}
-                  </pre>
+                  <div className="space-y-1.5 text-xs">
+                    {val && typeof val === 'object' ? (
+                      Object.entries(val).map(([k, v]) => (
+                        <div key={k} className="flex items-center justify-between py-1 border-b border-border/50 last:border-0">
+                          <span className="text-text-muted capitalize">{k.replace(/_/g, ' ')}</span>
+                          <span className="font-semibold text-navy">{typeof v === 'object' ? JSON.stringify(v) : String(v)}</span>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="font-semibold text-navy">{String(val)}</div>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
