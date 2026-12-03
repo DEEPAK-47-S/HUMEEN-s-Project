@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from typing import List, Optional
 
@@ -242,7 +243,25 @@ def exit_employee(
     }
 
 
-@router.get("/{employee_id}/documents", summary="List employee documents")
+SENSITIVE_DOC_TYPES = {"aadhaar", "pan", "bank", "passport", "salary"}
+ALLOWED_DOC_EXTS = {".pdf", ".png", ".jpg", ".jpeg", ".webp"}
+MAX_DOC_BYTES = 5 * 1024 * 1024
+
+
+def _assert_employee_doc_access(emp: Employee, current_user: User, db: Session, write: bool = False):
+    roles = set(get_user_roles(current_user, db))
+    if "DEMO_VIEWER" in roles or getattr(current_user, "role", None) == "DEMO_VIEWER":
+        if write:
+            raise HTTPException(status_code=403, detail="DEMO_VIEWER cannot modify employee documents")
+        return roles, True
+    if roles & {"Founder", "Super Admin", "HR Manager", "Branch Manager"}:
+        return roles, False
+    if emp.user_id != current_user.id and (not emp.email or emp.email != current_user.email):
+        raise HTTPException(status_code=403, detail="Not authorized to access another employee's documents")
+    return roles, False
+
+
+@router.get("/employees/{employee_id}/documents", summary="List employee documents")
 def list_employee_documents(
     employee_id: str,
     db: Session = Depends(get_db),
@@ -252,48 +271,67 @@ def list_employee_documents(
     emp = db.query(Employee).filter(Employee.id == employee_id).first()
     if not emp:
         raise HTTPException(status_code=404, detail="Employee not found")
+    _, is_demo = _assert_employee_doc_access(emp, current_user, db, write=False)
     docs = db.query(EmployeeDocument).filter(EmployeeDocument.employee_id == employee_id).order_by(EmployeeDocument.created_at.desc()).all()
-    return [
-        {
+    out = []
+    for d in docs:
+        is_sensitive = any(k in (d.document_type or "").lower() for k in SENSITIVE_DOC_TYPES)
+        if is_demo and is_sensitive:
+            continue
+        out.append({
             "id": d.id,
             "employee_id": d.employee_id,
             "document_type": d.document_type,
-            "document_name": d.document_name,
-            "file_path": d.file_path,
+            "document_name": mask_sensitive_value(d.document_name, 4) if is_demo else d.document_name,
             "expiry_date": d.expiry_date.isoformat() if d.expiry_date else None,
             "is_verified": bool(d.is_verified),
             "verified_by": d.verified_by,
             "created_at": d.created_at.isoformat() if d.created_at else None,
-        }
-        for d in docs
-    ]
+        })
+    return out
 
 
-@router.post("/{employee_id}/documents", summary="Upload/register an employee document")
-def create_employee_document(
+@router.post("/employees/{employee_id}/documents", summary="Upload an employee document (PDF/image)")
+async def upload_employee_document(
     employee_id: str,
-    payload: dict,
+    document_type: str = Form(...),
+    document_name: str = Form(...),
+    expiry_date: Optional[str] = Form(None),
+    file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    import os, uuid
+    from pathlib import Path
     from datetime import date as _date
     from app.models.hrms import EmployeeDocument
+
     emp = db.query(Employee).filter(Employee.id == employee_id).first()
     if not emp:
         raise HTTPException(status_code=404, detail="Employee not found")
-    doc_type = (payload.get("document_type") or "").strip()
-    doc_name = (payload.get("document_name") or "").strip()
-    file_path = (payload.get("file_path") or "").strip()
-    if not doc_type or not doc_name or not file_path:
-        raise HTTPException(status_code=422, detail="document_type, document_name, and file_path are required")
-    exp = payload.get("expiry_date")
-    expiry_date = _date.fromisoformat(exp) if isinstance(exp, str) and exp else None
+    _assert_employee_doc_access(emp, current_user, db, write=True)
+
+    orig_name = os.path.basename(file.filename or "document.pdf")
+    ext = os.path.splitext(orig_name)[1].lower()
+    if ext not in ALLOWED_DOC_EXTS:
+        raise HTTPException(status_code=400, detail=f"Invalid file type {ext}. Allowed: PDF, PNG, JPG, JPEG, WEBP")
+    content = await file.read()
+    if len(content) == 0 or len(content) > MAX_DOC_BYTES:
+        raise HTTPException(status_code=400, detail="File size must be between 1 byte and 5 MB")
+
+    upload_dir = Path("uploads") / "employee_documents" / employee_id
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    stored_name = f"{uuid.uuid4().hex}_{orig_name}"
+    stored_path = upload_dir / stored_name
+    stored_path.write_bytes(content)
+
+    exp_dt = _date.fromisoformat(expiry_date) if expiry_date else None
     doc = EmployeeDocument(
         employee_id=employee_id,
-        document_type=doc_type,
-        document_name=doc_name,
-        file_path=file_path,
-        expiry_date=expiry_date,
+        document_type=document_type.strip(),
+        document_name=document_name.strip(),
+        file_path=str(stored_path),
+        expiry_date=exp_dt,
     )
     db.add(doc)
     db.commit()
@@ -303,15 +341,41 @@ def create_employee_document(
         "employee_id": doc.employee_id,
         "document_type": doc.document_type,
         "document_name": doc.document_name,
-        "file_path": doc.file_path,
         "is_verified": bool(doc.is_verified),
+        "created_at": doc.created_at.isoformat() if doc.created_at else None,
     }
 
 
-@router.patch("/{employee_id}/documents/{doc_id}/verify", summary="Verify an employee document")
+@router.get("/employees/{employee_id}/documents/{doc_id}/download", summary="Authorized download of employee document")
+def download_employee_document(
+    employee_id: str,
+    doc_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from pathlib import Path
+    from app.models.hrms import EmployeeDocument
+
+    emp = db.query(Employee).filter(Employee.id == employee_id).first()
+    if not emp:
+        raise HTTPException(status_code=404, detail="Employee not found")
+    _, is_demo = _assert_employee_doc_access(emp, current_user, db, write=False)
+    doc = db.query(EmployeeDocument).filter(EmployeeDocument.id == doc_id, EmployeeDocument.employee_id == employee_id).first()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+    if is_demo and any(k in (doc.document_type or "").lower() for k in SENSITIVE_DOC_TYPES):
+        raise HTTPException(status_code=403, detail="DEMO_VIEWER cannot download confidential documents")
+    p = Path(doc.file_path)
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="Stored file not found")
+    return FileResponse(path=str(p), filename=doc.document_name)
+
+
+@router.patch("/employees/{employee_id}/documents/{doc_id}/verify", summary="Verify or reject an employee document")
 def verify_employee_document(
     employee_id: str,
     doc_id: str,
+    payload: Optional[dict] = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles(["Founder", "Super Admin", "HR Manager"])),
 ):
@@ -319,20 +383,26 @@ def verify_employee_document(
     doc = db.query(EmployeeDocument).filter(EmployeeDocument.id == doc_id, EmployeeDocument.employee_id == employee_id).first()
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found")
-    doc.is_verified = True
+    data = payload or {}
+    decision = (data.get("status") or "Verified").strip()
+    doc.is_verified = (decision.lower() == "verified")
     doc.verified_by = current_user.id
     db.commit()
-    return {"id": doc.id, "is_verified": True, "verified_by": doc.verified_by}
+    return {"id": doc.id, "is_verified": bool(doc.is_verified), "status": decision, "remarks": data.get("remarks"), "verified_by": doc.verified_by}
 
 
-@router.delete("/{employee_id}/documents/{doc_id}", summary="Delete an employee document")
+@router.delete("/employees/{employee_id}/documents/{doc_id}", summary="Delete an employee document")
 def delete_employee_document(
     employee_id: str,
     doc_id: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles(["Founder", "Super Admin", "HR Manager"])),
+    current_user: User = Depends(get_current_user),
 ):
     from app.models.hrms import EmployeeDocument
+    emp = db.query(Employee).filter(Employee.id == employee_id).first()
+    if not emp:
+        raise HTTPException(status_code=404, detail="Employee not found")
+    _assert_employee_doc_access(emp, current_user, db, write=True)
     doc = db.query(EmployeeDocument).filter(EmployeeDocument.id == doc_id, EmployeeDocument.employee_id == employee_id).first()
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found")
@@ -341,7 +411,7 @@ def delete_employee_document(
     return {"deleted": True, "id": doc_id}
 
 
-@router.get("/me/notifications", summary="List current user's notifications")
+@router.get("/employees/me/notifications", summary="List current user's notifications")
 def list_my_notifications(
     unread_only: bool = False,
     db: Session = Depends(get_db),
@@ -367,7 +437,7 @@ def list_my_notifications(
     ]
 
 
-@router.post("/notifications", summary="Create an employee/user notification")
+@router.post("/employees/notifications", summary="Create an employee/user notification")
 def create_notification(
     payload: dict,
     db: Session = Depends(get_db),
@@ -393,7 +463,7 @@ def create_notification(
     return {"id": n.id, "user_id": n.user_id, "title": n.title, "is_read": bool(n.is_read)}
 
 
-@router.patch("/me/notifications/{notification_id}/read", summary="Mark a notification as read")
+@router.patch("/employees/me/notifications/{notification_id}/read", summary="Mark a notification as read")
 def mark_notification_read(
     notification_id: str,
     db: Session = Depends(get_db),
@@ -406,3 +476,14 @@ def mark_notification_read(
     n.is_read = True
     db.commit()
     return {"id": n.id, "is_read": True}
+
+
+@router.patch("/employees/me/notifications/read-all", summary="Mark all notifications as read")
+def mark_all_notifications_read(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from app.models.shared import Notification
+    db.query(Notification).filter(Notification.user_id == current_user.id, Notification.is_read == False).update({"is_read": True})  # noqa: E712
+    db.commit()
+    return {"ok": True}

@@ -17,6 +17,11 @@ export const EmployeesPage: React.FC = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedEmp, setSelectedEmp] = useState<any | null>(null);
   const [emp360, setEmp360] = useState<any | null>(null);
+  const [empDocs, setEmpDocs] = useState<any[]>([]);
+  const [docType, setDocType] = useState('Offer Letter');
+  const [docName, setDocName] = useState('');
+  const [docFile, setDocFile] = useState<File | null>(null);
+  const [notifications, setNotifications] = useState<any[]>([]);
   const [hrReports20, setHrReports20] = useState<any | null>(null);
   const [showHrReports, setShowHrReports] = useState(false);
   const [successAlert, setSuccessAlert] = useState<string | null>(null);
@@ -745,6 +750,93 @@ export const EmployeesPage: React.FC = () => {
             <div><span className="font-semibold">Status:</span> {emp360.status}</div>
             <div><span className="font-semibold">Masked PAN:</span> {emp360.masked_pan || 'N/A'}</div>
             <div><span className="font-semibold">Masked Bank:</span> {emp360.masked_bank || 'N/A'}</div>
+
+            <div className="border-t pt-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-navy">Employee Documents</span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await api.get<any[]>(`/employees/${emp360.id}/documents`).catch(() => ({ data: [] }));
+                    setEmpDocs(res.data || []);
+                  }}
+                  className="text-primary underline"
+                >
+                  Load Documents
+                </button>
+              </div>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!docFile || !docName.trim()) return;
+                  const fd = new FormData();
+                  fd.append('document_type', docType);
+                  fd.append('document_name', docName.trim());
+                  fd.append('file', docFile);
+                  await api.post(`/employees/${emp360.id}/documents`, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+                  setDocName('');
+                  setDocFile(null);
+                  const res = await api.get<any[]>(`/employees/${emp360.id}/documents`).catch(() => ({ data: [] }));
+                  setEmpDocs(res.data || []);
+                }}
+                className="grid grid-cols-1 gap-1.5"
+              >
+                <select value={docType} onChange={(e) => setDocType(e.target.value)} className="border border-border rounded px-2 py-1">
+                  <option value="Offer Letter">Offer Letter</option>
+                  <option value="Degree Certificate">Degree Certificate</option>
+                  <option value="Aadhaar">Aadhaar (Confidential)</option>
+                  <option value="PAN">PAN (Confidential)</option>
+                  <option value="Bank">Bank Proof (Confidential)</option>
+                </select>
+                <input placeholder="Document name" value={docName} onChange={(e) => setDocName(e.target.value)} className="border border-border rounded px-2 py-1" required />
+                <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" onChange={(e) => setDocFile(e.target.files?.[0] || null)} className="text-xs" required />
+                <button type="submit" className="px-3 py-1.5 bg-primary text-white rounded font-semibold">Upload Document</button>
+              </form>
+              <div className="max-h-36 overflow-y-auto space-y-1.5">
+                {empDocs.map((d) => (
+                  <div key={d.id} className="flex items-center justify-between border border-border rounded p-1.5">
+                    <div>
+                      <span className="font-semibold">{d.document_name}</span>{' '}
+                      <span className="text-text-muted">({d.document_type} · {d.is_verified ? 'Verified' : 'Pending'})</span>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await api.get(`/employees/${emp360.id}/documents/${d.id}/download`, { responseType: 'blob' });
+                          window.open(URL.createObjectURL(res.data), '_blank');
+                        }}
+                        className="text-primary underline"
+                      >
+                        Download
+                      </button>
+                      {!d.is_verified && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await api.patch(`/employees/${emp360.id}/documents/${d.id}/verify`, { status: 'Verified', remarks: 'Verified via UI' });
+                            setEmpDocs((prev) => prev.map((x) => (x.id === d.id ? { ...x, is_verified: true } : x)));
+                          }}
+                          className="text-green-700 underline"
+                        >
+                          Verify
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await api.delete(`/employees/${emp360.id}/documents/${d.id}`);
+                          setEmpDocs((prev) => prev.filter((x) => x.id !== d.id));
+                        }}
+                        className="text-red-600 underline"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       )}
