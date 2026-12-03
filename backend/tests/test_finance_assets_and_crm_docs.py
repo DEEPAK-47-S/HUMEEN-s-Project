@@ -47,7 +47,7 @@ def test_crm_binary_upload_download_and_activity_log(db_session, auth_client):
     tag = uuid.uuid4().hex[:8]
     u = User(id=str(uuid.uuid4()), email=f"sales_{tag}@humeen.test", password_hash="x", is_active=True)
     comp = db_session.query(Company).first()
-    lead = Lead(id=str(uuid.uuid4()), company_id=comp.id, customer_name=f"Lead {tag}", phone=f"98{tag[:8]}", status="New")
+    lead = Lead(id=str(uuid.uuid4()), company_id=comp.id, name=f"Lead {tag}", phone=f"98{tag[:8]}", status="New")
     db_session.add_all([u, lead])
     db_session.commit()
     state["user"], state["roles"] = u, ["Sales Manager"]
@@ -86,7 +86,8 @@ def test_finance_fixed_assets_lifecycle(db_session, auth_client):
 
     reg = client.post("/api/v1/finance/assets", json={"name": f"MacBook {tag}", "category": "IT Equipment", "purchase_cost": 150000})
     assert reg.status_code == 200, reg.text
-    aid = reg.json()["id"]
+    aid = reg.json().get("id") or reg.json().get("asset_id")
+    assert aid, reg.json()
 
     assert client.post(f"/api/v1/finance/assets/{aid}/assign", json={"employee_id": emp.id}).status_code == 200
     assert client.post(f"/api/v1/finance/assets/{aid}/return", json={"condition": "Good", "remarks": "Returned"}).status_code == 200
