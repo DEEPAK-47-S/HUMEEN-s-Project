@@ -34,11 +34,18 @@ def _get_company_id(db: Session) -> str:
 @router.get("/summary", response_model=SupportSummaryResponse)
 def get_support_summary(
     branch_scope: Optional[str] = Depends(get_branch_scope),
-    current_user: User = Depends(require_roles(ALL_AUTHENTICATED_ROLES)),
+    current_user: User = Depends(require_roles(ALL_AUTHENTICATED_ROLES + ["Client"])),
     db: Session = Depends(get_db),
 ):
     comp_id = _get_company_id(db)
     query = db.query(SupportTicket).filter(SupportTicket.company_id == comp_id)
+    role_names = {r.name for r in (getattr(current_user, "roles", None) or [])}
+    if "Client" in role_names and not role_names.intersection(set(ALL_AUTHENTICATED_ROLES)):
+        from app.models.crm import Client
+        client_rec = db.query(Client).filter(Client.email == current_user.email).first()
+        if not client_rec:
+            return []
+        query = query.filter(SupportTicket.client_id == client_rec.id)
     from app.middleware.auth_middleware import get_user_roles
     user_roles = set(get_user_roles(current_user, db))
     if "Client" in user_roles and not (user_roles & {"Founder", "Super Admin", "System Admin", "Branch Manager", "Project Manager", "Sales Manager", "HR Manager", "Finance Manager"}):
@@ -76,11 +83,18 @@ def list_tickets(
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=100),
     branch_scope: Optional[str] = Depends(get_branch_scope),
-    current_user: User = Depends(require_roles(ALL_AUTHENTICATED_ROLES)),
+    current_user: User = Depends(require_roles(ALL_AUTHENTICATED_ROLES + ["Client"])),
     db: Session = Depends(get_db),
 ):
     comp_id = _get_company_id(db)
     query = db.query(SupportTicket).filter(SupportTicket.company_id == comp_id)
+    role_names = {r.name for r in (getattr(current_user, "roles", None) or [])}
+    if "Client" in role_names and not role_names.intersection(set(ALL_AUTHENTICATED_ROLES)):
+        from app.models.crm import Client
+        client_rec = db.query(Client).filter(Client.email == current_user.email).first()
+        if not client_rec:
+            return []
+        query = query.filter(SupportTicket.client_id == client_rec.id)
     from app.middleware.auth_middleware import get_user_roles
     user_roles = set(get_user_roles(current_user, db))
     if "Client" in user_roles and not (user_roles & {"Founder", "Super Admin", "System Admin", "Branch Manager", "Project Manager", "Sales Manager", "HR Manager", "Finance Manager"}):
