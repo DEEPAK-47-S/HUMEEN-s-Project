@@ -10,7 +10,10 @@ if _BACKEND_DIR not in sys.path:
 
 _TEST_DB_DIR = tempfile.mkdtemp(prefix="humeen_isolated_tests_")
 _TEST_DB_PATH = os.path.join(_TEST_DB_DIR, "test_suite.db")
-os.environ["DATABASE_URL"] = f"sqlite:///{_TEST_DB_PATH}"
+if os.environ.get("TEST_MYSQL_URL"):
+    os.environ["DATABASE_URL"] = os.environ["TEST_MYSQL_URL"]
+elif not os.environ.get("DATABASE_URL", "").startswith("mysql"):
+    os.environ["DATABASE_URL"] = f"sqlite:///{_TEST_DB_PATH}"
 
 import pytest
 from sqlalchemy import text

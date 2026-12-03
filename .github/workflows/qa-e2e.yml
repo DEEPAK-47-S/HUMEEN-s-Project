@@ -41,4 +41,4 @@ jobs:
         run: alembic upgrade head
       - name: Run HRM Documents & Notifications pytest
         working-directory: backend
-        run: pytest tests/test_hrm_documents_and_notifications.py -v --noconftest
+        run: pytest tests/test_hrm_documents_and_notifications.py -v
