@@ -297,7 +297,6 @@ def import_data_feed(payload: dict, current_user: User = Depends(get_current_use
                 payment_number=f"DEMO-PAY-{batch_tag}-{m+1:02d}",
                 payment_date=dt,
                 amount=amt,
-                payment_method="Bank Transfer",
                 reference_number=f"DEMO-PAY-{batch_tag}-{m+1:02d}",
             ))
 
@@ -311,9 +310,13 @@ def import_data_feed(payload: dict, current_user: User = Depends(get_current_use
         ))
         db.commit()
         return {"batch_tag": batch_tag, "employees_created": emp_count, "invoices_created": months, "payments_created": months}
-    except Exception as exc:
+    except HTTPException:
         db.rollback()
-        raise HTTPException(status_code=500, detail=f"{type(exc).__name__}: {exc}")
+        raise
+    except Exception:
+        db.rollback()
+        corr_id = str(uuid.uuid4())[:8]
+        raise HTTPException(status_code=500, detail=f"Data feed import failed (ref: {corr_id})")
 
 
 @router.get("/data-feed/history", dependencies=[Depends(require_roles(["Super Admin"]))])
