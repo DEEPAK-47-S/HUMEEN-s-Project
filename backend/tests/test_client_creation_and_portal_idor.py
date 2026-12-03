@@ -88,8 +88,8 @@ def test_client_a_b_invoice_isolation(db_session, auth_client):
     tag = uuid.uuid4().hex[:8]
     u_a = User(id=str(uuid.uuid4()), email=f"ca_{tag}@humeen.test", password_hash="x", is_active=True)
     u_b = User(id=str(uuid.uuid4()), email=f"cb_{tag}@humeen.test", password_hash="x", is_active=True)
-    c_a = Client(id=str(uuid.uuid4()), company_name="Client A", email=u_a.email, status="Active")
-    c_b = Client(id=str(uuid.uuid4()), company_name="Client B", email=u_b.email, status="Active")
+    c_a = Client(id=str(uuid.uuid4()), name="Client A", email=u_a.email, status="Active")
+    c_b = Client(id=str(uuid.uuid4()), name="Client B", email=u_b.email, status="Active")
     db_session.add_all([u_a, u_b, c_a, c_b])
     db_session.flush()
 

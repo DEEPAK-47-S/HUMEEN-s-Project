@@ -1013,11 +1013,12 @@ def create_client_with_portal(
     current_user: User = Depends(get_current_user),
 ):
     import uuid
+    from sqlalchemy import func
     from app.models.crm import Client
     from app.models.identity import Role, UserRole
     from app.core.security import get_password_hash
 
-    company_name = (payload.get("company_name") or "").strip()
+    company_name = (payload.get("company_name") or payload.get("name") or "").strip()
     if not company_name:
         raise HTTPException(status_code=422, detail="company_name is required")
     email = (payload.get("email") or "").strip().lower() or None
@@ -1027,8 +1028,7 @@ def create_client_with_portal(
         raise HTTPException(status_code=409, detail="User with this email already exists")
     client = Client(
         id=str(uuid.uuid4()),
-        company_name=company_name,
-        contact_person=(payload.get("contact_person") or "").strip() or None,
+        name=company_name,
         email=email,
         phone=(payload.get("phone") or "").strip() or None,
         status="Active",
@@ -1060,7 +1060,7 @@ def create_client_with_portal(
     db.refresh(client)
     return {
         "id": client.id,
-        "company_name": client.company_name,
+        "company_name": client.name,
         "email": client.email,
         "portal_login_created": portal_created,
     }
