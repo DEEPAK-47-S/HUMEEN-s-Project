@@ -169,7 +169,14 @@ def get_founder_analytics(
         counts: Dict[str, int] = {}
         for item in items:
             raw_k = key_fn(item)
-            k = raw_k.value if hasattr(raw_k, "value") else (str(raw_k) if raw_k is not None else "Unassigned")
+            if raw_k is None:
+                k = "Unassigned"
+            elif hasattr(raw_k, "value"):
+                k = str(raw_k.value)
+            elif hasattr(raw_k, "name"):
+                k = str(raw_k.name)
+            else:
+                k = str(raw_k)
             counts[k] = counts.get(k, 0) + 1
         return [{"name": k, "value": v} for k, v in counts.items()]
 
@@ -213,7 +220,7 @@ def get_founder_analytics(
             "revenue_by_branch": [{"name": k, "value": v} for k, v in rev_by_branch.items()],
             "employees_by_branch": count_by(employees, lambda e: branches.get(e.branch_id, "CH")),
             "employees_by_department": count_by(employees, lambda e: depts.get(e.department_id, "General")),
-            "projects_by_status": count_by(projects, lambda p: p.status),
+            "projects_by_status": count_by(projects, lambda p: p.status.strip().title() if isinstance(p.status, str) else p.status),
             "leads_by_stage": count_by(leads, lambda l: l.stage),
             "invoices_by_status": count_by(invoices, lambda i: i.status),
             "tickets_by_status": count_by(tickets, lambda t: t.status),

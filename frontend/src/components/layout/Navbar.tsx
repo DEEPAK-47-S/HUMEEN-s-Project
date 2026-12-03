@@ -29,9 +29,9 @@ export const Navbar: React.FC = () => {
   ];
 
   return (
-    <header className="h-16 bg-white border-b border-border px-6 flex items-center justify-between sticky top-0 z-30">
+    <header className="h-16 bg-white border-b border-border px-3 sm:px-6 flex items-center justify-between sticky top-0 z-30">
       {/* Brand & Branch Switcher */}
-      <div className="flex items-center space-x-6">
+      <div className="flex items-center space-x-2 sm:space-x-6 min-w-0">
         <div className="flex items-center space-x-2.5">
           <img 
             src="/humeen-logo.png" 
