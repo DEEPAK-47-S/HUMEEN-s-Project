@@ -95,10 +95,10 @@ def create_employee(payload: EmployeeCreate, db: Session = Depends(get_db)):
         aadhaar_masked_val = f"XXXX-XXXX-{digits[-4:]}"
 
     employee = Employee(
-        user_id=payload.user_id,
-        branch_id=branch_id_val,
-        department_id=payload.department_id,
-        designation_id=payload.designation_id,
+        user_id=payload.user_id or None,
+        branch_id=branch_id_val or None,
+        department_id=payload.department_id or None,
+        designation_id=payload.designation_id or None,
         employee_code=final_code,
         login_identifier=final_login,
         first_name=payload.first_name,
