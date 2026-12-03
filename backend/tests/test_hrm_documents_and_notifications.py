@@ -1,3 +1,4 @@
+import os
 import io
 import uuid
 import pytest
@@ -12,7 +13,7 @@ from app.models.employee import Employee
 from app.middleware.auth_middleware import get_current_user, get_user_roles
 
 
-engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+engine = create_engine(os.environ["TEST_MYSQL_URL"])
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
@@ -24,7 +25,6 @@ def db_session():
         yield db
     finally:
         db.close()
-        Base.metadata.drop_all(bind=engine)
 
 
 def _make_user(db, email: str, role: str):
