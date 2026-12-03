@@ -59,6 +59,7 @@ interface InventorySummary {
 export const AssetsInventoryPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'inventory' | 'movements' | 'fixed_assets'>('inventory');
   const [fixedAssets, setFixedAssets] = useState<any[]>([]);
+  const [assetForm, setAssetForm] = useState({ name: '', category: 'IT Equipment', purchase_cost: '' });
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [movements, setMovements] = useState<StockMovement[]>([]);
   const [summary, setSummary] = useState<InventorySummary | null>(null);
@@ -391,6 +392,27 @@ export const AssetsInventoryPage: React.FC = () => {
               Run Depreciation
             </button>
           </div>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!assetForm.name.trim() || !assetForm.purchase_cost) return;
+              await api.post('/finance/assets', {
+                name: assetForm.name.trim(),
+                category: assetForm.category,
+                purchase_cost: Number(assetForm.purchase_cost),
+              });
+              setAssetForm({ name: '', category: 'IT Equipment', purchase_cost: '' });
+              const res = await api.get<any[]>('/finance/assets').catch(() => ({ data: [] }));
+              setFixedAssets(res.data || []);
+              setNotification('Fixed asset registered.');
+            }}
+            className="grid grid-cols-1 sm:grid-cols-4 gap-2"
+          >
+            <input placeholder="Asset name" value={assetForm.name} onChange={(e) => setAssetForm({ ...assetForm, name: e.target.value })} className="px-2.5 py-1.5 text-xs border border-border rounded-lg" required />
+            <input placeholder="Category" value={assetForm.category} onChange={(e) => setAssetForm({ ...assetForm, category: e.target.value })} className="px-2.5 py-1.5 text-xs border border-border rounded-lg" />
+            <input type="number" placeholder="Purchase cost (₹)" value={assetForm.purchase_cost} onChange={(e) => setAssetForm({ ...assetForm, purchase_cost: e.target.value })} className="px-2.5 py-1.5 text-xs border border-border rounded-lg" required />
+            <button type="submit" className="px-3 py-1.5 bg-navy text-white text-xs font-semibold rounded-lg">Register Asset</button>
+          </form>
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead className="bg-gray-50 text-gray-600 uppercase">
@@ -413,6 +435,43 @@ export const AssetsInventoryPage: React.FC = () => {
                       <td className="p-2.5">{a.status || 'Active'}</td>
                       <td className="p-2.5">₹{Number(a.current_value ?? a.purchase_cost ?? 0).toLocaleString()}</td>
                       <td className="p-2.5 text-right space-x-2">
+                        <button
+                          onClick={async () => {
+                            const empId = window.prompt('Employee ID to assign:');
+                            if (!empId) return;
+                            await api.post(`/finance/assets/${a.id}/assign`, { employee_id: empId });
+                            const res = await api.get<any[]>('/finance/assets').catch(() => ({ data: [] }));
+                            setFixedAssets(res.data || []);
+                            setNotification('Asset assigned.');
+                          }}
+                          className="text-blue-600 hover:underline"
+                        >
+                          Assign
+                        </button>
+                        <button
+                          onClick={async () => {
+                            const branchId = window.prompt('Target Branch ID:');
+                            if (!branchId) return;
+                            await api.post(`/finance/assets/${a.id}/transfer`, { to_branch_id: branchId });
+                            const res = await api.get<any[]>('/finance/assets').catch(() => ({ data: [] }));
+                            setFixedAssets(res.data || []);
+                            setNotification('Asset transferred.');
+                          }}
+                          className="text-indigo-600 hover:underline"
+                        >
+                          Transfer
+                        </button>
+                        <button
+                          onClick={async () => {
+                            const cost = window.prompt('Maintenance cost (₹):', '0');
+                            if (cost === null) return;
+                            await api.post(`/finance/assets/${a.id}/maintenance`, { cost: Number(cost || 0), description: 'Scheduled maintenance' });
+                            setNotification('Maintenance recorded.');
+                          }}
+                          className="text-amber-600 hover:underline"
+                        >
+                          Maint.
+                        </button>
                         <button
                           onClick={async () => {
                             await api.post(`/finance/assets/${a.id}/return`, { condition: 'Good', remarks: 'Returned via UI' });
