@@ -10,7 +10,7 @@ export const Navbar: React.FC = () => {
 
   useEffect(() => {
     api.get<Branch[]>('/branches')
-      .then((res) => setBranches(res.data))
+      .then((res) => setBranches(Array.from(new Map(res.data.map((b) => [b.code, b])).values())))
       .catch((err) => console.error("Error fetching branches:", err));
   }, []);
 
