@@ -234,7 +234,7 @@ def import_data_feed(payload: dict, current_user: User = Depends(get_current_use
     import uuid
     from datetime import date, timedelta
     from app.models.core import Branch, Company
-    from app.models.hrms import Employee
+    from app.models.employee import Employee
     from app.models.finance import Invoice, Payment
     from app.models.identity import AuditLog
 
@@ -337,11 +337,16 @@ def get_data_feed_history(db: Session = Depends(get_db)):
 @router.post("/data-feed/rollback/{batch_tag}", dependencies=[Depends(require_roles(["Super Admin"]))])
 def rollback_data_feed(batch_tag: str, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     import uuid
-    from app.models.hrms import Employee
+    from app.models.employee import Employee
     from app.models.finance import Invoice, Payment
     from app.models.identity import AuditLog
 
     tag = batch_tag.strip().upper()
+    imp_log = db.query(AuditLog).filter(AuditLog.action == "DATA_FEED_IMPORT", AuditLog.entity_id == tag).first()
+    if not imp_log:
+        raise HTTPException(status_code=404, detail=f"Batch {tag} not found")
+    if db.query(AuditLog).filter(AuditLog.action == "DATA_FEED_ROLLBACK", AuditLog.entity_id == tag).first():
+        raise HTTPException(status_code=409, detail=f"Batch {tag} already rolled back")
     del_pay = db.query(Payment).filter(Payment.reference_number.like(f"DEMO-PAY-{tag}-%")).delete(synchronize_session=False)
     del_inv = db.query(Invoice).filter(Invoice.invoice_number.like(f"DEMO-INV-{tag}-%")).delete(synchronize_session=False)
     del_emp = db.query(Employee).filter(Employee.employee_code.like(f"DEMO-{tag}-%")).delete(synchronize_session=False)
