@@ -74,7 +74,7 @@ export const Sidebar: React.FC = () => {
         { label: 'Announcements', path: '/communication', icon: MessageSquare, roles: STAFF_ROLES },
         { label: 'Calendar & Meetings', path: '/calendar', icon: Calendar, roles: STAFF_ROLES },
         { label: 'Support & Helpdesk', path: '/support', icon: LifeBuoy },
-        { label: 'IT & Software Dev', path: '/it', icon: Terminal, roles: STAFF_ROLES },
+        { label: 'IT & Software Dev', path: '/it', icon: Terminal, roles: ['Founder', 'Super Admin', 'Branch Manager', 'Project Manager', 'Team Lead'] },
         { label: 'Account Settings', path: '/settings', icon: ShieldCheck, roles: STAFF_ROLES },
       ]
     },
