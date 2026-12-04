@@ -19,6 +19,8 @@ const BASE = 'http://127.0.0.1:5173';
   await page.waitForURL(u => !u.pathname.includes('/login'), { timeout: 15000 });
 
   await page.goto(`${BASE}/dashboard`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(2000);
+  console.log('H2s:', await page.locator('h2').allTextContents());
   await page.locator('text=Founder Exclusive Analytics').waitFor({ state: 'visible', timeout: 15000 });
   const hasTitle = true;
 
