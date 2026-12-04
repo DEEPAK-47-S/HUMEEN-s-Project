@@ -120,7 +120,9 @@ export const Sidebar: React.FC = () => {
                 {sec.group}
               </div>
             )}
-            {sec.items.map((item) => (
+            {sec.items
+              .filter((item: any) => !item.roles || (user?.roles || []).some((r: string) => item.roles.includes(r)))
+              .map((item) => (
               <NavLink
                 key={item.path}
                 to={item.path}
