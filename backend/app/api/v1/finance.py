@@ -1,5 +1,5 @@
 from typing import List, Optional, Dict, Any
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status, Form, File, UploadFile
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from decimal import Decimal
@@ -540,7 +540,7 @@ def verify_payment_proof(proof_id: str, payload: dict, db: Session = Depends(get
     inv_id = parts.get("INV", "")
     utr = parts.get("UTR", proof_id)
     method = parts.get("METHOD", "UPI")
-    inv = db.query(Invoice).filter(Invoice.id == inv_id).first()
+    inv = db.query(Invoice).filter(Invoice.id == inv_id).with_for_update().first()
     if not inv:
         raise HTTPException(status_code=404, detail="Linked invoice not found")
     amt = float(entry.amount or 0)
