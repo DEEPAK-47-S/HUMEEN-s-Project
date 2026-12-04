@@ -39,6 +39,7 @@ jobs:
         working-directory: backend
         env:
           DATABASE_URL: mysql+pymysql://root:test_root_password@127.0.0.1:3306/humeen_test
+          TEST_MYSQL_URL: mysql+pymysql://root:test_root_password@127.0.0.1:3306/humeen_test
           JWT_SECRET_KEY: ci-test-secret-key-not-for-prod
         run: |
           alembic upgrade head
