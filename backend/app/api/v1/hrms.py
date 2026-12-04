@@ -147,7 +147,7 @@ def download_payslip_pdf(
         if emp
         else (getattr(current_user, "full_name", None) or current_user.email or employee_code)
     )
-    resolved_emp_id = emp.employee_code if emp else (f"HUM-EMP-{current_user.id:03d}" if is_self_request else employee_code)
+    resolved_emp_id = emp.employee_code if emp else (f"HUM-EMP-{str(current_user.id)[:8].upper()}" if is_self_request else employee_code)
 
     earnings_list = [
         ("Basic", Decimal(str(basic))),
