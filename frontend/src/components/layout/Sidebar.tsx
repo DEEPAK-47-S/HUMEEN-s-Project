@@ -41,7 +41,7 @@ export const Sidebar: React.FC = () => {
       items: [
         { label: 'Executive Dashboard', path: '/', icon: LayoutDashboard, roles: STAFF_ROLES },
         { label: 'Company & Branches', path: '/companies', icon: Building2, roles: ['Founder', 'Super Admin', 'Branch Manager'] },
-        { label: 'CRM & Pipeline', path: '/crm', icon: Briefcase, roles: STAFF_ROLES },
+        { label: 'CRM & Pipeline', path: '/crm', icon: Briefcase, roles: ['Founder', 'Super Admin', 'Branch Manager', 'Sales Manager', 'Sales Executive'] },
         { label: 'Projects & Tasks', path: '/projects', icon: KanbanSquare, roles: STAFF_ROLES },
         { label: 'Daily Work Reports', path: '/work-reports', icon: ShieldCheck, roles: STAFF_ROLES },
       ]
