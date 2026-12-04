@@ -97,9 +97,25 @@ export const PayrollPage: React.FC = () => {
             </div>
             <button
               type="button"
-              onClick={() => {
-                setNotification('Preparing your Payslip PDF...');
-                window.print();
+              onClick={async () => {
+                setNotification('Downloading your Payslip PDF...');
+                try {
+                  const res = await api.get(`/hr/payroll/payslip/${encodeURIComponent(user?.email || 'self')}/pdf`, {
+                    params: { month },
+                    responseType: 'blob',
+                  });
+                  const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `Humeen_Payslip_${month.replace(/\s+/g, '_')}.pdf`;
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                  window.URL.revokeObjectURL(url);
+                  setNotification('Payslip PDF downloaded.');
+                } catch {
+                  setNotification('Unable to download Payslip PDF right now.');
+                }
               }}
               className="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold flex items-center space-x-1.5 hover:bg-primary-hover"
             >
