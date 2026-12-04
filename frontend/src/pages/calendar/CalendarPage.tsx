@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Calendar as CalendarIcon, Clock, Users, Video, Plus, CheckSquare } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Calendar as CalendarIcon, Clock, Users, Video, Plus, CheckSquare, X } from 'lucide-react';
 
 interface Meeting {
   id: string;
@@ -14,7 +14,7 @@ interface Meeting {
 }
 
 export const CalendarPage: React.FC = () => {
-  const meetings: Meeting[] = [
+  const defaultMeetings: Meeting[] = [
     {
       id: 'mt-01',
       title: 'Founder Daily Operations & AI Sync',
@@ -50,6 +50,51 @@ export const CalendarPage: React.FC = () => {
     },
   ];
 
+  const [meetings, setMeetings] = useState<Meeting[]>(() => {
+    try {
+      const saved = localStorage.getItem('humeen_calendar_meetings');
+      return saved ? JSON.parse(saved) : defaultMeetings;
+    } catch {
+      return defaultMeetings;
+    }
+  });
+  const [showModal, setShowModal] = useState(false);
+  const [title, setTitle] = useState('');
+  const [branch, setBranch] = useState('Chennai HQ & Remote');
+  const [time, setTime] = useState('11:00 AM - 11:30 AM (30 mins)');
+  const [organizer, setOrganizer] = useState('Management');
+  const [agenda, setAgenda] = useState('');
+
+  useEffect(() => {
+    const ch = new BroadcastChannel('humeen_meetings');
+    ch.onmessage = (e) => {
+      if (Array.isArray(e.data)) setMeetings(e.data);
+    };
+    return () => ch.close();
+  }, []);
+
+  const handleCreateMeeting = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+    const newM: Meeting = {
+      id: `m-${Date.now()}`,
+      title: title.trim(),
+      time: time.trim() || '11:00 AM - 11:30 AM',
+      organizer: organizer.trim() || 'Management',
+      attendees: 5,
+      branch,
+      meetLink: 'https://meet.google.com/new',
+      agenda: agenda.trim() || 'Scheduled corporate sync',
+    };
+    const updated = [newM, ...meetings];
+    setMeetings(updated);
+    localStorage.setItem('humeen_calendar_meetings', JSON.stringify(updated));
+    new BroadcastChannel('humeen_meetings').postMessage(updated);
+    setTitle('');
+    setAgenda('');
+    setShowModal(false);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -63,7 +108,7 @@ export const CalendarPage: React.FC = () => {
           </p>
         </div>
         <button
-          onClick={() => alert('Schedule Meeting: Calendar invitation module opened.')}
+          onClick={() => setShowModal(true)}
           className="inline-flex items-center space-x-2 bg-primary hover:bg-primary-hover text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm"
         >
           <Plus className="w-4 h-4" />
@@ -109,6 +154,65 @@ export const CalendarPage: React.FC = () => {
           </div>
         ))}
       </div>
+
+      {showModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <form onSubmit={handleCreateMeeting} className="bg-white border border-border rounded-xl p-5 w-full max-w-md space-y-3 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-navy">Schedule New Meeting</h3>
+              <button type="button" onClick={() => setShowModal(false)} className="text-text-muted hover:text-navy">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <input
+              type="text"
+              required
+              placeholder="Meeting Title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="w-full px-3 py-2 text-xs border border-border rounded-lg"
+            />
+            <select
+              value={branch}
+              onChange={(e) => setBranch(e.target.value)}
+              className="w-full px-3 py-2 text-xs border border-border rounded-lg"
+            >
+              <option value="Chennai HQ & Remote">Chennai HQ & Remote</option>
+              <option value="Coimbatore Hub">Coimbatore Hub</option>
+              <option value="Cross-Branch (Virtual)">Cross-Branch (Virtual)</option>
+            </select>
+            <input
+              type="text"
+              placeholder="Time (e.g. 11:00 AM - 11:30 AM)"
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
+              className="w-full px-3 py-2 text-xs border border-border rounded-lg"
+            />
+            <input
+              type="text"
+              placeholder="Organizer"
+              value={organizer}
+              onChange={(e) => setOrganizer(e.target.value)}
+              className="w-full px-3 py-2 text-xs border border-border rounded-lg"
+            />
+            <textarea
+              placeholder="Agenda"
+              value={agenda}
+              onChange={(e) => setAgenda(e.target.value)}
+              className="w-full px-3 py-2 text-xs border border-border rounded-lg"
+              rows={2}
+            />
+            <div className="flex justify-end space-x-2 pt-2">
+              <button type="button" onClick={() => setShowModal(false)} className="px-3 py-1.5 text-xs border border-border rounded-lg">
+                Cancel
+              </button>
+              <button type="submit" className="px-3 py-1.5 text-xs bg-primary text-white rounded-lg font-semibold">
+                Save Meeting
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };
