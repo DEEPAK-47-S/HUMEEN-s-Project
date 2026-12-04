@@ -55,24 +55,35 @@ export const Navbar: React.FC = () => {
           <div className="flex items-center space-x-1.5 sm:space-x-2 bg-surface-secondary px-2 sm:px-3 py-1.5 rounded-md border border-border text-xs sm:text-sm">
             <Building2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary flex-shrink-0" />
             <span className="hidden sm:inline text-xs text-text-muted font-medium">Branch:</span>
-            <select
-              data-testid="global-branch-selector"
-              aria-label="Global Branch Selector"
-              value={isFounder ? (activeBranchId || 'ALL') : (activeBranchId || user?.default_branch_id || branches[0]?.id || '')}
-              disabled={!isFounder}
-              onChange={(e) => {
-                const val = e.target.value;
-                setActiveBranchId(val === 'ALL' ? null : val);
-              }}
-              className="bg-transparent font-medium text-text-main focus:outline-none cursor-pointer text-xs sm:text-sm max-w-[125px] sm:max-w-none truncate"
-            >
-              {isFounder && <option value="ALL">All Branches (Consolidated)</option>}
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name} ({b.code})
-                </option>
-              ))}
-            </select>
+            {isFounder ? (
+              <select
+                data-testid="global-branch-selector"
+                aria-label="Global Branch Selector"
+                value={activeBranchId || 'ALL'}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setActiveBranchId(val === 'ALL' ? null : val);
+                }}
+                className="bg-transparent font-medium text-text-main focus:outline-none cursor-pointer text-xs sm:text-sm max-w-[125px] sm:max-w-none truncate"
+              >
+                <option value="ALL">All Branches (Consolidated)</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name} ({b.code})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span
+                data-testid="global-branch-selector"
+                className="font-medium text-text-main text-xs sm:text-sm truncate"
+              >
+                {(() => {
+                  const b = branches.find((br) => br.id === (activeBranchId || user?.default_branch_id)) || branches[0];
+                  return b ? `${b.name} (${b.code})` : 'Assigned Branch';
+                })()}
+              </span>
+            )}
             {!isFounder && (
               <span className="hidden sm:inline text-[10px] bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded font-medium">
                 Assigned
