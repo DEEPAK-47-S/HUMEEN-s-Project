@@ -415,11 +415,79 @@ def get_trial_balance(db: Session = Depends(get_db), current_user: User = Depend
     return {
         "total_debits": debits,
         "total_credits": credits,
+        "difference": round(debits - credits, 2),
         "balanced": debits == credits,
         "journal_lines_count": len(journal_entries),
         "legacy_cashflow_entries_count": len(legacy_entries),
         "legacy_cashflow_amount": round(sum(float(e.amount or 0) for e in legacy_entries), 2),
     }
+
+
+@router.post("/portal/my-invoices/{invoice_id}/payment-proof")
+def submit_client_payment_proof(
+    invoice_id: str,
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Client submits payment proof for their own invoice (remains PENDING_VERIFICATION until Finance approves)."""
+    inv = db.query(Invoice).filter(Invoice.id == invoice_id).first()
+    if not inv:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    user_roles = {ur.role.name for ur in current_user.roles} if getattr(current_user, "roles", None) else set()
+    if "Client" in user_roles and not (user_roles & set(FINANCE_ROLES)):
+        if getattr(inv, "client_email", None) and inv.client_email != current_user.email:
+            raise HTTPException(status_code=403, detail="Not authorized to submit proof for this invoice")
+    utr = (payload.get("utr") or "").strip()
+    if not utr:
+        raise HTTPException(status_code=422, detail="UTR / payment reference is required")
+    dup = db.query(CashFlowEntry).filter(CashFlowEntry.category == "PAYMENT_PROOF:PENDING", CashFlowEntry.description.contains(utr)).first()
+    if dup:
+        raise HTTPException(status_code=409, detail="Duplicate payment proof UTR already submitted")
+    amt = float(payload.get("amount") or 0)
+    if amt <= 0:
+        raise HTTPException(status_code=422, detail="Amount must be greater than 0")
+    entry = CashFlowEntry(
+        entry_type="INFLOW",
+        category="PAYMENT_PROOF:PENDING",
+        amount=amt,
+        description=f"INV:{inv.id}|UTR:{utr}|METHOD:{payload.get('method', 'UPI')}|BY:{current_user.email}",
+        recorded_by=current_user.id,
+    )
+    db.add(entry)
+    db.commit()
+    db.refresh(entry)
+    return {"proof_id": entry.id, "invoice_id": inv.id, "status": "PENDING_VERIFICATION", "invoice_status": inv.status}
+
+
+@router.get("/payment-proofs/pending", dependencies=[Depends(require_roles(FINANCE_ROLES))])
+def list_pending_payment_proofs(db: Session = Depends(get_db)):
+    rows = db.query(CashFlowEntry).filter(CashFlowEntry.category == "PAYMENT_PROOF:PENDING").order_by(CashFlowEntry.created_at.desc()).all()
+    return [{"id": r.id, "amount": float(r.amount or 0), "description": r.description, "created_at": str(r.created_at)} for r in rows]
+
+
+@router.post("/payment-proofs/{proof_id}/verify", dependencies=[Depends(require_roles(FINANCE_ROLES))])
+def verify_payment_proof(proof_id: str, payload: dict, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    entry = db.query(CashFlowEntry).filter(CashFlowEntry.id == proof_id, CashFlowEntry.category == "PAYMENT_PROOF:PENDING").first()
+    if not entry:
+        raise HTTPException(status_code=404, detail="Pending payment proof not found")
+    action = (payload.get("action") or "").lower()
+    if action not in ("approve", "reject"):
+        raise HTTPException(status_code=422, detail="action must be approve or reject")
+    if action == "reject":
+        entry.category = "PAYMENT_PROOF:REJECTED"
+        entry.description = f"{entry.description}|REJECTED:{payload.get('reason', 'Unverified')}"
+        db.commit()
+        return {"proof_id": entry.id, "status": "REJECTED"}
+    inv_id = entry.description.split("|")[0].replace("INV:", "")
+    inv = db.query(Invoice).filter(Invoice.id == inv_id).first()
+    if inv:
+        inv.paid_amount = float(inv.paid_amount or 0) + float(entry.amount or 0)
+        inv.balance_due = max(0.0, float(inv.total_amount or 0) - float(inv.paid_amount or 0))
+        inv.status = "PAID" if inv.balance_due <= 0 else "PARTIAL"
+    entry.category = "PAYMENT_PROOF:VERIFIED"
+    db.commit()
+    return {"proof_id": entry.id, "status": "VERIFIED", "invoice_status": inv.status if inv else None}
 
 
 _BANK_RECONS: dict = {}
