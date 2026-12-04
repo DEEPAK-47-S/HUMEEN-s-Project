@@ -130,15 +130,24 @@ def download_payslip_pdf(
     user_roles = {ur.role.name for ur in current_user.roles} if getattr(current_user, "roles", None) else set()
     privileged = {"Founder", "Super Admin", "System Admin", "HR Manager", "Finance Manager", "Branch Manager"}
 
-    emp = db.query(Employee).filter(Employee.employee_code == employee_code).first()
-    if not (user_roles & privileged):
-        if not emp or emp.user_id != current_user.id:
-            raise HTTPException(status_code=403, detail="Not authorized to download this payslip")
+    is_self_request = employee_code in {"self", current_user.email}
+    if is_self_request:
+        emp = db.query(Employee).filter(Employee.user_id == current_user.id).first()
+    else:
+        emp = db.query(Employee).filter(Employee.employee_code == employee_code).first()
+        if not (user_roles & privileged):
+            if not emp or emp.user_id != current_user.id:
+                raise HTTPException(status_code=403, detail="Not authorized to download this payslip")
 
     company = db.query(Company).first()
     company_name = company.name if company else "Humeen Technologies Private Limited"
     company_address = "Chennai & Coimbatore, India"
-    emp_name = f"{emp.first_name} {emp.last_name}".strip() if emp else employee_code
+    emp_name = (
+        f"{emp.first_name} {emp.last_name}".strip()
+        if emp
+        else (getattr(current_user, "full_name", None) or current_user.email or employee_code)
+    )
+    resolved_emp_id = emp.employee_code if emp else (f"HUM-EMP-{current_user.id:03d}" if is_self_request else employee_code)
 
     earnings_list = [
         ("Basic", Decimal(str(basic))),
@@ -156,7 +165,7 @@ def download_payslip_pdf(
         company_name=company_name,
         company_address=company_address,
         employee_name=emp_name,
-        employee_id=employee_code,
+        employee_id=resolved_emp_id,
         pay_period=month,
         pay_date=date.today().strftime("%d/%m/%Y"),
         paid_days=paid_days,
