@@ -67,3 +67,14 @@ In accordance with enterprise security standards:
 - Initial development setup requires configuring `SEED_ADMIN_PASSWORD` in your local `backend/.env` file before executing `python seed.py`.
 - In production environments, database seeding requires explicit administrative credentials passed securely through runtime secret managers.
 - Always rotate all credentials before staging or production deployment.
+
+## Latest Verified Release (`main` / `demo-preview`)
+
+- **Live Web App**: `https://humeen-os.vercel.app`
+- **Architecture**: React + TypeScript + Vite | FastAPI + SQLAlchemy | MySQL 8.4 (`humeen_erp`) | Redis + WebSockets
+- **Two-Branch Scoping**: `CH` (Chennai Branch) & `CBE` (Coimbatore Branch), plus virtual `All Branches` consolidated view for `Founder` and `Super Admin`
+- **Features**:
+  - **Executive Analytics Dashboard** (`FounderAnalyticsPanel` + Light/Dark Glassmorphism + Interactive Trend Tooltips + CSV/Excel & Print/PDF Export)
+  - **Super Admin Data Feeding** (`Settings → Data Feeding`, 2-year/5-year synthetic demo data with per-batch rollback)
+  - **Role-Based Access Control (RBAC)** across 11 roles and 27 verified accounts
+- **Hostinger VPS Deployment**: Ready in `deploy/hostinger/` (`nginx.conf`, `api.service`, `setup-server.sh`, `backup-mysql.sh`, `.env.production.example`)

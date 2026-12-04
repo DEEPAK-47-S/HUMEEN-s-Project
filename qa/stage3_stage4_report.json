@@ -1,0 +1,494 @@
+{
+  "stage3_roles": [
+    {
+      "key": "founder",
+      "role": "Founder",
+      "loginOk": true,
+      "sidebarLinks": 28,
+      "founderRouteAccessible": true,
+      "logoutRedirectedToLogin": true
+    },
+    {
+      "key": "admin",
+      "role": "Super Admin",
+      "loginOk": true,
+      "sidebarLinks": 28,
+      "founderRouteAccessible": true,
+      "logoutRedirectedToLogin": true
+    },
+    {
+      "key": "branch_manager",
+      "role": "Branch Manager",
+      "loginOk": true,
+      "sidebarLinks": 26,
+      "founderRouteAccessible": false,
+      "logoutRedirectedToLogin": true
+    },
+    {
+      "key": "hr_manager",
+      "role": "HR Manager",
+      "loginOk": true,
+      "sidebarLinks": 26,
+      "founderRouteAccessible": false,
+      "logoutRedirectedToLogin": true
+    },
+    {
+      "key": "finance_manager",
+      "role": "Finance Manager",
+      "loginOk": true,
+      "sidebarLinks": 26,
+      "founderRouteAccessible": false,
+      "logoutRedirectedToLogin": true
+    },
+    {
+      "key": "sales_manager",
+      "role": "Sales Manager",
+      "loginOk": true,
+      "sidebarLinks": 26,
+      "founderRouteAccessible": false,
+      "logoutRedirectedToLogin": true
+    },
+    {
+      "key": "project_manager",
+      "role": "Project Manager",
+      "loginOk": true,
+      "sidebarLinks": 26,
+      "founderRouteAccessible": false,
+      "logoutRedirectedToLogin": true
+    },
+    {
+      "key": "team_lead",
+      "role": "Team Lead",
+      "loginOk": true,
+      "sidebarLinks": 26,
+      "founderRouteAccessible": false,
+      "logoutRedirectedToLogin": true
+    },
+    {
+      "key": "employee_a",
+      "role": "Employee",
+      "loginOk": true,
+      "sidebarLinks": 26,
+      "founderRouteAccessible": false,
+      "logoutRedirectedToLogin": true
+    },
+    {
+      "key": "employee_b",
+      "role": "Employee",
+      "loginOk": true,
+      "sidebarLinks": 26,
+      "founderRouteAccessible": false,
+      "logoutRedirectedToLogin": true
+    },
+    {
+      "key": "client_a",
+      "role": "Client",
+      "loginOk": true,
+      "sidebarLinks": 26,
+      "founderRouteAccessible": false,
+      "logoutRedirectedToLogin": true
+    },
+    {
+      "key": "client_b",
+      "role": "Client",
+      "loginOk": true,
+      "sidebarLinks": 26,
+      "founderRouteAccessible": false,
+      "logoutRedirectedToLogin": true
+    },
+    {
+      "key": "demo_viewer",
+      "role": "DEMO_VIEWER",
+      "loginOk": true,
+      "sidebarLinks": 26,
+      "founderRouteAccessible": false,
+      "logoutRedirectedToLogin": true
+    }
+  ],
+  "stage4_pages": [
+    {
+      "name": "Executive Dashboard",
+      "path": "/",
+      "controlsDiscovered": 0,
+      "breakdown": {
+        "buttons": 0,
+        "inputs": 0,
+        "links": 0,
+        "tables": 0
+      },
+      "controlsTested": 0,
+      "passed": 0,
+      "failed": 0,
+      "consoleErrors": 0,
+      "apiFailures": 0
+    },
+    {
+      "name": "Company & Branches",
+      "path": "/companies",
+      "controlsDiscovered": 3,
+      "breakdown": {
+        "buttons": 3,
+        "inputs": 0,
+        "links": 0,
+        "tables": 0
+      },
+      "controlsTested": 1,
+      "passed": 1,
+      "failed": 0,
+      "consoleErrors": 0,
+      "apiFailures": 0
+    },
+    {
+      "name": "CRM & Pipeline",
+      "path": "/crm",
+      "controlsDiscovered": 11,
+      "breakdown": {
+        "buttons": 11,
+        "inputs": 0,
+        "links": 0,
+        "tables": 0
+      },
+      "controlsTested": 1,
+      "passed": 1,
+      "failed": 0,
+      "consoleErrors": 0,
+      "apiFailures": 0
+    },
+    {
+      "name": "Projects & Tasks",
+      "path": "/projects",
+      "controlsDiscovered": 10,
+      "breakdown": {
+        "buttons": 1,
+        "inputs": 0,
+        "links": 9,
+        "tables": 0
+      },
+      "controlsTested": 1,
+      "passed": 1,
+      "failed": 0,
+      "consoleErrors": 0,
+      "apiFailures": 0
+    },
+    {
+      "name": "Daily Work Reports",
+      "path": "/work-reports",
+      "controlsDiscovered": 2,
+      "breakdown": {
+        "buttons": 2,
+        "inputs": 0,
+        "links": 0,
+        "tables": 0
+      },
+      "controlsTested": 0,
+      "passed": 0,
+      "failed": 0,
+      "consoleErrors": 0,
+      "apiFailures": 0
+    },
+    {
+      "name": "Employees & Directory",
+      "path": "/employees",
+      "controlsDiscovered": 62,
+      "breakdown": {
+        "buttons": 61,
+        "inputs": 1,
+        "links": 0,
+        "tables": 0
+      },
+      "controlsTested": 2,
+      "passed": 2,
+      "failed": 0,
+      "consoleErrors": 0,
+      "apiFailures": 0
+    },
+    {
+      "name": "Recruitment & ATS",
+      "path": "/recruitment",
+      "controlsDiscovered": 1,
+      "breakdown": {
+        "buttons": 1,
+        "inputs": 0,
+        "links": 0,
+        "tables": 1
+      },
+      "controlsTested": 1,
+      "passed": 1,
+      "failed": 0,
+      "consoleErrors": 0,
+      "apiFailures": 0
+    },
+    {
+      "name": "Attendance & Clock",
+      "path": "/attendance",
+      "controlsDiscovered": 2,
+      "breakdown": {
+        "buttons": 2,
+        "inputs": 0,
+        "links": 0,
+        "tables": 1
+      },
+      "controlsTested": 0,
+      "passed": 0,
+      "failed": 0,
+      "consoleErrors": 0,
+      "apiFailures": 0
+    },
+    {
+      "name": "Leave Management",
+      "path": "/leaves",
+      "controlsDiscovered": 1,
+      "breakdown": {
+        "buttons": 1,
+        "inputs": 0,
+        "links": 0,
+        "tables": 1
+      },
+      "controlsTested": 1,
+      "passed": 1,
+      "failed": 0,
+      "consoleErrors": 0,
+      "apiFailures": 0
+    },
+    {
+      "name": "Performance & Reviews",
+      "path": "/performance",
+      "controlsDiscovered": 0,
+      "breakdown": {
+        "buttons": 0,
+        "inputs": 0,
+        "links": 0,
+        "tables": 0
+      },
+      "controlsTested": 0,
+      "passed": 0,
+      "failed": 0,
+      "consoleErrors": 0,
+      "apiFailures": 0
+    },
+    {
+      "name": "Payroll & Salary",
+      "path": "/payroll",
+      "controlsDiscovered": 5,
+      "breakdown": {
+        "buttons": 4,
+        "inputs": 1,
+        "links": 0,
+        "tables": 1
+      },
+      "controlsTested": 0,
+      "passed": 0,
+      "failed": 0,
+      "consoleErrors": 0,
+      "apiFailures": 0
+    },
+    {
+      "name": "Finance & GST Invoices",
+      "path": "/finance",
+      "controlsDiscovered": 25,
+      "breakdown": {
+        "buttons": 23,
+        "inputs": 2,
+        "links": 0,
+        "tables": 1
+      },
+      "controlsTested": 2,
+      "passed": 2,
+      "failed": 0,
+      "consoleErrors": 0,
+      "apiFailures": 0
+    },
+    {
+      "name": "Procurement & POs",
+      "path": "/procurement",
+      "controlsDiscovered": 7,
+      "breakdown": {
+        "buttons": 5,
+        "inputs": 2,
+        "links": 0,
+        "tables": 0
+      },
+      "controlsTested": 2,
+      "passed": 2,
+      "failed": 0,
+      "consoleErrors": 0,
+      "apiFailures": 0
+    },
+    {
+      "name": "Assets & Inventory",
+      "path": "/assets",
+      "controlsDiscovered": 13,
+      "breakdown": {
+        "buttons": 11,
+        "inputs": 2,
+        "links": 0,
+        "tables": 1
+      },
+      "controlsTested": 2,
+      "passed": 2,
+      "failed": 0,
+      "consoleErrors": 0,
+      "apiFailures": 0
+    },
+    {
+      "name": "Client Portal",
+      "path": "/portal",
+      "controlsDiscovered": 0,
+      "breakdown": {
+        "buttons": 0,
+        "inputs": 0,
+        "links": 0,
+        "tables": 0
+      },
+      "controlsTested": 0,
+      "passed": 0,
+      "failed": 0,
+      "consoleErrors": 0,
+      "apiFailures": 0
+    },
+    {
+      "name": "Document Vault",
+      "path": "/documents",
+      "controlsDiscovered": 6,
+      "breakdown": {
+        "buttons": 5,
+        "inputs": 1,
+        "links": 0,
+        "tables": 1
+      },
+      "controlsTested": 1,
+      "passed": 1,
+      "failed": 0,
+      "consoleErrors": 0,
+      "apiFailures": 0
+    },
+    {
+      "name": "Announcements",
+      "path": "/communication",
+      "controlsDiscovered": 14,
+      "breakdown": {
+        "buttons": 11,
+        "inputs": 3,
+        "links": 0,
+        "tables": 0
+      },
+      "controlsTested": 0,
+      "passed": 0,
+      "failed": 0,
+      "consoleErrors": 0,
+      "apiFailures": 0
+    },
+    {
+      "name": "Calendar & Meetings",
+      "path": "/calendar",
+      "controlsDiscovered": 4,
+      "breakdown": {
+        "buttons": 1,
+        "inputs": 0,
+        "links": 3,
+        "tables": 0
+      },
+      "controlsTested": 0,
+      "passed": 0,
+      "failed": 0,
+      "consoleErrors": 0,
+      "apiFailures": 0
+    },
+    {
+      "name": "Support & Helpdesk",
+      "path": "/support",
+      "controlsDiscovered": 9,
+      "breakdown": {
+        "buttons": 6,
+        "inputs": 3,
+        "links": 0,
+        "tables": 1
+      },
+      "controlsTested": 2,
+      "passed": 2,
+      "failed": 0,
+      "consoleErrors": 0,
+      "apiFailures": 0
+    },
+    {
+      "name": "IT & Software Dev",
+      "path": "/it",
+      "controlsDiscovered": 0,
+      "breakdown": {
+        "buttons": 0,
+        "inputs": 0,
+        "links": 0,
+        "tables": 1
+      },
+      "controlsTested": 0,
+      "passed": 0,
+      "failed": 0,
+      "consoleErrors": 0,
+      "apiFailures": 0
+    },
+    {
+      "name": "BI & Analytics",
+      "path": "/analytics",
+      "controlsDiscovered": 1,
+      "breakdown": {
+        "buttons": 0,
+        "inputs": 1,
+        "links": 0,
+        "tables": 0
+      },
+      "controlsTested": 0,
+      "passed": 0,
+      "failed": 0,
+      "consoleErrors": 0,
+      "apiFailures": 0
+    },
+    {
+      "name": "Account Settings",
+      "path": "/settings",
+      "controlsDiscovered": 3,
+      "breakdown": {
+        "buttons": 1,
+        "inputs": 2,
+        "links": 0,
+        "tables": 0
+      },
+      "controlsTested": 0,
+      "passed": 0,
+      "failed": 0,
+      "consoleErrors": 0,
+      "apiFailures": 0
+    },
+    {
+      "name": "AI Command Center",
+      "path": "/founder",
+      "controlsDiscovered": 20,
+      "breakdown": {
+        "buttons": 2,
+        "inputs": 1,
+        "links": 17,
+        "tables": 0
+      },
+      "controlsTested": 1,
+      "passed": 1,
+      "failed": 0,
+      "consoleErrors": 0,
+      "apiFailures": 0
+    },
+    {
+      "name": "Autonomous Workflows",
+      "path": "/founder/workflows",
+      "controlsDiscovered": 0,
+      "breakdown": {
+        "buttons": 0,
+        "inputs": 0,
+        "links": 0,
+        "tables": 2
+      },
+      "controlsTested": 0,
+      "passed": 0,
+      "failed": 0,
+      "consoleErrors": 0,
+      "apiFailures": 0
+    }
+  ]
+}
