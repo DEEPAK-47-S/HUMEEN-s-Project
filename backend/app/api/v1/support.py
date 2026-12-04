@@ -253,16 +253,20 @@ def add_ticket_comment(
 ):
     comp_id = _get_company_id(db)
     role_names = {ur.role.name for ur in (getattr(current_user, "roles", None) or []) if getattr(ur, "role", None)}
+    client_rec = None
     if "Client" in role_names and not role_names.intersection(set(ALL_AUTHENTICATED_ROLES)):
         from app.models.crm import Client
         client_rec = db.query(Client).filter(Client.email == current_user.email).first()
         if not client_rec:
             raise HTTPException(status_code=403, detail="Access denied")
-        payload.client_id = client_rec.id
-    ticket = db.query(SupportTicket).filter(
+        payload.is_internal = False
+    ticket_q = db.query(SupportTicket).filter(
         (SupportTicket.id == ticket_id) | (SupportTicket.ticket_number == ticket_id),
         SupportTicket.company_id == comp_id,
-    ).first()
+    )
+    if client_rec is not None:
+        ticket_q = ticket_q.filter(SupportTicket.client_id == client_rec.id)
+    ticket = ticket_q.first()
 
     if not ticket:
         raise HTTPException(status_code=404, detail="Support ticket not found")

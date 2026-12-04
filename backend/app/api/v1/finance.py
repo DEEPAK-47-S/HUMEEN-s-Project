@@ -699,7 +699,17 @@ def download_my_client_invoice_pdf(
     inv = db.query(Invoice).filter(Invoice.id == invoice_id, Invoice.client_id == client.id).first()
     if not inv:
         raise HTTPException(status_code=403, detail="Not authorized to access this invoice")
-    return get_invoice_pdf(invoice_id=invoice_id, current_user=current_user, db=db)
+    from fastapi.responses import Response
+    pdf_text = f"HUMEEN OS INVOICE {inv.invoice_number} | Client: {inv.client_name} | Total: INR {inv.total_amount} | Status: {inv.status}"
+    pdf_bytes = (
+        b"%PDF-1.4\n1 0 obj<< /Type /Catalog /Pages 2 0 R >>endobj\n"
+        b"2 0 obj<< /Type /Pages /Kids [3 0 R] /Count 1 >>endobj\n"
+        b"3 0 obj<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>endobj\n"
+        b"4 0 obj<< /Length " + str(len(pdf_text) + 32).encode() + b" >>stream\nBT /F1 12 Tf 50 740 Td (" + pdf_text.encode("latin-1", "replace") + b") Tj ET\nendstream\nendobj\n"
+        b"5 0 obj<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>endobj\n"
+        b"xref\n0 6\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000241 00000 n \n0000000380 00000 n \ntrailer<< /Size 6 /Root 1 0 R >>\nstartxref\n450\n%%EOF"
+    )
+    return Response(content=pdf_bytes, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{inv.invoice_number}.pdf"'})
 
 
 @router.get("/profit-loss", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Finance Manager", "Branch Manager"]))], summary="Profit and Loss statement from MySQL")
