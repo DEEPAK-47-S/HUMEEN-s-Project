@@ -43,5 +43,5 @@ jobs:
           JWT_SECRET_KEY: ci-test-secret-key-not-for-prod
         run: |
           alembic upgrade head
-          python -m app.database.seed
+          python seed.py
           pytest -q --tb=short
