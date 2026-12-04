@@ -264,6 +264,11 @@ export const DashboardPage: React.FC = () => {
       )}
 
       {/* ----------------- 1. FOUNDER DASHBOARD ----------------- */}
+      {['Founder', 'HR Manager', 'Finance Manager', 'Sales Manager', 'Project Manager'].includes(activeRoleView) && (
+        <div className="mb-6">
+          <FounderAnalyticsPanel />
+        </div>
+      )}
       {activeRoleView === 'Founder' && (
         <div className="space-y-6">
           <FounderAnalyticsPanel />

@@ -104,8 +104,13 @@ def get_founder_analytics(
     db: Session = Depends(get_db),
 ) -> Dict[str, Any]:
     from datetime import datetime
-    from app.middleware.auth_middleware import require_founder_only
-    require_founder_only(current_user=current_user, db=db)
+    from fastapi import HTTPException
+    roles = get_user_roles(current_user, db)
+    allowed_analytics_roles = {"Founder", "Super Admin", "Branch Manager", "HR Manager", "Finance Manager", "Sales Manager", "Project Manager"}
+    if not allowed_analytics_roles.intersection(set(roles)):
+        raise HTTPException(status_code=403, detail="Analytics access denied for this role.")
+    if "Founder" not in roles and "Super Admin" not in roles:
+        branch_id = current_user.default_branch_id
 
     from app.models.finance import Invoice, Payment
     from app.models.support import SupportTicket
