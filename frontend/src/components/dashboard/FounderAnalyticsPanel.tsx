@@ -291,11 +291,11 @@ export const FounderAnalyticsPanel: React.FC = () => {
             ].map((kpi) => (
               <div
                 key={kpi.title}
-                className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-border dark:border-slate-700/80 rounded-xl p-4 shadow-sm flex items-center justify-between transition-colors"
+                className="bg-white dark:bg-slate-900 border border-border dark:border-slate-700/80 rounded-xl p-4 shadow-sm flex items-center justify-between transition-colors"
               >
                 <div>
-                  <div className="text-[11px] font-semibold text-text-muted dark:text-slate-400">{kpi.title}</div>
-                  <div className="text-xl font-extrabold text-navy dark:text-slate-100 mt-1">{kpi.val}</div>
+                  <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{kpi.title}</div>
+                  <div className="text-xl font-extrabold text-slate-900 dark:text-slate-100 mt-1">{kpi.val}</div>
                   <div className={`text-[11px] font-medium mt-1 ${kpi.color}`}>{kpi.sub}</div>
                 </div>
                 <svg viewBox="0 0 60 28" className="w-16 h-8 flex-shrink-0">
