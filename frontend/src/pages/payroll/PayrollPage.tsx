@@ -97,7 +97,10 @@ export const PayrollPage: React.FC = () => {
             </div>
             <button
               type="button"
-              onClick={() => setNotification('Your personal payslip PDF request has been queued.')}
+              onClick={() => {
+                setNotification('Preparing your Payslip PDF...');
+                window.print();
+              }}
               className="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold flex items-center space-x-1.5 hover:bg-primary-hover"
             >
               <Download className="w-3.5 h-3.5" />
