@@ -32,7 +32,9 @@ export const CommunicationPage: React.FC = () => {
 
   useEffect(() => {
     const apiUrl = import.meta.env.VITE_API_URL || 'https://fastapi-backend-production-d56af28a.up.railway.app';
-    const wsUrl = apiUrl.replace(/^http/, 'ws') + '/ws/updates';
+    const token = localStorage.getItem('access_token') || '';
+    if (!token) return;
+    const wsUrl = apiUrl.replace(/^http/, 'ws') + `/ws/updates?token=${encodeURIComponent(token)}`;
     const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
     ws.onmessage = (event) => {

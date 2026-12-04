@@ -57,7 +57,9 @@ const ProtectedLayout: React.FC<{ children: React.ReactNode }> = ({ children }) 
     let timer: ReturnType<typeof setTimeout> | null = null;
     const connect = () => {
       try {
-        ws = new WebSocket(`${wsBase}/ws/updates`);
+        const token = localStorage.getItem('access_token') || '';
+        if (!token) return;
+        ws = new WebSocket(`${wsBase}/ws/updates?token=${encodeURIComponent(token)}`);
         ws.onmessage = (e) => {
           try {
             window.dispatchEvent(new CustomEvent('humeen:ws', { detail: JSON.parse(e.data) }));
