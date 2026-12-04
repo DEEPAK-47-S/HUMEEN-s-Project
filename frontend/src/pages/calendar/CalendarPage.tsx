@@ -81,7 +81,6 @@ export const CalendarPage: React.FC = () => {
       title: title.trim(),
       time: time.trim() || '11:00 AM - 11:30 AM',
       organizer: organizer.trim() || 'Management',
-      attendees: 5,
       branch,
       meetLink: 'https://meet.google.com/new',
       agenda: agenda.trim() || 'Scheduled corporate sync',
