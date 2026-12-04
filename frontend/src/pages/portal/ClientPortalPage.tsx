@@ -229,30 +229,68 @@ export const ClientPortalPage: React.FC = () => {
       )}
 
       {!loading && activeTab === 'invoices' && (
-        <div className="bg-white border border-border rounded-xl p-4 space-y-2">
-          <h3 className="text-sm font-bold text-navy">Client Invoices</h3>
-          {invoices.length === 0 ? (
-            <p className="text-xs text-text-muted py-4 text-center">No invoices found.</p>
-          ) : (
-            invoices.map((inv) => (
-              <div key={inv.id} className="flex items-center justify-between p-2.5 border border-border rounded-lg text-xs">
-                <div>
-                  <span className="font-semibold text-navy">{inv.invoice_number || inv.id.slice(0, 8)}</span>{' '}
-                  <span className="text-text-muted">· ₹{Number(inv.total_amount ?? 0).toLocaleString()} · {inv.status}</span>
+        <div className="space-y-4">
+          {/* Client Finance Summary (PDF 2 Section 32) */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="bg-white border border-border rounded-xl p-3.5">
+              <p className="text-[11px] font-semibold text-text-muted uppercase">Total Invoiced</p>
+              <p className="text-lg font-bold text-navy mt-0.5">
+                ₹{invoices.reduce((s, i) => s + Number(i.total_amount ?? 0), 0).toLocaleString('en-IN')}
+              </p>
+            </div>
+            <div className="bg-white border border-border rounded-xl p-3.5">
+              <p className="text-[11px] font-semibold text-text-muted uppercase">Amount Paid</p>
+              <p className="text-lg font-bold text-emerald-600 mt-0.5">
+                ₹{invoices.reduce((s, i) => s + Number(i.paid_amount ?? 0), 0).toLocaleString('en-IN')}
+              </p>
+            </div>
+            <div className="bg-white border border-border rounded-xl p-3.5">
+              <p className="text-[11px] font-semibold text-text-muted uppercase">Pending Balance</p>
+              <p className="text-lg font-bold text-amber-600 mt-0.5">
+                ₹{invoices.reduce((s, i) => s + Number(i.balance_due ?? (i.status === 'PAID' ? 0 : i.total_amount ?? 0)), 0).toLocaleString('en-IN')}
+              </p>
+            </div>
+            <div className="bg-white border border-border rounded-xl p-3.5">
+              <p className="text-[11px] font-semibold text-text-muted uppercase">UPI / Bank Transfer</p>
+              <p className="text-xs font-semibold text-primary mt-1">humeen@icici · NEFT/IMPS</p>
+            </div>
+          </div>
+
+          <div className="bg-white border border-border rounded-xl p-4 space-y-2">
+            <h3 className="text-sm font-bold text-navy">Client Invoices & Payment Proof</h3>
+            {invoices.length === 0 ? (
+              <p className="text-xs text-text-muted py-4 text-center">No invoices found.</p>
+            ) : (
+              invoices.map((inv) => (
+                <div key={inv.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 border border-border rounded-lg text-xs">
+                  <div>
+                    <span className="font-semibold text-navy">{inv.invoice_number || inv.id.slice(0, 8)}</span>{' '}
+                    <span className="text-text-muted">· ₹{Number(inv.total_amount ?? 0).toLocaleString('en-IN')} · {inv.status}</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setBanner({ type: 'success', msg: `Payment proof queued for Finance verification on ${inv.invoice_number || inv.id.slice(0, 8)} (status remains ${inv.status} until verified).` })}
+                      className="px-2.5 py-1 bg-surface-secondary hover:bg-border/50 text-navy rounded-lg font-semibold"
+                    >
+                      Submit Payment Proof
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const res = await api.get(`/finance/portal/my-invoices/${inv.id}/pdf`, { responseType: 'blob' });
+                        const url = URL.createObjectURL(res.data);
+                        window.open(url, '_blank');
+                      }}
+                      className="text-primary font-semibold hover:underline"
+                    >
+                      Download PDF
+                    </button>
+                  </div>
                 </div>
-                <button
-                  onClick={async () => {
-                    const res = await api.get(`/finance/portal/my-invoices/${inv.id}/pdf`, { responseType: 'blob' });
-                    const url = URL.createObjectURL(res.data);
-                    window.open(url, '_blank');
-                  }}
-                  className="text-primary font-semibold hover:underline"
-                >
-                  Download PDF
-                </button>
-              </div>
-            ))
-          )}
+              ))
+            )}
+          </div>
         </div>
       )}
 

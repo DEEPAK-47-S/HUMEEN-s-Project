@@ -706,6 +706,7 @@ export const FinancePage: React.FC = () => {
             <button type="button" onClick={async () => { const d = await api.post('/finance/ocr-drafts', { vendor: 'UI Vendor', amount: 2500 }); const a = await api.post(`/finance/ocr-drafts/${d.data.draft_id}/approve`); setOpsResult(JSON.stringify(a.data)); }} className="px-3 py-2 bg-emerald-600 text-white rounded-lg font-semibold">Create & Approve OCR Draft</button>
             <button type="button" onClick={async () => { const p = await api.post('/finance/pos/transactions', { items: [{ qty: 1, unit_price: 1500 }] }); setOpsResult(JSON.stringify(p.data)); }} className="px-3 py-2 bg-indigo-600 text-white rounded-lg font-semibold">Record POS Sale</button>
             <button type="button" onClick={async () => { const a = await api.post('/finance/assets/depreciation', { acquisition_cost: 100000, annual_rate_pct: 15 }); setOpsResult(JSON.stringify(a.data)); }} className="px-3 py-2 bg-amber-600 text-white rounded-lg font-semibold">Compute Asset Depreciation</button>
+            <button type="button" onClick={async () => { const tb = await api.get('/finance/trial-balance'); setOpsResult(JSON.stringify(tb.data, null, 2)); }} className="px-3 py-2 bg-navy text-white rounded-lg font-semibold">View Trial Balance</button>
           </div>
           {opsResult && <pre className="p-3 bg-bg-main rounded-lg overflow-x-auto">{opsResult}</pre>}
         </div>
