@@ -5,7 +5,7 @@ import pytest
 from app.models.core import Company, Branch
 from app.models.identity import User, Role, UserRole
 from app.models.finance import Invoice
-from app.utils.security import get_password_hash, create_access_token
+from app.core.security import get_password_hash, create_access_token
 
 
 @pytest.fixture
