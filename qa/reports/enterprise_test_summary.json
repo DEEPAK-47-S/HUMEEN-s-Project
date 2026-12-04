@@ -1,6 +1,6 @@
 {
   "branch": "demo-preview",
-  "commit": "fe83443",
+  "commit": "d4f57f8",
   "database": "mysql+pymysql://root@127.0.0.1:3306/humeen_erp",
   "branches_active": 2,
   "accounts_verified": 27,
@@ -8,6 +8,8 @@
   "pytest_suite": "qa/enterprise_full_coverage/test_enterprise_suite.py",
   "pytest_passed": 200,
   "pytest_failed": 0,
+  "pytest_skipped": 0,
+  "frontend_build": "PASS (tsc && vite build, 1630 modules, 6.69s)",
   "playwright_routes_checked": 7,
   "playwright_console_errors": 0
 }

@@ -64,3 +64,6 @@ frontend/.vite/
 *.swo
 .DS_Store
 Thumbs.db
+
+# Local QA credentials (never commit)
+qa/.qa_credentials.json
