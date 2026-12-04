@@ -1,0 +1,17 @@
+{
+  "branch": "demo-preview",
+  "commit": "aa56567",
+  "database": "mysql+pymysql://root@127.0.0.1:3306/humeen_erp",
+  "mysql_tables": 101,
+  "branches_active": 2,
+  "accounts_verified": 27,
+  "scenario_1500_suite": "qa/scenario_1500_tests/test_scenario_1500.py",
+  "scenario_1500_collected": 1526,
+  "scenario_1500_passed": 1526,
+  "scenario_1500_failed": 0,
+  "scenario_1500_skipped": 0,
+  "enterprise_500_passed": 503,
+  "enterprise_200_passed": 200,
+  "frontend_build": "PASS (tsc && vite build, 1630 modules, 10.41s)",
+  "branch_switching_e2e": "PASS (0 console errors)"
+}
