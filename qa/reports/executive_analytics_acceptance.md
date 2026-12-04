@@ -1,14 +1,13 @@
-# HUMEEN OS — Executive Analytics Acceptance (`demo-preview` @ `e311219`)
+# HUMEEN OS — Executive Analytics Acceptance (`demo-preview`)
 
-- **Reused & Audited**:
-  - `frontend/src/pages/DashboardPage.tsx` (`/dashboard`)
-  - `frontend/src/pages/analytics/AnalyticsPage.tsx` (`/analytics`)
-  - `frontend/src/components/layout/Navbar.tsx` (`data-testid="global-branch-selector"`)
+- **Application Commit Tested**: `25add02` (latest HEAD updated upon this commit)
 - **Playwright Browser Acceptance (`qa/verify_executive_analytics_e2e.mjs`)**:
-  - Founder (`qa.founder@example.com`): `/dashboard` + `/analytics` loaded, switched `CH` -> `CBE` -> `All Branches (Consolidated)`, `0` console errors, screenshot `qa/screenshots/exec_dashboard_founder.png`.
-  - Employee (`qa.employee.a@example.com`): `global-branch-selector` is disabled (`true`).
+  - `qa.founder@example.com`: `/dashboard` + `/analytics` loaded, `CH` -> `CBE` -> `All Branches` switched, `selector_enabled=true`, `console_errors=0` -> **PASS**
+  - `qa.admin@example.com`: `/dashboard` + `/analytics` loaded, `selector_enabled=true`, `console_errors=0` -> **PASS**
+  - `qa.branchmanager@example.com`: `/dashboard` + `/analytics` loaded, `selector_enabled=false`, `console_errors=0` -> **PASS**
+  - `qa.employee.a@example.com`: `/dashboard` + `/analytics` loaded, `selector_enabled=false`, `console_errors=0` -> **PASS**
 - **SQL Reconciliation (`GET /api/v1/dashboard/overview` vs MySQL `humeen_erp`)**:
-  - `CH`: `emp=29`, `proj=41`, `leads=315` -> **PASS**
-  - `CBE`: `emp=20`, `proj=35`, `leads=266` -> **PASS**
-  - `All Branches`: `emp=49`, `proj=76`, `leads=581` -> **PASS** (exact `CH + CBE` sum)
+  - `CH`: `total_employees=29`, `total_projects=41`, `total_leads=315` -> **PASS**
+  - `CBE`: `total_employees=20`, `total_projects=35`, `total_leads=266` -> **PASS**
+  - `All Branches`: `total_employees=49`, `total_projects=76`, `total_leads=581` -> **PASS**
 - **Frontend Build**: `npm run build` (`tsc && vite build`) -> **PASS** (`1630` modules).
