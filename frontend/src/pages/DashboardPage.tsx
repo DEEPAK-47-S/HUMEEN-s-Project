@@ -271,7 +271,6 @@ export const DashboardPage: React.FC = () => {
       )}
       {activeRoleView === 'Founder' && (
         <div className="space-y-6">
-          <FounderAnalyticsPanel />
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-white border border-border rounded-xl p-4 shadow-2xs">
               <div className="flex items-center justify-between text-text-muted text-xs font-medium mb-1">
