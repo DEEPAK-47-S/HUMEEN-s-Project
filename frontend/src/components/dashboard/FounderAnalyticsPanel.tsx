@@ -115,6 +115,7 @@ export const FounderAnalyticsPanel: React.FC = () => {
   const [branchFilter, setBranchFilter] = useState<string>('ALL');
   const [asOfDate, setAsOfDate] = useState<string>('');
   const [asOfTime, setAsOfTime] = useState<string>('10:30');
+  const [hoveredTrendIdx, setHoveredTrendIdx] = useState<number | null>(null);
   const [analytics, setAnalytics] = useState<FounderAnalyticsData | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
 
@@ -283,13 +284,31 @@ export const FounderAnalyticsPanel: React.FC = () => {
           {/* Line Chart & Bar Chart Row */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Revenue & Collection Trend Line Chart */}
-            <div className="bg-white border border-border rounded-xl p-4 shadow-xs">
+            <div className="bg-white border border-border rounded-xl p-4 shadow-xs relative">
               <div className="flex items-center justify-between mb-3">
                 <h4 className="text-xs font-bold text-navy">
                   {period === 'yearly' ? 'Yearly' : period === 'daily' ? 'Daily' : 'Monthly'} Revenue vs Collected Trend
                 </h4>
                 <span className="text-[11px] font-semibold text-primary">INR (₹)</span>
               </div>
+              {hoveredTrendIdx !== null && analytics?.revenue_trend?.[hoveredTrendIdx] && (
+                <div
+                  data-testid="trend-tooltip"
+                  className="absolute z-20 top-10 right-4 bg-white border border-border rounded-lg shadow-md p-2.5 text-[11px] min-w-[170px]"
+                >
+                  <div className="font-bold text-navy mb-1">
+                    {analytics.revenue_trend[hoveredTrendIdx].label} · {branchFilter}
+                  </div>
+                  <div className="flex justify-between text-blue-600">
+                    <span>Invoiced:</span>
+                    <strong>₹{Number(analytics.revenue_trend[hoveredTrendIdx].invoiced || 0).toLocaleString('en-IN')}</strong>
+                  </div>
+                  <div className="flex justify-between text-emerald-600">
+                    <span>Collected:</span>
+                    <strong>₹{Number(analytics.revenue_trend[hoveredTrendIdx].collected || 0).toLocaleString('en-IN')}</strong>
+                  </div>
+                </div>
+              )}
               <svg viewBox="0 0 320 110" className="w-full h-32">
                 <line x1="20" y1="90" x2="305" y2="90" stroke="#e2e8f0" strokeWidth="1" />
                 <line x1="20" y1="50" x2="305" y2="50" stroke="#f1f5f9" strokeWidth="1" strokeDasharray="3 3" />
@@ -311,6 +330,26 @@ export const FounderAnalyticsPanel: React.FC = () => {
                     <>
                       <polyline fill="none" stroke="#2563eb" strokeWidth="2.5" points={series.length === 1 ? `25,${Math.round(90 - (series[0].invoiced / maxV) * 68)} 300,${Math.round(90 - (series[0].invoiced / maxV) * 68)}` : invPts} />
                       <polyline fill="none" stroke="#10b981" strokeWidth="2.5" points={series.length === 1 ? `25,${Math.round(90 - (series[0].collected / maxV) * 68)} 300,${Math.round(90 - (series[0].collected / maxV) * 68)}` : colPts} />
+                      {series.map((s, idx) => {
+                        const cx = series.length === 1 ? 162 : Math.round(25 + idx * stepX);
+                        const cyInv = Math.round(90 - (s.invoiced / maxV) * 68);
+                        return (
+                          <circle
+                            key={s.label || idx}
+                            data-testid={`trend-point-${idx}`}
+                            cx={cx}
+                            cy={cyInv}
+                            r="5"
+                            fill="#2563eb"
+                            className="cursor-pointer opacity-80 hover:opacity-100"
+                            tabIndex={0}
+                            onMouseEnter={() => setHoveredTrendIdx(idx)}
+                            onMouseLeave={() => setHoveredTrendIdx(null)}
+                            onFocus={() => setHoveredTrendIdx(idx)}
+                            onBlur={() => setHoveredTrendIdx(null)}
+                          />
+                        );
+                      })}
                     </>
                   );
                 })()}
@@ -330,7 +369,7 @@ export const FounderAnalyticsPanel: React.FC = () => {
               <div className="space-y-2.5 pt-1">
                 {[
                   { label: 'Employees', val: analytics.summary.total_employees, max: Math.max(analytics.summary.total_employees, 10), color: 'bg-blue-600' },
-                  { label: 'Active Projects', val: analytics.summary.total_projects, max: Math.max(analytics.summary.total_projects, 10), color: 'bg-emerald-500' },
+                  { label: 'Total Projects', val: analytics.summary.total_projects, max: Math.max(analytics.summary.total_projects, 10), color: 'bg-emerald-500' },
                   { label: 'Sales Leads', val: analytics.summary.total_leads, max: Math.max(analytics.summary.total_leads, 10), color: 'bg-sky-500' },
                   { label: 'Open Tickets', val: analytics.summary.open_tickets, max: Math.max(analytics.summary.open_tickets, 10), color: 'bg-amber-500' },
                 ].map((bar) => (
