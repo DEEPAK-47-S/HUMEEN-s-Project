@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CreditCard, Download, CheckCircle2, Clock, ShieldAlert, ArrowUpRight, DollarSign } from 'lucide-react';
 import api from '../../services/api';
+import { useAuthStore } from '../../stores/authStore';
 
 interface EmployeeSalary {
   id: string;
@@ -17,6 +18,12 @@ interface EmployeeSalary {
 }
 
 export const PayrollPage: React.FC = () => {
+  const { user } = useAuthStore();
+  const isPayrollAdmin = Boolean(
+    (user?.roles || []).some((r) =>
+      ['Founder', 'Super Admin', 'Branch Manager', 'HR Manager', 'Finance Manager'].includes(r)
+    )
+  );
   const [month, setMonth] = useState('November 2026');
   const [isProcessing, setIsProcessing] = useState(false);
   const [notification, setNotification] = useState<string | null>(null);
@@ -71,6 +78,41 @@ export const PayrollPage: React.FC = () => {
       setTimeout(() => setNotification(null), 3500);
     }, 800);
   };
+
+  if (!isPayrollAdmin) {
+    return (
+      <div className="space-y-6">
+        <div className="bg-white border border-border rounded-xl p-6 shadow-xs">
+          <h1 className="text-xl font-bold text-navy flex items-center space-x-2">
+            <CreditCard className="w-5 h-5 text-primary" />
+            <span>My Payslips &amp; Salary</span>
+          </h1>
+          <p className="text-xs text-text-muted mt-1">
+            Personal salary statements for <strong>{user?.email}</strong> ({month}). Company-wide payroll is restricted to HR, Finance, and Management.
+          </p>
+          <div className="mt-4 p-4 rounded-lg bg-surface-secondary border border-border flex items-center justify-between">
+            <div>
+              <div className="text-sm font-semibold text-navy">{user?.email}</div>
+              <div className="text-xs text-text-muted">Pay Period: {month} • Status: PAID</div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setNotification('Your personal payslip PDF request has been queued.')}
+              className="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold flex items-center space-x-1.5 hover:bg-primary-hover"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Download My Payslip</span>
+            </button>
+          </div>
+          {notification && (
+            <div className="mt-3 p-2.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-medium">
+              {notification}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
