@@ -38,7 +38,7 @@ export const Sidebar: React.FC = () => {
       group: 'Core ERP',
       items: [
         { label: 'Executive Dashboard', path: '/', icon: LayoutDashboard },
-        { label: 'Company & Branches', path: '/companies', icon: Building2 },
+        { label: 'Company & Branches', path: '/companies', icon: Building2, roles: ['Founder', 'Super Admin', 'Branch Manager'] },
         { label: 'CRM & Pipeline', path: '/crm', icon: Briefcase },
         { label: 'Projects & Tasks', path: '/projects', icon: KanbanSquare },
         { label: 'Daily Work Reports', path: '/work-reports', icon: ShieldCheck },
@@ -47,8 +47,8 @@ export const Sidebar: React.FC = () => {
     {
       group: 'People & HRMS',
       items: [
-        { label: 'Employees & Directory', path: '/employees', icon: Users },
-        { label: 'Recruitment & ATS', path: '/recruitment', icon: Users },
+        { label: 'Employees & Directory', path: '/employees', icon: Users, roles: ['Founder', 'Super Admin', 'Branch Manager', 'HR Manager', 'Team Lead', 'Project Manager'] },
+        { label: 'Recruitment & ATS', path: '/recruitment', icon: Users, roles: ['Founder', 'Super Admin', 'Branch Manager', 'HR Manager'] },
         { label: 'Attendance & Clock', path: '/attendance', icon: Clock },
         { label: 'Leave Management', path: '/leaves', icon: CalendarDays },
         { label: 'Performance & Reviews', path: '/performance', icon: Target },
@@ -58,9 +58,9 @@ export const Sidebar: React.FC = () => {
     {
       group: 'Finance & Supply Chain',
       items: [
-        { label: 'Finance & GST Invoices', path: '/finance', icon: Receipt },
-        { label: 'Procurement & POs', path: '/procurement', icon: ShoppingCart },
-        { label: 'Assets & Inventory', path: '/assets', icon: Laptop },
+        { label: 'Finance & GST Invoices', path: '/finance', icon: Receipt, roles: ['Founder', 'Super Admin', 'Branch Manager', 'Finance Manager'] },
+        { label: 'Procurement & POs', path: '/procurement', icon: ShoppingCart, roles: ['Founder', 'Super Admin', 'Branch Manager', 'Finance Manager'] },
+        { label: 'Assets & Inventory', path: '/assets', icon: Laptop, roles: ['Founder', 'Super Admin', 'Branch Manager', 'Finance Manager'] },
         { label: 'Client Portal', path: '/portal', icon: ExternalLink },
         { label: 'Document Vault', path: '/documents', icon: FolderGit2 },
       ]
