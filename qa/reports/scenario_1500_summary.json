@@ -1,6 +1,6 @@
 {
   "branch": "demo-preview",
-  "commit": "aa56567",
+  "commit": "ba1ca32",
   "database": "mysql+pymysql://root@127.0.0.1:3306/humeen_erp",
   "mysql_tables": 101,
   "branches_active": 2,
