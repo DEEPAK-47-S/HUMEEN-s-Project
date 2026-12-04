@@ -80,6 +80,8 @@ export const CalendarPage: React.FC = () => {
       id: `m-${Date.now()}`,
       title: title.trim(),
       time: time.trim() || '11:00 AM - 11:30 AM',
+      duration: '30 mins',
+      attendeesCount: 5,
       organizer: organizer.trim() || 'Management',
       branch,
       meetLink: 'https://meet.google.com/new',
