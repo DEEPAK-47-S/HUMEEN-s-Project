@@ -215,10 +215,10 @@ const SuperAdminDataFeedCard: React.FC = () => {
         <div className="space-y-1.5 text-xs">
           <div className="font-bold text-navy">Import & Rollback History</div>
           {history.map((h) => (
-            <div key={h.id} className="flex items-center justify-between p-2 rounded-lg bg-surface-secondary border border-border/60">
-              <span><strong>{h.action}</strong> ({h.batch_tag}) — {h.details}</span>
-              {h.action === 'DATA_FEED_IMPORT' && (
-                <button type="button" disabled={busy} onClick={() => handleRollback(h.batch_tag)} className="text-red-600 font-semibold hover:underline">
+            <div key={h.batch_id || h.id} className="flex items-center justify-between p-2 rounded-lg bg-surface-secondary border border-border/60">
+              <span><strong>{h.status || h.action}</strong> ({h.batch_id || h.batch_tag}) — {h.branch_scope} {h.years ? `${h.years}y` : h.details}</span>
+              {(h.status === 'COMPLETED' || h.action === 'DATA_FEED_IMPORT') && (
+                <button type="button" disabled={busy} onClick={() => handleRollback(h.batch_id || h.batch_tag)} className="text-red-600 font-semibold hover:underline">
                   Rollback
                 </button>
               )}
