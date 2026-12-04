@@ -28,6 +28,8 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 
+const STAFF_ROLES = ['Founder', 'Super Admin', 'Branch Manager', 'HR Manager', 'Finance Manager', 'Sales Manager', 'Project Manager', 'Team Lead', 'Employee', 'DEMO_VIEWER'];
+
 export const Sidebar: React.FC = () => {
   const [collapsed, setCollapsed] = useState(false);
   const user = useAuthStore((state) => state.user);
@@ -37,11 +39,11 @@ export const Sidebar: React.FC = () => {
     {
       group: 'Core ERP',
       items: [
-        { label: 'Executive Dashboard', path: '/', icon: LayoutDashboard },
+        { label: 'Executive Dashboard', path: '/', icon: LayoutDashboard, roles: STAFF_ROLES },
         { label: 'Company & Branches', path: '/companies', icon: Building2, roles: ['Founder', 'Super Admin', 'Branch Manager'] },
-        { label: 'CRM & Pipeline', path: '/crm', icon: Briefcase },
-        { label: 'Projects & Tasks', path: '/projects', icon: KanbanSquare },
-        { label: 'Daily Work Reports', path: '/work-reports', icon: ShieldCheck },
+        { label: 'CRM & Pipeline', path: '/crm', icon: Briefcase, roles: STAFF_ROLES },
+        { label: 'Projects & Tasks', path: '/projects', icon: KanbanSquare, roles: STAFF_ROLES },
+        { label: 'Daily Work Reports', path: '/work-reports', icon: ShieldCheck, roles: STAFF_ROLES },
       ]
     },
     {
@@ -49,10 +51,10 @@ export const Sidebar: React.FC = () => {
       items: [
         { label: 'Employees & Directory', path: '/employees', icon: Users, roles: ['Founder', 'Super Admin', 'Branch Manager', 'HR Manager', 'Team Lead', 'Project Manager'] },
         { label: 'Recruitment & ATS', path: '/recruitment', icon: Users, roles: ['Founder', 'Super Admin', 'Branch Manager', 'HR Manager'] },
-        { label: 'Attendance & Clock', path: '/attendance', icon: Clock },
-        { label: 'Leave Management', path: '/leaves', icon: CalendarDays },
-        { label: 'Performance & Reviews', path: '/performance', icon: Target },
-        { label: 'Payroll & Salary', path: '/payroll', icon: CreditCard },
+        { label: 'Attendance & Clock', path: '/attendance', icon: Clock, roles: STAFF_ROLES },
+        { label: 'Leave Management', path: '/leaves', icon: CalendarDays, roles: STAFF_ROLES },
+        { label: 'Performance & Reviews', path: '/performance', icon: Target, roles: STAFF_ROLES },
+        { label: 'Payroll & Salary', path: '/payroll', icon: CreditCard, roles: STAFF_ROLES },
       ]
     },
     {
@@ -62,18 +64,17 @@ export const Sidebar: React.FC = () => {
         { label: 'Procurement & POs', path: '/procurement', icon: ShoppingCart, roles: ['Founder', 'Super Admin', 'Branch Manager', 'Finance Manager'] },
         { label: 'Assets & Inventory', path: '/assets', icon: Laptop, roles: ['Founder', 'Super Admin', 'Branch Manager', 'Finance Manager'] },
         { label: 'Client Portal', path: '/portal', icon: ExternalLink },
-        { label: 'Document Vault', path: '/documents', icon: FolderGit2 },
+        { label: 'Document Vault', path: '/documents', icon: FolderGit2, roles: STAFF_ROLES },
       ]
     },
     {
       group: 'Operations & Intelligence',
       items: [
-        { label: 'Announcements', path: '/communication', icon: MessageSquare },
-        { label: 'Calendar & Meetings', path: '/calendar', icon: Calendar },
+        { label: 'Announcements', path: '/communication', icon: MessageSquare, roles: STAFF_ROLES },
+        { label: 'Calendar & Meetings', path: '/calendar', icon: Calendar, roles: STAFF_ROLES },
         { label: 'Support & Helpdesk', path: '/support', icon: LifeBuoy },
-        { label: 'IT & Software Dev', path: '/it', icon: Terminal },
-        { label: 'BI & Analytics', path: '/analytics', icon: BarChart3 },
-        { label: 'Account Settings', path: '/settings', icon: ShieldCheck },
+        { label: 'IT & Software Dev', path: '/it', icon: Terminal, roles: STAFF_ROLES },
+        { label: 'Account Settings', path: '/settings', icon: ShieldCheck, roles: STAFF_ROLES },
       ]
     },
     ...(isFounder ? [
