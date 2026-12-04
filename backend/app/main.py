@@ -78,18 +78,21 @@ def healthcheck():
 
 class ConnectionManager:
     def __init__(self):
-        self.active_connections: list[WebSocket] = []
+        self.active_connections: dict[WebSocket, dict] = {}
 
-    async def connect(self, websocket: WebSocket):
+    async def connect(self, websocket: WebSocket, user_id: str, roles: set[str]):
         await websocket.accept()
-        self.active_connections.append(websocket)
+        self.active_connections[websocket] = {"user_id": user_id, "roles": roles}
 
     def disconnect(self, websocket: WebSocket):
-        if websocket in self.active_connections:
-            self.active_connections.remove(websocket)
+        self.active_connections.pop(websocket, None)
 
-    async def broadcast(self, message: str):
-        for conn in list(self.active_connections):
+    async def broadcast(self, message: str, target_user_id: str | None = None, target_roles: set[str] | None = None):
+        for conn, meta in list(self.active_connections.items()):
+            if target_user_id and meta.get("user_id") != target_user_id:
+                continue
+            if target_roles and not (meta.get("roles", set()) & target_roles):
+                continue
             try:
                 await conn.send_text(message)
             except Exception:
@@ -107,14 +110,17 @@ async def websocket_updates(websocket: WebSocket):
         if auth_hdr.lower().startswith("bearer "):
             token = auth_hdr.split(" ", 1)[1].strip()
     payload = decode_token(token) if token else None
-    if not payload or payload.get("type") != "access":
+    if not payload or payload.get("type") != "access" or not payload.get("sub"):
         await websocket.close(code=1008)
         return
-    await ws_manager.connect(websocket)
+    user_id = str(payload["sub"])
+    roles = set(payload.get("roles") or [])
+    await ws_manager.connect(websocket, user_id=user_id, roles=roles)
     try:
         while True:
             data = await websocket.receive_text()
-            await ws_manager.broadcast(data)
+            # Scope echo/updates to the authenticated user's own connections (never leak to other users)
+            await ws_manager.broadcast(data, target_user_id=user_id)
     except WebSocketDisconnect:
         ws_manager.disconnect(websocket)
 
