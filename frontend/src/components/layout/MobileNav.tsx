@@ -28,58 +28,71 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 
+const STAFF_ROLES = ['Founder', 'Super Admin', 'Branch Manager', 'HR Manager', 'Finance Manager', 'Sales Manager', 'Project Manager', 'Team Lead', 'Employee', 'DEMO_VIEWER'];
+const CRM_ROLES = ['Founder', 'Super Admin', 'Branch Manager', 'Sales Manager', 'Sales Executive'];
+
 export const MobileNav: React.FC = () => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const user = useAuthStore((state) => state.user);
-  const isFounder = Boolean(user?.roles?.includes('Founder') || user?.roles?.includes('Super Admin'));
+  const userRoles = user?.roles || [];
+  const hasRole = (roles?: string[]) => !roles || userRoles.some((r) => roles.includes(r));
+  const isFounder = Boolean(userRoles.includes('Founder') || userRoles.includes('Super Admin'));
+  const isStaff = hasRole(STAFF_ROLES);
+  const hasCrm = hasRole(CRM_ROLES);
 
-  const primaryTabs = [
-    { label: 'Home', path: '/', icon: LayoutDashboard },
-    { label: 'CRM', path: '/crm', icon: Briefcase },
-    ...(isFounder ? [{ label: 'AI', path: '/founder', icon: Bot }] : [{ label: 'Projects', path: '/projects', icon: KanbanSquare }]),
-    { label: 'Work', path: '/work-reports', icon: KanbanSquare },
-  ];
+  const primaryTabs = isStaff
+    ? [
+        { label: 'Home', path: '/', icon: LayoutDashboard },
+        ...(hasCrm ? [{ label: 'CRM', path: '/crm', icon: Briefcase }] : [{ label: 'Payslips', path: '/payroll', icon: CreditCard }]),
+        ...(isFounder ? [{ label: 'AI', path: '/founder', icon: Bot }] : [{ label: 'Projects', path: '/projects', icon: KanbanSquare }]),
+        { label: 'Work', path: '/work-reports', icon: KanbanSquare },
+      ]
+    : [
+        { label: 'Portal', path: '/portal', icon: ExternalLink },
+        { label: 'Support', path: '/support', icon: LifeBuoy },
+      ];
 
-  const drawerSections = [
+  const rawDrawerSections = [
     {
       title: 'Core Business & Projects',
       items: [
-        { label: 'Executive Dashboard', path: '/', icon: LayoutDashboard },
-        { label: 'Company & Branches', path: '/companies', icon: Building2 },
-        { label: 'CRM & 8-Stage Sales', path: '/crm', icon: Briefcase },
-        { label: 'Projects & Tasks', path: '/projects', icon: KanbanSquare },
-        { label: 'Daily Work Reports (DWR)', path: '/work-reports', icon: KanbanSquare },
+        { label: 'Executive Dashboard', path: '/', icon: LayoutDashboard, roles: STAFF_ROLES },
+        { label: 'Company & Branches', path: '/companies', icon: Building2, roles: ['Founder', 'Super Admin', 'Branch Manager'] },
+        { label: 'CRM & 8-Stage Sales', path: '/crm', icon: Briefcase, roles: CRM_ROLES },
+        { label: 'Projects & Tasks', path: '/projects', icon: KanbanSquare, roles: STAFF_ROLES },
+        { label: 'Daily Work Reports (DWR)', path: '/work-reports', icon: KanbanSquare, roles: STAFF_ROLES },
       ]
     },
     {
       title: 'People & HRMS',
       items: [
-        { label: 'Employees & Directory', path: '/employees', icon: Users },
-        { label: 'Recruitment & ATS', path: '/recruitment', icon: Users },
-        { label: 'Attendance & Clock', path: '/attendance', icon: Clock },
-        { label: 'Leave Management', path: '/leaves', icon: CalendarDays },
-        { label: 'Performance & Reviews', path: '/performance', icon: Target },
-        { label: 'Payroll & Compensation', path: '/payroll', icon: CreditCard },
+        { label: 'Employees & Directory', path: '/employees', icon: Users, roles: ['Founder', 'Super Admin', 'Branch Manager', 'HR Manager', 'Team Lead', 'Project Manager'] },
+        { label: 'Recruitment & ATS', path: '/recruitment', icon: Users, roles: ['Founder', 'Super Admin', 'Branch Manager', 'HR Manager'] },
+        { label: 'Attendance & Clock', path: '/attendance', icon: Clock, roles: STAFF_ROLES },
+        { label: 'Leave Management', path: '/leaves', icon: CalendarDays, roles: STAFF_ROLES },
+        { label: 'Performance & Reviews', path: '/performance', icon: Target, roles: STAFF_ROLES },
+        { label: 'Payroll & Salary', path: '/payroll', icon: CreditCard, roles: ['Founder', 'Super Admin', 'Branch Manager', 'HR Manager', 'Finance Manager'] },
+        { label: 'My Payslips', path: '/payroll', icon: CreditCard, roles: ['Employee', 'Team Lead'] },
       ]
     },
     {
       title: 'Finance & Operations',
       items: [
-        { label: 'Finance & Invoices (GST)', path: '/finance', icon: Receipt },
-        { label: 'Procurement & Orders', path: '/procurement', icon: ShoppingCart },
-        { label: 'Assets & Inventory', path: '/assets', icon: Laptop },
+        { label: 'Finance & Invoices (GST)', path: '/finance', icon: Receipt, roles: ['Founder', 'Super Admin', 'Branch Manager', 'Finance Manager'] },
+        { label: 'Procurement & Orders', path: '/procurement', icon: ShoppingCart, roles: ['Founder', 'Super Admin', 'Branch Manager', 'Finance Manager'] },
+        { label: 'Assets & Inventory', path: '/assets', icon: Laptop, roles: ['Founder', 'Super Admin', 'Branch Manager', 'Finance Manager'] },
         { label: 'Client Portal', path: '/portal', icon: ExternalLink },
-        { label: 'Document Vault', path: '/documents', icon: FolderGit2 },
+        { label: 'Document Vault', path: '/documents', icon: FolderGit2, roles: STAFF_ROLES },
       ]
     },
     {
       title: 'Collaboration & Service',
       items: [
-        { label: 'Internal Announcements', path: '/communication', icon: MessageSquare },
-        { label: 'Meetings & Calendar', path: '/calendar', icon: Calendar },
+        { label: 'Internal Announcements', path: '/communication', icon: MessageSquare, roles: STAFF_ROLES },
+        { label: 'Meetings & Calendar', path: '/calendar', icon: Calendar, roles: STAFF_ROLES },
         { label: 'Support & SLAs', path: '/support', icon: LifeBuoy },
-        { label: 'IT & Software Dev', path: '/it', icon: Terminal },
-        { label: 'BI & Executive Analytics', path: '/analytics', icon: BarChart3 },
+        { label: 'IT & Software Dev', path: '/it', icon: Terminal, roles: ['Founder', 'Super Admin', 'Branch Manager', 'Project Manager', 'Team Lead'] },
+        { label: 'BI & Executive Analytics', path: '/analytics', icon: BarChart3, roles: ['Founder', 'Super Admin', 'Branch Manager', 'Finance Manager'] },
       ]
     },
     ...(isFounder ? [
@@ -96,6 +109,13 @@ export const MobileNav: React.FC = () => {
       }
     ] : [])
   ];
+
+  const drawerSections = rawDrawerSections
+    .map((sec) => ({
+      ...sec,
+      items: sec.items.filter((item: any) => hasRole(item.roles)),
+    }))
+    .filter((sec) => sec.items.length > 0);
 
   return (
     <>
