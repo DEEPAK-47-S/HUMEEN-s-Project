@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuthStore } from '../../stores/authStore';
 import { Branch } from '../../types';
 import api from '../../services/api';
-import { Building2, Bell, LogOut, ShieldCheck, ChevronDown } from 'lucide-react';
+import { Building2, Bell, LogOut, ShieldCheck, ChevronDown, Moon, Sun } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
   const { user, activeBranchId, setActiveBranchId, logout } = useAuthStore();
@@ -19,6 +19,12 @@ export const Navbar: React.FC = () => {
   );
 
   const [showNotifs, setShowNotifs] = useState(false);
+  const [darkMode, setDarkMode] = useState<boolean>(() => localStorage.getItem('humeen_dark_mode') === 'true');
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+    localStorage.setItem('humeen_dark_mode', String(darkMode));
+  }, [darkMode]);
   const roleLabel = user?.roles?.[0] || 'Employee';
   const roleNotifications = [
     { id: 'n1', title: 'Workspace Session Active', detail: `Signed in as ${roleLabel}`, time: 'Just now' },
@@ -29,7 +35,7 @@ export const Navbar: React.FC = () => {
   ];
 
   return (
-    <header className="h-16 bg-white border-b border-border px-3 sm:px-6 flex items-center justify-between sticky top-0 z-30">
+    <header className="h-16 bg-white dark:bg-slate-900 border-b border-border dark:border-slate-800 px-3 sm:px-6 flex items-center justify-between sticky top-0 z-30 transition-colors">
       {/* Brand & Branch Switcher */}
       <div className="flex items-center space-x-2 sm:space-x-6 min-w-0">
         <div className="flex items-center space-x-2.5">
@@ -78,6 +84,16 @@ export const Navbar: React.FC = () => {
 
       {/* User Actions & Profile */}
       <div className="flex items-center space-x-2 sm:space-x-4 flex-shrink-0">
+        <button
+          type="button"
+          data-testid="theme-toggle"
+          aria-label="Toggle Dark Mode"
+          onClick={() => setDarkMode((d) => !d)}
+          className="p-2 rounded-lg border border-border bg-surface-secondary text-navy hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:border-slate-700 transition-colors"
+          title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+        >
+          {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
+        </button>
         <div className="relative">
           <button
             type="button"
