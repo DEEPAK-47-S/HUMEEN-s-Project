@@ -10,7 +10,7 @@ import app.models # Ensure all models are registered
 
 from app.api.v1 import (
     auth, companies, employees, dashboard, crm, projects, hrms, attendance,
-    leaves, performance, hr_analytics, ai, finance, support, procurement, inventory, automation
+    leaves, performance, hr_analytics, ai, finance, support, procurement, inventory, automation, data_feeding
 )
 
 @asynccontextmanager
@@ -142,6 +142,7 @@ app.include_router(support.router, prefix="/api/v1/support", tags=["Support Desk
 app.include_router(procurement.router, prefix="/api/v1/procurement", tags=["Procurement & Orders"])
 app.include_router(inventory.router, prefix="/api/v1/inventory", tags=["Inventory & Assets"])
 app.include_router(automation.router, prefix="/api/v1/automation", tags=["Global Automation"])
+app.include_router(data_feeding.router, prefix="/api/v1/data-feeding", tags=["Super Admin Data Feeding"])
 
 
 @app.get("/health/live", tags=["System"])

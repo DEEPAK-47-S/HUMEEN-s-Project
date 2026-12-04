@@ -1,0 +1,13 @@
+{
+  "branch": "demo-preview",
+  "commit": "fe83443",
+  "database": "mysql+pymysql://root@127.0.0.1:3306/humeen_erp",
+  "branches_active": 2,
+  "accounts_verified": 27,
+  "accounts_total": 27,
+  "pytest_suite": "qa/enterprise_full_coverage/test_enterprise_suite.py",
+  "pytest_passed": 200,
+  "pytest_failed": 0,
+  "playwright_routes_checked": 7,
+  "playwright_console_errors": 0
+}

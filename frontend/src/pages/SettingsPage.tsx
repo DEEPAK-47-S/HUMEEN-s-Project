@@ -135,8 +135,8 @@ const SuperAdminDataFeedCard: React.FC = () => {
 
   const loadHistory = async () => {
     try {
-      const res = await api.get('/auth/data-feed/history');
-      setHistory(res.data || []);
+      const res = await api.get('/data-feeding/batches');
+      setHistory(res.data?.batches || []);
     } catch {
       setHistory([]);
     }
@@ -150,7 +150,7 @@ const SuperAdminDataFeedCard: React.FC = () => {
     setBusy(true);
     setMsg(null);
     try {
-      const res = await api.post('/auth/data-feed/preview', { employee_count: empCount, months });
+      const res = await api.post('/data-feeding/preview', { years: months >= 36 ? 5 : 2, branch_scope: 'BOTH' });
       setPreview(res.data);
     } finally {
       setBusy(false);
@@ -161,8 +161,8 @@ const SuperAdminDataFeedCard: React.FC = () => {
     setBusy(true);
     setMsg(null);
     try {
-      const res = await api.post('/auth/data-feed/import', { employee_count: empCount, months });
-      setMsg(`Imported batch ${res.data.batch_tag}: ${res.data.employees_created} employees, ${res.data.invoices_created} invoices.`);
+      const res = await api.post('/data-feeding/execute', { years: months >= 36 ? 5 : 2, branch_scope: 'BOTH', confirmed: true });
+      setMsg(`Imported batch ${res.data.batch_id}: ${JSON.stringify(res.data.created_counts)}`);
       setPreview(null);
       loadHistory();
     } catch (err: any) {
@@ -175,8 +175,8 @@ const SuperAdminDataFeedCard: React.FC = () => {
   const handleRollback = async (tag: string) => {
     setBusy(true);
     try {
-      const res = await api.post(`/auth/data-feed/rollback/${tag}`);
-      setMsg(`Rolled back ${tag}: ${res.data.employees_deleted} employees, ${res.data.invoices_deleted} invoices.`);
+      const res = await api.post(`/data-feeding/batches/${tag}/rollback`, {});
+      setMsg(`Rolled back ${tag}: ${res.data.deleted} records deleted.`);
       loadHistory();
     } finally {
       setBusy(false);
