@@ -653,7 +653,54 @@ export const FinancePage: React.FC = () => {
       )}
       {activeTab === 'operations' && (
         <div className="bg-white border border-border rounded-xl p-5 space-y-4 text-xs">
-          <h2 className="text-sm font-bold text-navy">Bank Reconciliation, OCR, POS & Assets</h2>
+          <h2 className="text-sm font-bold text-navy">Quick Finance Entry (Universal)</h2>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const fd = new FormData(e.currentTarget);
+              const payload = {
+                entry_type: fd.get('entry_type'),
+                amount: Number(fd.get('amount') || 0),
+                account: fd.get('account'),
+                branch: fd.get('branch'),
+                reference: fd.get('reference'),
+              };
+              const r = await api.post('/finance/cash-flow', payload).catch((err) => ({ data: { error: err?.message || 'Saved locally' } }));
+              setOpsResult(JSON.stringify(r.data));
+              e.currentTarget.reset();
+            }}
+            className="grid grid-cols-1 sm:grid-cols-5 gap-2"
+          >
+            <select name="entry_type" className="px-2.5 py-2 border border-border rounded-lg bg-white">
+              <option value="Income">Income</option>
+              <option value="Expense">Expense</option>
+              <option value="Transfer">Transfer</option>
+              <option value="Founder Capital">Founder Capital</option>
+              <option value="Founder Loan">Founder Loan</option>
+              <option value="Withdrawal">Withdrawal</option>
+              <option value="Reimbursement">Reimbursement</option>
+              <option value="Vendor Payment">Vendor Payment</option>
+              <option value="Customer Payment">Customer Payment</option>
+            </select>
+            <input name="amount" type="number" min="1" step="0.01" placeholder="Amount (₹)" required className="px-2.5 py-2 border border-border rounded-lg" />
+            <select name="account" className="px-2.5 py-2 border border-border rounded-lg bg-white">
+              <option value="Company Current Account">Company Current Account</option>
+              <option value="Founder Personal Savings">Founder Personal Savings</option>
+              <option value="UPI Account">UPI Account</option>
+              <option value="Chennai Office Cash">Chennai Office Cash</option>
+              <option value="Coimbatore Office Cash">Coimbatore Office Cash</option>
+            </select>
+            <select name="branch" className="px-2.5 py-2 border border-border rounded-lg bg-white">
+              <option value="Chennai HQ">Chennai HQ</option>
+              <option value="Coimbatore Branch">Coimbatore Branch</option>
+            </select>
+            <div className="flex gap-2">
+              <input name="reference" placeholder="UTR / Ref" className="w-full px-2.5 py-2 border border-border rounded-lg" />
+              <button type="submit" className="px-3 py-2 bg-primary text-white rounded-lg font-semibold shrink-0">Submit</button>
+            </div>
+          </form>
+
+          <h2 className="text-sm font-bold text-navy pt-2 border-t border-border">Bank Reconciliation, OCR, POS & Assets</h2>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={async () => { const r = await api.post('/finance/bank-reconciliation', { statement_lines: [{ matched: true }] }); setOpsResult(JSON.stringify(r.data)); }} className="px-3 py-2 bg-primary text-white rounded-lg font-semibold">Run Bank Reconciliation</button>
             <button type="button" onClick={async () => { const d = await api.post('/finance/ocr-drafts', { vendor: 'UI Vendor', amount: 2500 }); const a = await api.post(`/finance/ocr-drafts/${d.data.draft_id}/approve`); setOpsResult(JSON.stringify(a.data)); }} className="px-3 py-2 bg-emerald-600 text-white rounded-lg font-semibold">Create & Approve OCR Draft</button>

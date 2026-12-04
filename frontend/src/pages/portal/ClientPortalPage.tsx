@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, ShieldCheck, AlertCircle, Lock, FolderKanban, Receipt, LifeBuoy } from 'lucide-react';
+import { CheckCircle2, Clock, ShieldCheck, AlertCircle, Lock, FolderKanban, Receipt, LifeBuoy } from 'lucide-react';
 import api from '../../services/api';
 import { extractErrorMessage } from '../../utils/errors';
 import { useAuthStore } from '../../stores/authStore';
@@ -162,10 +162,11 @@ export const ClientPortalPage: React.FC = () => {
 
       {loading ? (
         <div className="bg-white border border-border rounded-xl p-6 text-xs text-text-muted">Loading client projects...</div>
-      ) : projects.length === 0 ? (
-        <div className="bg-white border border-border rounded-xl p-6 text-xs text-text-muted">No projects assigned to this client account.</div>
-      ) : (
-        <div className="grid grid-cols-1 gap-5">
+      ) : activeTab === 'projects' && (
+        projects.length === 0 ? (
+          <div className="bg-white border border-border rounded-xl p-6 text-xs text-text-muted">No projects assigned to this client account.</div>
+        ) : (
+          <div className="grid grid-cols-1 gap-5">
           {projects.map((p) => {
             const tasks = tasksByProj[p.id] || [];
             return (
@@ -223,25 +224,8 @@ export const ClientPortalPage: React.FC = () => {
               </div>
             );
           })}
-        </div>
-      )}
-
-      {!loading && (
-        <div className="flex gap-2 border-b border-border pb-2 mt-4">
-          {[
-            { id: 'projects', label: `Projects (${projects.length})` },
-            { id: 'invoices', label: `Invoices (${invoices?.length ?? 0})` },
-            { id: 'tickets', label: `Support Tickets (${tickets?.length ?? 0})` },
-          ].map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setActiveTab(t.id as any)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${activeTab === t.id ? 'bg-primary text-white' : 'bg-white border border-border text-text-muted'}`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+          </div>
+        )
       )}
 
       {!loading && activeTab === 'invoices' && (

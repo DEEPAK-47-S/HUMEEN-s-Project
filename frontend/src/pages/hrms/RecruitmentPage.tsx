@@ -232,12 +232,20 @@ export const RecruitmentPage: React.FC = () => {
                         onChange={(e) => handleStageChange(c.id, e.target.value)}
                         className="text-xs font-medium px-2 py-1 border border-border rounded-lg bg-white"
                       >
-                        <option value="APPLIED">Applied</option>
-                        <option value="SCREENING">Screening</option>
-                        <option value="INTERVIEW">Interview</option>
-                        <option value="OFFER">Offer</option>
-                        <option value="HIRED">Hired</option>
-                        <option value="REJECTED">Rejected</option>
+                        <option value="APPLIED">1. Application Received</option>
+                        <option value="SCREENING">2. Resume Screening</option>
+                        <option value="SHORTLISTED">3. Shortlisted</option>
+                        <option value="INITIAL_HR_SCREENING">4. Initial HR Screening</option>
+                        <option value="TECHNICAL_INTERVIEW">5. Technical Interview</option>
+                        <option value="MANAGER_INTERVIEW">6. Manager Interview</option>
+                        <option value="FINAL_INTERVIEW">7. Final Interview</option>
+                        <option value="SELECTED">8. Selected</option>
+                        <option value="OFFER_RELEASED">9. Offer Released</option>
+                        <option value="OFFER_ACCEPTED">10. Offer Accepted</option>
+                        <option value="DOCUMENTATION_PENDING">11. Documentation Pending</option>
+                        <option value="HIRED">12. Employee Onboarding</option>
+                        <option value="REJECTED">13. Rejected</option>
+                        <option value="ON_HOLD">14. On Hold</option>
                       </select>
                     </td>
                     <td className="px-6 py-3.5 text-right">
