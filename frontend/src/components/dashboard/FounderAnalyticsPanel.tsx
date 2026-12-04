@@ -284,9 +284,9 @@ export const FounderAnalyticsPanel: React.FC = () => {
           {/* Line Chart & Bar Chart Row */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Revenue & Collection Trend Line Chart */}
-            <div className="bg-white border border-border rounded-xl p-4 shadow-xs relative">
+            <div className="bg-white dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl p-4 shadow-xs relative transition-colors">
               <div className="flex items-center justify-between mb-3">
-                <h4 className="text-xs font-bold text-navy">
+                <h4 className="text-xs font-bold text-navy dark:text-slate-100">
                   {period === 'yearly' ? 'Yearly' : period === 'daily' ? 'Daily' : 'Monthly'} Revenue vs Collected Trend
                 </h4>
                 <span className="text-[11px] font-semibold text-primary">INR (₹)</span>
@@ -294,16 +294,16 @@ export const FounderAnalyticsPanel: React.FC = () => {
               {hoveredTrendIdx !== null && analytics?.revenue_trend?.[hoveredTrendIdx] && (
                 <div
                   data-testid="trend-tooltip"
-                  className="absolute z-20 top-10 right-4 bg-white border border-border rounded-lg shadow-md p-2.5 text-[11px] min-w-[170px]"
+                  className="absolute z-20 top-10 right-4 bg-white dark:bg-slate-800 border border-border dark:border-slate-600 rounded-lg shadow-md p-2.5 text-[11px] min-w-[170px]"
                 >
-                  <div className="font-bold text-navy mb-1">
+                  <div className="font-bold text-navy dark:text-slate-100 mb-1">
                     {analytics.revenue_trend[hoveredTrendIdx].label} · {branchFilter}
                   </div>
-                  <div className="flex justify-between text-blue-600">
+                  <div className="flex justify-between text-blue-600 dark:text-blue-400">
                     <span>Invoiced:</span>
                     <strong>₹{Number(analytics.revenue_trend[hoveredTrendIdx].invoiced || 0).toLocaleString('en-IN')}</strong>
                   </div>
-                  <div className="flex justify-between text-emerald-600">
+                  <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
                     <span>Collected:</span>
                     <strong>₹{Number(analytics.revenue_trend[hoveredTrendIdx].collected || 0).toLocaleString('en-IN')}</strong>
                   </div>
@@ -361,10 +361,10 @@ export const FounderAnalyticsPanel: React.FC = () => {
             </div>
 
             {/* Branch & Department Bar Chart */}
-            <div className="bg-white border border-border rounded-xl p-4 shadow-xs">
+            <div className="bg-white dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl p-4 shadow-xs transition-colors">
               <div className="flex items-center justify-between mb-3">
-                <h4 className="text-xs font-bold text-navy">Workforce &amp; Operations Distribution (Bar)</h4>
-                <span className="text-[11px] text-text-muted">Live MySQL</span>
+                <h4 className="text-xs font-bold text-navy dark:text-slate-100">Workforce &amp; Operations Distribution (Bar)</h4>
+                <span className="text-[11px] text-text-muted dark:text-slate-400">Live MySQL</span>
               </div>
               <div className="space-y-2.5 pt-1">
                 {[
