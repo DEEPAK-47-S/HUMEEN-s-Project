@@ -17,7 +17,7 @@ const BASE = 'http://127.0.0.1:5173';
   await page.click('button[type="submit"]');
   await page.waitForURL(u => !u.pathname.includes('/login'), { timeout: 15000 });
 
-  const select = page.locator('header select').first();
+  const select = page.locator('[data-testid="global-branch-selector"]');
   const scopes = ['Chennai Branch (CH)', 'Coimbatore Branch (CBE)', 'All Branches (Consolidated)'];
   const routes = ['/dashboard', '/employees', '/crm', '/finance', '/projects', '/support'];
 

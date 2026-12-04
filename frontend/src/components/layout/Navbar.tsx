@@ -50,6 +50,8 @@ export const Navbar: React.FC = () => {
             <Building2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary flex-shrink-0" />
             <span className="hidden sm:inline text-xs text-text-muted font-medium">Branch:</span>
             <select
+              data-testid="global-branch-selector"
+              aria-label="Global Branch Selector"
               value={activeBranchId || 'ALL'}
               disabled={!isFounder}
               onChange={(e) => {

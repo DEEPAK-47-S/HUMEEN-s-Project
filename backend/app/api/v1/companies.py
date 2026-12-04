@@ -31,14 +31,16 @@ def create_company(payload: CompanyCreate, db: Session = Depends(get_db)):
     return company
 
 # ── Branches (Chennai, Coimbatore, etc.) ────────────────────────────────────
-@router.get("/branches", response_model=List[BranchResponse], dependencies=[Depends(get_current_user)])
+@router.get("/branches", response_model=List[BranchResponse])
 def list_branches(
-    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user=Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
+    from app.middleware.auth_middleware import get_user_roles
+    roles = get_user_roles(current_user, db)
     query = db.query(Branch).filter(Branch.is_active == True)
-    if branch_scope:
-        query = query.filter(Branch.id == branch_scope)
+    if "Founder" not in roles and "Super Admin" not in roles:
+        query = query.filter(Branch.id == current_user.default_branch_id)
     return query.all()
 
 @router.post("/branches", response_model=BranchResponse, dependencies=[Depends(require_roles(["Founder", "Super Admin"]))])
