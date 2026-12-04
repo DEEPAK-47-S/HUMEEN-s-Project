@@ -58,7 +58,7 @@ export const Navbar: React.FC = () => {
             <select
               data-testid="global-branch-selector"
               aria-label="Global Branch Selector"
-              value={activeBranchId || 'ALL'}
+              value={isFounder ? (activeBranchId || 'ALL') : (activeBranchId || user?.default_branch_id || branches[0]?.id || '')}
               disabled={!isFounder}
               onChange={(e) => {
                 const val = e.target.value;
