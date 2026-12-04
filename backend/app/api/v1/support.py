@@ -48,7 +48,7 @@ def get_support_summary(
         query = query.filter(SupportTicket.client_id == client_rec.id)
     from app.middleware.auth_middleware import get_user_roles
     user_roles = set(get_user_roles(current_user, db))
-    if "Client" in user_roles and not (user_roles & {"Founder", "Super Admin", "System Admin", "Branch Manager", "Project Manager", "Sales Manager", "HR Manager", "Finance Manager"}):
+    if ("Client" in user_roles or "Employee" in user_roles) and not (user_roles & {"Founder", "Super Admin", "System Admin", "Branch Manager", "Project Manager", "Sales Manager", "HR Manager", "Finance Manager", "Team Lead"}):
         query = query.filter(SupportTicket.created_by == current_user.id)
     if branch_scope:
         query = query.filter(SupportTicket.branch_id == branch_scope)
@@ -97,7 +97,7 @@ def list_tickets(
         query = query.filter(SupportTicket.client_id == client_rec.id)
     from app.middleware.auth_middleware import get_user_roles
     user_roles = set(get_user_roles(current_user, db))
-    if "Client" in user_roles and not (user_roles & {"Founder", "Super Admin", "System Admin", "Branch Manager", "Project Manager", "Sales Manager", "HR Manager", "Finance Manager"}):
+    if ("Client" in user_roles or "Employee" in user_roles) and not (user_roles & {"Founder", "Super Admin", "System Admin", "Branch Manager", "Project Manager", "Sales Manager", "HR Manager", "Finance Manager", "Team Lead"}):
         query = query.filter(SupportTicket.created_by == current_user.id)
 
     if branch_scope:

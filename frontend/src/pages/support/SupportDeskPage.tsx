@@ -16,6 +16,7 @@ import {
   ChevronRight
 } from 'lucide-react';
 import api from '../../services/api';
+import { useAuthStore } from '../../stores/authStore';
 
 interface TicketComment {
   id: string;
@@ -58,6 +59,12 @@ interface SupportSummary {
 }
 
 export const SupportDeskPage: React.FC = () => {
+  const { user } = useAuthStore();
+  const canManageTickets = Boolean(
+    (user?.roles || []).some((r) =>
+      ['Founder', 'Super Admin', 'Branch Manager', 'HR Manager', 'Finance Manager', 'Sales Manager', 'Project Manager', 'Team Lead'].includes(r)
+    )
+  );
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [summary, setSummary] = useState<SupportSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -416,7 +423,7 @@ export const SupportDeskPage: React.FC = () => {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end space-x-2">
-                        {t.status === 'OPEN' && (
+                        {canManageTickets && t.status === 'OPEN' && (
                           <button
                             onClick={() => handleUpdateStatus(t.id, 'IN_PROGRESS')}
                             disabled={actionLoading}
@@ -425,7 +432,7 @@ export const SupportDeskPage: React.FC = () => {
                             Assign & Work
                           </button>
                         )}
-                        {t.status === 'IN_PROGRESS' && (
+                        {canManageTickets && t.status === 'IN_PROGRESS' && (
                           <button
                             onClick={() => handleUpdateStatus(t.id, 'RESOLVED')}
                             disabled={actionLoading}

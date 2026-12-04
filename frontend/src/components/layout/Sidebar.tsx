@@ -55,6 +55,7 @@ export const Sidebar: React.FC = () => {
         { label: 'Leave Management', path: '/leaves', icon: CalendarDays, roles: STAFF_ROLES },
         { label: 'Performance & Reviews', path: '/performance', icon: Target, roles: STAFF_ROLES },
         { label: 'Payroll & Salary', path: '/payroll', icon: CreditCard, roles: ['Founder', 'Super Admin', 'Branch Manager', 'HR Manager', 'Finance Manager'] },
+        { label: 'My Payslips', path: '/payroll', icon: CreditCard, roles: ['Employee', 'Team Lead'] },
       ]
     },
     {
