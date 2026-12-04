@@ -81,7 +81,7 @@ export const MobileNav: React.FC = () => {
         { label: 'Finance & Invoices (GST)', path: '/finance', icon: Receipt, roles: ['Founder', 'Super Admin', 'Branch Manager', 'Finance Manager'] },
         { label: 'Procurement & Orders', path: '/procurement', icon: ShoppingCart, roles: ['Founder', 'Super Admin', 'Branch Manager', 'Finance Manager'] },
         { label: 'Assets & Inventory', path: '/assets', icon: Laptop, roles: ['Founder', 'Super Admin', 'Branch Manager', 'Finance Manager'] },
-        { label: 'Client Portal', path: '/portal', icon: ExternalLink },
+        { label: 'Client Portal', path: '/portal', icon: ExternalLink, roles: ['Client', 'Founder', 'Super Admin', 'Branch Manager', 'Project Manager', 'Sales Manager'] },
         { label: 'Document Vault', path: '/documents', icon: FolderGit2, roles: STAFF_ROLES },
       ]
     },

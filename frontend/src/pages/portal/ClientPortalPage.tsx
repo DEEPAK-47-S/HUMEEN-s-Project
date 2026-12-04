@@ -1,9 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Clock, ShieldCheck, AlertCircle } from 'lucide-react';
+import { CheckCircle2, ShieldCheck, AlertCircle, Lock, FolderKanban, Receipt, LifeBuoy } from 'lucide-react';
 import api from '../../services/api';
 import { extractErrorMessage } from '../../utils/errors';
+import { useAuthStore } from '../../stores/authStore';
+
+const PORTAL_ROLES = ['Client', 'Founder', 'Super Admin', 'Branch Manager', 'Project Manager', 'Sales Manager'];
 
 export const ClientPortalPage: React.FC = () => {
+  const user = useAuthStore((state) => state.user);
+  const canAccessPortal = Boolean(user?.roles?.some((r) => PORTAL_ROLES.includes(r)));
   const [activeTab, setActiveTab] = useState<'projects' | 'invoices' | 'tickets'>('projects');
   const [projects, setProjects] = useState<any[]>([]);
   const [invoices, setInvoices] = useState<any[]>([]);
@@ -43,8 +48,26 @@ export const ClientPortalPage: React.FC = () => {
   };
 
   useEffect(() => {
-    loadPortalData();
-  }, []);
+    if (canAccessPortal) {
+      loadPortalData();
+    } else {
+      setLoading(false);
+    }
+  }, [canAccessPortal]);
+
+  if (!canAccessPortal) {
+    return (
+      <div className="bg-white border border-border rounded-xl p-8 text-center space-y-3 shadow-xs max-w-lg mx-auto mt-8">
+        <div className="w-12 h-12 rounded-full bg-surface-secondary flex items-center justify-center mx-auto text-text-muted">
+          <Lock className="w-6 h-6" />
+        </div>
+        <h1 className="text-lg font-bold text-navy">Client Portal Access Restricted</h1>
+        <p className="text-xs text-text-muted">
+          This workspace is restricted to Client accounts and Project/Account Management roles.
+        </p>
+      </div>
+    );
+  }
 
   const handleDecision = async (taskId: string, decision: 'approved' | 'revision_requested') => {
     if (submittingId) return;
@@ -79,6 +102,49 @@ export const ClientPortalPage: React.FC = () => {
             Isolated client-scoped workspace for reviewing deliverables, approving milestones, and requesting revisions.
           </p>
         </div>
+      </div>
+
+      {/* KPI Summary & Tab Navigation */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <button
+          type="button"
+          onClick={() => setActiveTab('projects')}
+          className={`text-left p-4 rounded-xl border transition-all flex items-center justify-between ${
+            activeTab === 'projects' ? 'bg-primary/5 border-primary shadow-xs' : 'bg-white border-border hover:border-primary/40'
+          }`}
+        >
+          <div>
+            <p className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">Projects</p>
+            <p className="text-2xl font-bold text-navy mt-0.5">{projects.length}</p>
+          </div>
+          <FolderKanban className={`w-6 h-6 ${activeTab === 'projects' ? 'text-primary' : 'text-text-subtle'}`} />
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('invoices')}
+          className={`text-left p-4 rounded-xl border transition-all flex items-center justify-between ${
+            activeTab === 'invoices' ? 'bg-primary/5 border-primary shadow-xs' : 'bg-white border-border hover:border-primary/40'
+          }`}
+        >
+          <div>
+            <p className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">Invoices</p>
+            <p className="text-2xl font-bold text-navy mt-0.5">{invoices.length}</p>
+          </div>
+          <Receipt className={`w-6 h-6 ${activeTab === 'invoices' ? 'text-primary' : 'text-text-subtle'}`} />
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('tickets')}
+          className={`text-left p-4 rounded-xl border transition-all flex items-center justify-between ${
+            activeTab === 'tickets' ? 'bg-primary/5 border-primary shadow-xs' : 'bg-white border-border hover:border-primary/40'
+          }`}
+        >
+          <div>
+            <p className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">Support Tickets</p>
+            <p className="text-2xl font-bold text-navy mt-0.5">{tickets.length}</p>
+          </div>
+          <LifeBuoy className={`w-6 h-6 ${activeTab === 'tickets' ? 'text-primary' : 'text-text-subtle'}`} />
+        </button>
       </div>
 
       {banner && (
