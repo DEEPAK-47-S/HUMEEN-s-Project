@@ -1,0 +1,45 @@
+name: Backend MySQL 8.4 CI
+
+on:
+  push:
+    branches: [demo-preview]
+  pull_request:
+    branches: [demo-preview]
+
+jobs:
+  backend-pytest-mysql:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: test_root_password
+          MYSQL_DATABASE: humeen_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -u root -ptest_root_password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: pip install -r requirements.txt pytest
+
+      - name: Run Alembic migrations & pytest on isolated MySQL 8.4
+        working-directory: backend
+        env:
+          DATABASE_URL: mysql+pymysql://root:test_root_password@127.0.0.1:3306/humeen_test
+          JWT_SECRET_KEY: ci-test-secret-key-not-for-prod
+        run: |
+          alembic upgrade head
+          pytest -q --tb=short

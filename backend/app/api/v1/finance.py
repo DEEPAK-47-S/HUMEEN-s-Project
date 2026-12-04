@@ -462,26 +462,38 @@ async def submit_client_payment_proof(
     ext = os.path.splitext(file.filename or "")[1].lower()
     if ext not in {".png", ".jpg", ".jpeg", ".pdf"}:
         raise HTTPException(status_code=422, detail="Only PNG, JPG, JPEG, or PDF proof files are allowed")
-    raw = await file.read()
+    raw = await file.read(5 * 1024 * 1024 + 1)
     if not raw or len(raw) > 5 * 1024 * 1024:
         raise HTTPException(status_code=422, detail="Proof file must be non-empty and <= 5MB")
+    is_valid_sig = (
+        (ext == ".pdf" and raw.startswith(b"%PDF-"))
+        or (ext == ".png" and raw.startswith(b"\x89PNG\r\n\x1a\n"))
+        or (ext in {".jpg", ".jpeg"} and raw.startswith(b"\xff\xd8\xff"))
+    )
+    if not is_valid_sig:
+        raise HTTPException(status_code=422, detail="File content does not match declared PNG/JPG/PDF signature")
     upload_dir = Path("uploads") / "payment_proofs" / inv.id
     upload_dir.mkdir(parents=True, exist_ok=True)
-    safe_name = f"{clean_utr}_{os.path.basename(file.filename or 'proof' + ext)}"
+    safe_name = f"{uuid.uuid4().hex}{ext}"
     file_path = upload_dir / safe_name
     file_path.write_bytes(raw)
-    entry = CashFlowEntry(
-        company_id=inv.company_id,
-        branch_id=inv.branch_id,
-        entry_type="INFLOW",
-        category="PAYMENT_PROOF:PENDING",
-        amount=amount,
-        description=f"INV:{inv.id}|UTR:{clean_utr}|METHOD:{method}|DATE:{payment_date}|BY:{current_user.email}|FILE:{file_path}",
-        recorded_by=current_user.id,
-    )
-    db.add(entry)
-    db.commit()
-    db.refresh(entry)
+    try:
+        entry = CashFlowEntry(
+            company_id=inv.company_id,
+            branch_id=inv.branch_id,
+            entry_type="INFLOW",
+            category="PAYMENT_PROOF:PENDING",
+            amount=amount,
+            description=f"INV:{inv.id}|UTR:{clean_utr}|METHOD:{method}|DATE:{payment_date}|BY:{current_user.email}|FILE:{file_path}",
+            recorded_by=current_user.id,
+        )
+        db.add(entry)
+        db.commit()
+        db.refresh(entry)
+    except Exception:
+        db.rollback()
+        file_path.unlink(missing_ok=True)
+        raise
     return {"proof_id": entry.id, "invoice_id": inv.id, "status": "PENDING_VERIFICATION", "invoice_status": inv.status}
 
 
@@ -513,7 +525,7 @@ def list_pending_payment_proofs(db: Session = Depends(get_db)):
 
 @router.post("/payment-proofs/{proof_id}/verify", dependencies=[Depends(require_roles(FINANCE_ROLES))])
 def verify_payment_proof(proof_id: str, payload: dict, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    entry = db.query(CashFlowEntry).filter(CashFlowEntry.id == proof_id, CashFlowEntry.category == "PAYMENT_PROOF:PENDING").first()
+    entry = db.query(CashFlowEntry).filter(CashFlowEntry.id == proof_id, CashFlowEntry.category == "PAYMENT_PROOF:PENDING").with_for_update().first()
     if not entry:
         raise HTTPException(status_code=404, detail="Pending payment proof not found or already processed")
     action = (payload.get("action") or "").lower()
