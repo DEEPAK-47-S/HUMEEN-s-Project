@@ -90,3 +90,51 @@ button:active {
 ::-webkit-scrollbar-thumb:hover {
   background: #94A3B8;
 }
+
+/* Global Dark & Blue Glassmorphism Theme across ALL pages, roles, and components */
+html.dark body {
+  color: #f1f5f9;
+  background: linear-gradient(135deg, #090d16 0%, #0f172a 50%, #172554 100%);
+  background-attachment: fixed;
+}
+
+html.dark .bg-white {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.84) 0%, rgba(30, 41, 59, 0.72) 100%) !important;
+  border-color: rgba(71, 85, 105, 0.55) !important;
+  box-shadow: inset 0 1px 0 rgba(148, 163, 184, 0.12), 0 10px 34px rgba(0, 0, 0, 0.45) !important;
+  color: #f1f5f9;
+}
+
+html.dark .bg-gray-50,
+html.dark .bg-slate-50,
+html.dark .bg-surface-secondary {
+  background-color: rgba(30, 41, 59, 0.7) !important;
+  color: #e2e8f0;
+}
+
+html.dark .border-border {
+  border-color: rgba(71, 85, 105, 0.55) !important;
+}
+
+html.dark .text-navy,
+html.dark .text-text-main,
+html.dark .text-slate-900,
+html.dark .text-slate-800,
+html.dark .text-gray-900 {
+  color: #f1f5f9 !important;
+}
+
+html.dark .text-text-muted,
+html.dark .text-slate-500,
+html.dark .text-slate-600,
+html.dark .text-gray-500 {
+  color: #94a3b8 !important;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: rgba(15, 23, 42, 0.85);
+  color: #f1f5f9;
+  border-color: rgba(71, 85, 105, 0.65);
+}

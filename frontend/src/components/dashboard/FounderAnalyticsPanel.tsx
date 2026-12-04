@@ -333,45 +333,65 @@ export const FounderAnalyticsPanel: React.FC = () => {
                   </div>
                 </div>
               )}
-              <svg viewBox="0 0 320 110" className="w-full h-32">
-                <line x1="20" y1="90" x2="305" y2="90" stroke="#e2e8f0" strokeWidth="1" />
-                <line x1="20" y1="50" x2="305" y2="50" stroke="#f1f5f9" strokeWidth="1" strokeDasharray="3 3" />
+              <svg viewBox="0 0 320 120" className="w-full h-36">
+                <defs>
+                  <linearGradient id="invoicedAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#4f46e5" stopOpacity="0.28" />
+                    <stop offset="100%" stopColor="#4f46e5" stopOpacity="0.01" />
+                  </linearGradient>
+                </defs>
+                <line x1="25" y1="95" x2="305" y2="95" stroke="#cbd5e1" strokeOpacity="0.4" strokeWidth="1" />
+                <line x1="25" y1="58" x2="305" y2="58" stroke="#cbd5e1" strokeOpacity="0.3" strokeWidth="1" strokeDasharray="3 3" />
+                <line x1="25" y1="22" x2="305" y2="22" stroke="#cbd5e1" strokeOpacity="0.3" strokeWidth="1" strokeDasharray="3 3" />
                 {(() => {
                   const series = analytics?.revenue_trend || [];
                   if (series.length === 0) {
                     return (
                       <>
-                        <polyline fill="none" stroke="#2563eb" strokeWidth="2.5" points="25,90 300,90" />
-                        <polyline fill="none" stroke="#10b981" strokeWidth="2.5" points="25,90 300,90" />
+                        <polyline fill="none" stroke="#4f46e5" strokeWidth="2.5" points="25,95 300,95" />
+                        <polyline fill="none" stroke="#10b981" strokeWidth="2" strokeDasharray="4 3" points="25,95 300,95" />
                       </>
                     );
                   }
                   const maxV = Math.max(...series.map((s) => Math.max(s.invoiced, s.collected)), 1);
                   const stepX = series.length > 1 ? 275 / (series.length - 1) : 0;
-                  const invPts = series.map((s, idx) => `${Math.round(25 + idx * stepX)},${Math.round(90 - (s.invoiced / maxV) * 68)}`).join(' ');
-                  const colPts = series.map((s, idx) => `${Math.round(25 + idx * stepX)},${Math.round(90 - (s.collected / maxV) * 68)}`).join(' ');
+                  const invCoords = series.map((s, idx) => [
+                    series.length === 1 ? 162 : Math.round(25 + idx * stepX),
+                    Math.round(95 - (s.invoiced / maxV) * 70),
+                  ]);
+                  const invPts = invCoords.map(([x, y]) => `${x},${y}`).join(' ');
+                  const areaPts = invCoords.length > 1 ? `25,95 ${invPts} ${invCoords[invCoords.length - 1][0]},95` : `25,95 300,95`;
+                  const colPts = series.map((s, idx) => `${series.length === 1 ? 162 : Math.round(25 + idx * stepX)},${Math.round(95 - (s.collected / maxV) * 70)}`).join(' ');
                   return (
                     <>
-                      <polyline fill="none" stroke="#2563eb" strokeWidth="2.5" points={series.length === 1 ? `25,${Math.round(90 - (series[0].invoiced / maxV) * 68)} 300,${Math.round(90 - (series[0].invoiced / maxV) * 68)}` : invPts} />
-                      <polyline fill="none" stroke="#10b981" strokeWidth="2.5" points={series.length === 1 ? `25,${Math.round(90 - (series[0].collected / maxV) * 68)} 300,${Math.round(90 - (series[0].collected / maxV) * 68)}` : colPts} />
+                      <polygon fill="url(#invoicedAreaGrad)" points={areaPts} />
+                      <polyline fill="none" stroke="#4f46e5" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" points={series.length === 1 ? `25,${invCoords[0][1]} 300,${invCoords[0][1]}` : invPts} />
+                      <polyline fill="none" stroke="#10b981" strokeWidth="2" strokeDasharray="4 3" strokeLinecap="round" points={series.length === 1 ? `25,${Math.round(95 - (series[0].collected / maxV) * 70)} 300,${Math.round(95 - (series[0].collected / maxV) * 70)}` : colPts} />
                       {series.map((s, idx) => {
-                        const cx = series.length === 1 ? 162 : Math.round(25 + idx * stepX);
-                        const cyInv = Math.round(90 - (s.invoiced / maxV) * 68);
+                        const [cx, cyInv] = invCoords[idx];
                         return (
-                          <circle
-                            key={s.label || idx}
-                            data-testid={`trend-point-${idx}`}
-                            cx={cx}
-                            cy={cyInv}
-                            r="5"
-                            fill="#2563eb"
-                            className="cursor-pointer opacity-80 hover:opacity-100"
-                            tabIndex={0}
-                            onMouseEnter={() => setHoveredTrendIdx(idx)}
-                            onMouseLeave={() => setHoveredTrendIdx(null)}
-                            onFocus={() => setHoveredTrendIdx(idx)}
-                            onBlur={() => setHoveredTrendIdx(null)}
-                          />
+                          <g key={s.label || idx}>
+                            <circle
+                              data-testid={`trend-point-${idx}`}
+                              cx={cx}
+                              cy={cyInv}
+                              r="4.5"
+                              fill="#4f46e5"
+                              stroke="#ffffff"
+                              strokeWidth="1.5"
+                              className="cursor-pointer opacity-90 hover:opacity-100"
+                              tabIndex={0}
+                              onMouseEnter={() => setHoveredTrendIdx(idx)}
+                              onMouseLeave={() => setHoveredTrendIdx(null)}
+                              onFocus={() => setHoveredTrendIdx(idx)}
+                              onBlur={() => setHoveredTrendIdx(null)}
+                            />
+                            {(idx === 0 || idx === series.length - 1 || idx % Math.max(1, Math.floor(series.length / 4)) === 0) && (
+                              <text x={cx} y="112" textAnchor="middle" fontSize="8" fill="#94a3b8">
+                                {String(s.label).slice(0, 7)}
+                              </text>
+                            )}
+                          </g>
                         );
                       })}
                     </>
