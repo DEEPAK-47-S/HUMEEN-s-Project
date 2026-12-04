@@ -18,7 +18,7 @@ router = APIRouter()
 @router.get("/overview")
 def get_hr_overview(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "HR Manager", "Branch Manager"]))
 ) -> Dict[str, Any]:
     roles = get_user_roles(current_user, db)
     is_admin = "Founder" in roles or "Super Admin" in roles
@@ -38,7 +38,7 @@ def get_hr_overview(
     # Today's attendance
     att_q = db.query(AttendanceRecord).filter(AttendanceRecord.work_date == today)
     if branch_id:
-        att_q = att_q.join(AttendanceRecord.employee).filter(Employee.branch_id == branch_id)
+        att_q = att_q.join(Employee, AttendanceRecord.employee_id == Employee.id).filter(Employee.branch_id == branch_id)
     
     present_count = att_q.filter(AttendanceRecord.status.in_(["Present", "Half-Day"])).count()
     late_count = att_q.filter(AttendanceRecord.status == "Late").count()
@@ -47,7 +47,7 @@ def get_hr_overview(
     # Pending leave requests
     leave_q = db.query(LeaveApplication).filter(LeaveApplication.status == "Pending")
     if branch_id:
-        leave_q = leave_q.join(LeaveApplication.employee).filter(Employee.branch_id == branch_id)
+        leave_q = leave_q.join(Employee, LeaveApplication.employee_id == Employee.id).filter(Employee.branch_id == branch_id)
     pending_leaves = leave_q.count()
 
     # Active recruitment

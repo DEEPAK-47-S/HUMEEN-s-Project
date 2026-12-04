@@ -1,6 +1,6 @@
 {
   "branch": "demo-preview",
-  "commit": "ceaa135",
+  "commit": "41479b5",
   "database": "mysql+pymysql://root@127.0.0.1:3306/humeen_erp",
   "mysql_tables": 101,
   "branches_active": 2,
@@ -8,8 +8,8 @@
   "accounts_total": 27,
   "enterprise_500_suite": "qa/enterprise_500_tests/test_enterprise_500.py",
   "enterprise_500_collected": 503,
-  "enterprise_500_passed": 489,
-  "enterprise_500_failed": 14,
+  "enterprise_500_passed": 503,
+  "enterprise_500_failed": 0,
   "enterprise_500_skipped": 0,
   "enterprise_200_passed": 200,
   "frontend_build": "PASS (tsc && vite build, 1630 modules, 10.41s)",

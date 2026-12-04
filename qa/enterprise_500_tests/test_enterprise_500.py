@@ -189,10 +189,10 @@ def test_login_negative_validation(bad_email):
     "/employees", "/crm/leads", "/projects", "/finance/invoices",
     "/support/tickets", "/branches", "/data-feeding/batches",
     "/dashboard/overview", "/inventory/items", "/procurement/vendors",
-    "/companies", "/leaves/my", "/inventory/summary",
-    "/hr/analytics/overview", "/ai/agents", "/attendance/logs",
+    "/companies", "/leaves/applications", "/inventory/summary",
+    "/hr/analytics/overview", "/ai/agents", "/attendance/records",
     "/performance/cycles", "/dashboard/founder-analytics", "/auth/me",
-    "/crm/deals", "/procurement/purchase-orders", "/crm/pipelines",
+    "/crm/deals", "/procurement/purchase-orders", "/crm/pipeline",
     "/projects/my", "/support/tickets", "/projects/tasks",
 ])
 def test_unauthenticated_rejected(protected_ep):
