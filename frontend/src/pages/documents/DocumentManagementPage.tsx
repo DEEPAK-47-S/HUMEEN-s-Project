@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { FolderGit2, FileText, Download, Upload, Shield, Lock, Search, Eye } from 'lucide-react';
+import { useAuthStore } from '../../stores/authStore';
 
 interface VaultDocument {
   id: string;
@@ -85,9 +86,25 @@ export const DocumentManagementPage: React.FC = () => {
     setTimeout(() => setNotification(null), 3500);
   };
 
-  const filteredDocs = documentsList.filter(d => 
-    d.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    d.category.toLowerCase().includes(searchTerm.toLowerCase())
+  const { user } = useAuthStore();
+  const roles = user?.roles || [];
+  const isExec = roles.some((r) => ['Founder', 'Super Admin', 'Branch Manager'].includes(r));
+  const isFinance = roles.includes('Finance Manager');
+  const isSales = roles.includes('Sales Manager');
+
+  const canViewDoc = (accessLevel: string) => {
+    if (isExec) return true;
+    if (accessLevel === 'All Employees') return true;
+    if (isFinance && accessLevel === 'Finance & Founder') return true;
+    if (isSales && accessLevel === 'Sales & Executive') return true;
+    return false;
+  };
+
+  const filteredDocs = documentsList.filter(d =>
+    canViewDoc(d.accessRole) && (
+      d.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      d.category.toLowerCase().includes(searchTerm.toLowerCase())
+    )
   );
 
   return (
