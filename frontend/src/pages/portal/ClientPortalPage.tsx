@@ -270,19 +270,31 @@ export const ClientPortalPage: React.FC = () => {
                   <div className="flex items-center gap-3">
                     <button
                       type="button"
-                      onClick={async () => {
-                        const utr = window.prompt(`Enter UTR / Payment Reference for ${inv.invoice_number || inv.id.slice(0, 8)}:`);
-                        if (!utr) return;
-                        try {
-                          await api.post(`/finance/portal/my-invoices/${inv.id}/payment-proof`, {
-                            amount: Number(inv.balance_due ?? inv.total_amount ?? 0) || 1,
-                            method: 'UPI',
-                            utr,
-                          });
-                          setBanner({ type: 'success', msg: `Payment proof (${utr}) submitted for Finance verification.` });
-                        } catch (err: any) {
-                          setBanner({ type: 'error', msg: extractErrorMessage(err, 'Failed to submit payment proof') });
-                        }
+                      onClick={() => {
+                        const input = document.createElement('input');
+                        input.type = 'file';
+                        input.accept = '.png,.jpg,.jpeg,.pdf';
+                        input.onchange = async () => {
+                          const file = input.files?.[0];
+                          if (!file) return;
+                          const utr = window.prompt(`Enter UTR / Payment Reference for ${inv.invoice_number || inv.id.slice(0, 8)}:`);
+                          if (!utr) return;
+                          const fd = new FormData();
+                          fd.append('amount', String(Number(inv.balance_due ?? inv.total_amount ?? 0) || 1));
+                          fd.append('utr', utr);
+                          fd.append('method', 'UPI');
+                          fd.append('payment_date', new Date().toISOString().slice(0, 10));
+                          fd.append('file', file);
+                          try {
+                            await api.post(`/finance/portal/my-invoices/${inv.id}/payment-proof`, fd, {
+                              headers: { 'Content-Type': 'multipart/form-data' },
+                            });
+                            setBanner({ type: 'success', msg: `Payment proof file (${file.name}, UTR: ${utr}) uploaded for Finance verification.` });
+                          } catch (err: any) {
+                            setBanner({ type: 'error', msg: extractErrorMessage(err, 'Failed to upload payment proof') });
+                          }
+                        };
+                        input.click();
                       }}
                       className="px-2.5 py-1 bg-surface-secondary hover:bg-border/50 text-navy rounded-lg font-semibold"
                     >
