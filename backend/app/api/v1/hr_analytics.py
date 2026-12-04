@@ -22,7 +22,7 @@ def get_hr_overview(
 ) -> Dict[str, Any]:
     roles = get_user_roles(current_user, db)
     is_admin = "Founder" in roles or "Super Admin" in roles
-    branch_id = None if is_admin else current_user.branch_id
+    branch_id = None if is_admin else current_user.default_branch_id
     today = date.today()
 
     # Employee counts
