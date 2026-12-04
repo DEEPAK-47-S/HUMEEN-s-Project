@@ -278,9 +278,33 @@ export const FounderAnalyticsPanel: React.FC = () => {
       )}
 
       {loading && !analytics ? (
-        <div className="p-8 text-center text-xs text-text-muted">Loading MySQL analytics...</div>
+        <div className="p-8 text-center text-xs text-text-muted dark:text-slate-400">Loading MySQL analytics...</div>
       ) : analytics ? (
         <>
+          {/* Top 4 KPI Cards (Reference-Style) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              { title: 'Total Invoiced', val: `₹${Number(analytics.summary.invoiced_revenue || 0).toLocaleString('en-IN')}`, sub: 'Gross Billed', color: 'text-blue-600 dark:text-blue-400', stroke: '#2563eb' },
+              { title: 'Collected Revenue', val: `₹${Number(analytics.summary.paid_revenue || 0).toLocaleString('en-IN')}`, sub: 'Verified Payments', color: 'text-emerald-600 dark:text-emerald-400', stroke: '#10b981' },
+              { title: 'Total Employees', val: String(analytics.summary.total_employees ?? 0), sub: `${branchFilter} Workforce`, color: 'text-indigo-600 dark:text-indigo-400', stroke: '#4f46e5' },
+              { title: 'Sales Leads', val: String(analytics.summary.total_leads ?? 0), sub: `${analytics.summary.total_projects ?? 0} Total Projects`, color: 'text-cyan-600 dark:text-cyan-400', stroke: '#0891b2' },
+            ].map((kpi) => (
+              <div
+                key={kpi.title}
+                className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-border dark:border-slate-700/80 rounded-xl p-4 shadow-sm flex items-center justify-between transition-colors"
+              >
+                <div>
+                  <div className="text-[11px] font-semibold text-text-muted dark:text-slate-400">{kpi.title}</div>
+                  <div className="text-xl font-extrabold text-navy dark:text-slate-100 mt-1">{kpi.val}</div>
+                  <div className={`text-[11px] font-medium mt-1 ${kpi.color}`}>{kpi.sub}</div>
+                </div>
+                <svg viewBox="0 0 60 28" className="w-16 h-8 flex-shrink-0">
+                  <polyline fill="none" stroke={kpi.stroke} strokeWidth="2.2" points="2,24 14,18 26,20 38,10 50,12 58,4" />
+                </svg>
+              </div>
+            ))}
+          </div>
+
           {/* Line Chart & Bar Chart Row */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Revenue & Collection Trend Line Chart */}
