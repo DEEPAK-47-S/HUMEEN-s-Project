@@ -87,7 +87,9 @@ export const CommunicationPage: React.FC = () => {
       isPinned: false,
     };
     setAnnouncements((prev) => [item, ...prev]);
-    wsRef.current?.send(JSON.stringify({ type: 'NEW_ANNOUNCEMENT', payload: item }));
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({ type: 'NEW_ANNOUNCEMENT', payload: item }));
+    }
     setNewTitle('');
     setNewContent('');
   };
@@ -178,7 +180,7 @@ export const CommunicationPage: React.FC = () => {
             </form>
           )}
           <div className="space-y-1">
-            {channels.map((c) => (
+            {(Array.isArray(channels) ? channels : []).map((c) => (
               <div
                 key={c.id}
                 className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors ${
@@ -212,7 +214,7 @@ export const CommunicationPage: React.FC = () => {
 
         {/* Right Feed */}
         <div className="md:col-span-3 space-y-4">
-          {announcements.map((ann) => (
+          {(Array.isArray(announcements) ? announcements : []).map((ann) => (
             <div key={ann.id} className="bg-white border border-border rounded-xl p-6 shadow-xs space-y-3">
               <div className="flex items-start justify-between">
                 <div>
