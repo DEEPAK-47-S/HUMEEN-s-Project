@@ -238,3 +238,197 @@ def add_comment(ann_id: str, payload: dict, db: Session = Depends(get_db), curre
     db.commit()
     db.refresh(c)
     return {"id": c.id, "author": current_user.email, "content": content, "created_at": str(c.created_at)}
+
+
+# ==============================================================================
+# PRIVATE EMPLOYEE CHANNELS (Strictly isolated: NO Founder/HR/Admin bypass)
+# ==============================================================================
+
+def _get_private_channel_row(db: Session, channel_id: str) -> Optional[AuditLog]:
+    return (
+        db.query(AuditLog)
+        .filter(AuditLog.action == "PRIVATE_CHANNEL", AuditLog.entity_id == channel_id)
+        .first()
+    )
+
+
+def _require_channel_member(db: Session, channel_id: str, user: User) -> tuple[AuditLog, dict]:
+    _require_internal_employee(user)
+    row = _get_private_channel_row(db, channel_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Private channel not found")
+    d = row.details or {}
+    if d.get("deleted"):
+        raise HTTPException(status_code=404, detail="Private channel not found")
+    members = set(d.get("member_ids", []))
+    if user.id != d.get("owner_id") and user.id not in members:
+        raise HTTPException(status_code=404, detail="Private channel not found")
+    return row, d
+
+
+@router.get("/private-channels")
+def list_private_channels(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    _require_internal_employee(current_user)
+    rows = db.query(AuditLog).filter(AuditLog.action == "PRIVATE_CHANNEL").order_by(AuditLog.created_at.desc()).all()
+    items = []
+    for r in rows:
+        d = r.details or {}
+        if d.get("deleted"):
+            continue
+        members = set(d.get("member_ids", []))
+        if current_user.id == d.get("owner_id") or current_user.id in members:
+            items.append({
+                "id": r.entity_id,
+                "name": d.get("name", ""),
+                "description": d.get("description", ""),
+                "owner_id": d.get("owner_id"),
+                "member_count": len(members),
+                "is_owner": current_user.id == d.get("owner_id"),
+            })
+    return {"items": items}
+
+
+@router.post("/private-channels", status_code=201)
+def create_private_channel(payload: dict, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    _require_internal_employee(current_user)
+    name = (payload.get("name") or "").strip()
+    if not name:
+        raise HTTPException(status_code=422, detail="Channel name is required")
+    cid = f"pch-{uuid.uuid4().hex[:10]}"
+    details = {
+        "name": name,
+        "description": (payload.get("description") or "").strip(),
+        "owner_id": current_user.id,
+        "owner_email": current_user.email,
+        "member_ids": [current_user.id],
+        "deleted": False,
+    }
+    db.add(AuditLog(user_id=current_user.id, action="PRIVATE_CHANNEL", entity_type="private_channel", entity_id=cid, details=details))
+    db.commit()
+    return {"id": cid, "name": name, "owner_id": current_user.id, "member_ids": [current_user.id]}
+
+
+@router.get("/private-channels/{channel_id}")
+def get_private_channel(channel_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    _, d = _require_channel_member(db, channel_id, current_user)
+    return {"id": channel_id, "name": d.get("name"), "description": d.get("description"), "owner_id": d.get("owner_id"), "member_ids": d.get("member_ids", [])}
+
+
+@router.post("/private-channels/{channel_id}/members")
+def add_private_channel_member(channel_id: str, payload: dict, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    row, d = _require_channel_member(db, channel_id, current_user)
+    if current_user.id != d.get("owner_id"):
+        raise HTTPException(status_code=403, detail="Only the channel owner can add members")
+    target_id = (payload.get("user_id") or "").strip()
+    target = db.query(User).filter(User.id == target_id, User.is_active == True).first()
+    if not target:
+        raise HTTPException(status_code=404, detail="Target employee user not found")
+    t_roles = _user_roles(target)
+    if "Client" in t_roles and not (t_roles & PUBLISH_ROLES):
+        raise HTTPException(status_code=422, detail="Client accounts cannot be added to private employee channels")
+    members = list(dict.fromkeys([*d.get("member_ids", []), target.id]))
+    row.details = {**d, "member_ids": members}
+    db.commit()
+    return {"channel_id": channel_id, "member_ids": members}
+
+
+@router.delete("/private-channels/{channel_id}/members/{user_id}")
+def remove_private_channel_member(channel_id: str, user_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    row, d = _require_channel_member(db, channel_id, current_user)
+    if current_user.id != d.get("owner_id") and current_user.id != user_id:
+        raise HTTPException(status_code=403, detail="Only the channel owner can remove other members")
+    members = [m for m in d.get("member_ids", []) if m != user_id]
+    row.details = {**d, "member_ids": members}
+    db.commit()
+    return {"channel_id": channel_id, "member_ids": members}
+
+
+@router.delete("/private-channels/{channel_id}")
+def delete_private_channel(channel_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    row, d = _require_channel_member(db, channel_id, current_user)
+    if current_user.id != d.get("owner_id"):
+        raise HTTPException(status_code=403, detail="Only the channel owner can delete this channel")
+    row.details = {**d, "deleted": True}
+    db.commit()
+    return {"channel_id": channel_id, "deleted": True}
+
+
+@router.get("/private-channels/{channel_id}/messages")
+def list_private_channel_messages(channel_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    _require_channel_member(db, channel_id, current_user)
+    rows = (
+        db.query(AuditLog)
+        .filter(AuditLog.action == "PRIVATE_CHANNEL_MSG", AuditLog.entity_id == channel_id)
+        .order_by(AuditLog.created_at.asc())
+        .all()
+    )
+    items = []
+    for r in rows:
+        md = r.details or {}
+        if md.get("deleted"):
+            continue
+        items.append({
+            "id": r.id,
+            "channel_id": channel_id,
+            "sender_id": r.user_id,
+            "sender_email": md.get("sender_email", ""),
+            "content": md.get("content", ""),
+            "media_type": md.get("media_type"),
+            "has_media": bool(md.get("media_path")),
+            "created_at": str(r.created_at),
+        })
+    return {"items": items}
+
+
+@router.post("/private-channels/{channel_id}/messages", status_code=201)
+async def send_private_channel_message(
+    channel_id: str,
+    content: str = Form(""),
+    media: Optional[UploadFile] = File(None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    _require_channel_member(db, channel_id, current_user)
+    if not content.strip() and not (media and media.filename):
+        raise HTTPException(status_code=422, detail="Message text or media file is required")
+    media_path_str = None
+    media_type = None
+    if media and media.filename:
+        ext = os.path.splitext(media.filename)[1].lower()
+        img_exts = {".png", ".jpg", ".jpeg", ".webp"}
+        vid_exts = {".mp4", ".webm", ".mov"}
+        if ext not in img_exts and ext not in vid_exts:
+            raise HTTPException(status_code=422, detail="Only PNG/JPG/WebP images or MP4/WebM/MOV videos are allowed")
+        max_bytes = 25 * 1024 * 1024 if ext in vid_exts else 5 * 1024 * 1024
+        raw = await media.read(max_bytes + 1)
+        if not raw or len(raw) > max_bytes:
+            raise HTTPException(status_code=422, detail="Media file exceeds allowed size limit")
+        media_type = "video" if ext in vid_exts else "image"
+        up_dir = Path("uploads") / "private_channels" / channel_id
+        up_dir.mkdir(parents=True, exist_ok=True)
+        p = up_dir / f"{uuid.uuid4().hex}{ext}"
+        p.write_bytes(raw)
+        media_path_str = str(p)
+    msg = AuditLog(
+        user_id=current_user.id,
+        action="PRIVATE_CHANNEL_MSG",
+        entity_type="private_channel",
+        entity_id=channel_id,
+        details={"sender_email": current_user.email, "content": content.strip(), "media_type": media_type, "media_path": media_path_str, "deleted": False},
+    )
+    db.add(msg)
+    db.commit()
+    db.refresh(msg)
+    return {"id": msg.id, "channel_id": channel_id, "content": content.strip(), "media_type": media_type, "has_media": bool(media_path_str)}
+
+
+@router.get("/private-channels/{channel_id}/messages/{msg_id}/media")
+def get_private_channel_media(channel_id: str, msg_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    _require_channel_member(db, channel_id, current_user)
+    row = db.query(AuditLog).filter(AuditLog.id == msg_id, AuditLog.action == "PRIVATE_CHANNEL_MSG", AuditLog.entity_id == channel_id).first()
+    if not row or not (row.details or {}).get("media_path"):
+        raise HTTPException(status_code=404, detail="Media not found")
+    p = Path(row.details["media_path"])
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="Media file missing on disk")
+    return FileResponse(path=str(p), filename=p.name)
