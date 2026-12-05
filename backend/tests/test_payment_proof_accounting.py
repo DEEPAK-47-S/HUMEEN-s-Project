@@ -19,8 +19,7 @@ def client():
 @pytest.fixture
 def payment_proof_env():
     db_session = SessionLocal()
-    try:
-        comp = db_session.query(Company).first()
+    comp = db_session.query(Company).first()
     if not comp:
         comp = Company(id=str(uuid.uuid4()), name="Humeen Test Co")
         db_session.add(comp)
@@ -73,9 +72,8 @@ def payment_proof_env():
     )
     db_session.add(inv)
     db_session.commit()
-    return {"h_a": h_a, "h_b": h_b, "h_fin": h_fin, "inv": inv}
-    finally:
-        db_session.close()
+    yield {"h_a": h_a, "h_b": h_b, "h_fin": h_fin, "inv": inv}
+    db_session.close()
 
 
 def test_payment_proof_rejects_invalid_signature(client, payment_proof_env):
