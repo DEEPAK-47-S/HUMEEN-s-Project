@@ -18,6 +18,12 @@ export const CommunicationPage: React.FC = () => {
   const canPostAnnouncement = Boolean(
     user?.roles?.some((r) => ['Founder', 'Super Admin', 'System Admin', 'HR Manager', 'HR', 'Branch Manager', 'Project Manager', 'Sales Manager', 'Team Lead', 'Team Leader'].includes(r))
   );
+  const [commSection, setCommSection] = useState<'announcements' | 'private_channels'>('announcements');
+  const [privateChannels, setPrivateChannels] = useState<any[]>([]);
+  const [activePrivateChannel, setActivePrivateChannel] = useState<string | null>(null);
+  const [privateMessages, setPrivateMessages] = useState<any[]>([]);
+  const [newPrivateChannelName, setNewPrivateChannelName] = useState('');
+  const [newPrivateMsg, setNewPrivateMsg] = useState('');
   const [activeChannel, setActiveChannel] = useState('ch-general');
   const [channels, setChannels] = useState([
     { id: 'all-company', label: 'announcements', count: 2 },
@@ -91,6 +97,26 @@ export const CommunicationPage: React.FC = () => {
     }).catch(() => {});
   }, [activeChannel]);
 
+  useEffect(() => {
+    if (commSection === 'private_channels') {
+      api.get('/communication/private-channels').then((res) => {
+        const items = res.data?.items || [];
+        setPrivateChannels(items);
+        if (items.length > 0 && !activePrivateChannel) {
+          setActivePrivateChannel(items[0].id);
+        }
+      }).catch(() => {});
+    }
+  }, [commSection]);
+
+  useEffect(() => {
+    if (commSection === 'private_channels' && activePrivateChannel) {
+      api.get(`/communication/private-channels/${activePrivateChannel}/messages`).then((res) => {
+        setPrivateMessages(res.data?.items || []);
+      }).catch(() => {});
+    }
+  }, [commSection, activePrivateChannel]);
+
   const handlePostAnnouncement = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim() || !newContent.trim()) return;
@@ -147,10 +173,112 @@ export const CommunicationPage: React.FC = () => {
             <h1 className="text-2xl font-bold text-gray-900">Communication & Enterprise Channels</h1>
           </div>
           <p className="text-sm text-gray-500 mt-1">
-            Company-wide broadcasts, department discussion feeds, and asynchronous collaboration.
+            Company-wide broadcasts, department discussion feeds, and strictly private employee channels.
           </p>
         </div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setCommSection('announcements')}
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold ${commSection === 'announcements' ? 'bg-primary text-white' : 'bg-white border border-border text-text-muted'}`}
+          >
+            Company Announcements
+          </button>
+          <button
+            type="button"
+            onClick={() => setCommSection('private_channels')}
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold ${commSection === 'private_channels' ? 'bg-primary text-white' : 'bg-white border border-border text-text-muted'}`}
+          >
+            Private Channels
+          </button>
+        </div>
       </div>
+
+      {commSection === 'private_channels' && (
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          <div className="bg-white rounded-xl border border-border p-4 space-y-3">
+            <h3 className="text-xs font-bold text-navy uppercase tracking-wider">My Private Channels</h3>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!newPrivateChannelName.trim()) return;
+                const res = await api.post('/communication/private-channels', { name: newPrivateChannelName.trim() });
+                setPrivateChannels((prev) => [res.data, ...prev]);
+                setActivePrivateChannel(res.data.id);
+                setNewPrivateChannelName('');
+              }}
+              className="flex gap-2"
+            >
+              <input
+                value={newPrivateChannelName}
+                onChange={(e) => setNewPrivateChannelName(e.target.value)}
+                placeholder="New private channel..."
+                className="w-full px-2.5 py-1.5 text-xs border border-border rounded-lg"
+              />
+              <button type="submit" className="px-2.5 py-1.5 bg-primary text-white rounded-lg text-xs font-semibold">Create</button>
+            </form>
+            <div className="space-y-1">
+              {privateChannels.length === 0 ? (
+                <p className="text-xs text-text-muted py-2">No private channels yet.</p>
+              ) : (
+                privateChannels.map((ch) => (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    onClick={() => setActivePrivateChannel(ch.id)}
+                    className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold ${activePrivateChannel === ch.id ? 'bg-primary/10 text-primary' : 'text-text-main hover:bg-surface-secondary'}`}
+                  >
+                    🔒 {ch.name}
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className="lg:col-span-3 bg-white rounded-xl border border-border p-4 flex flex-col justify-between min-h-[360px]">
+            <div className="space-y-3 overflow-y-auto max-h-[320px]">
+              {!activePrivateChannel ? (
+                <p className="text-xs text-text-muted">Select or create a private channel to start chatting.</p>
+              ) : privateMessages.length === 0 ? (
+                <p className="text-xs text-text-muted">No messages in this private channel yet.</p>
+              ) : (
+                privateMessages.map((m) => (
+                  <div key={m.id} className="p-2.5 rounded-lg bg-surface-secondary text-xs">
+                    <div className="font-semibold text-navy">{m.sender_email}</div>
+                    {m.content && <div className="text-text-main mt-0.5">{m.content}</div>}
+                    {m.has_media && <div className="text-[11px] text-primary mt-1">📎 {m.media_type} attachment</div>}
+                  </div>
+                ))
+              )}
+            </div>
+            {activePrivateChannel && (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!newPrivateMsg.trim()) return;
+                  const fd = new FormData();
+                  fd.append('content', newPrivateMsg.trim());
+                  const res = await api.post(`/communication/private-channels/${activePrivateChannel}/messages`, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+                  setPrivateMessages((prev) => [...prev, { ...res.data, sender_email: user?.email }]);
+                  setNewPrivateMsg('');
+                }}
+                className="flex gap-2 pt-3 border-t border-border mt-3"
+              >
+                <input
+                  value={newPrivateMsg}
+                  onChange={(e) => setNewPrivateMsg(e.target.value)}
+                  placeholder="Write a message to this private channel..."
+                  className="w-full px-3 py-2 text-xs border border-border rounded-lg"
+                />
+                <button type="submit" className="px-4 py-2 bg-primary text-white rounded-lg text-xs font-semibold">Send</button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {commSection === 'announcements' && (
+      <>
 
       {canPostAnnouncement && (
         <form onSubmit={handlePostAnnouncement} className="bg-white border border-border rounded-xl p-4 shadow-xs space-y-3">
@@ -262,6 +390,8 @@ export const CommunicationPage: React.FC = () => {
           ))}
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 };
