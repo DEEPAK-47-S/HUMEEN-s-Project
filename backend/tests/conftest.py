@@ -54,7 +54,6 @@ def reset_and_seed_isolated_db():
             if not db.query(User).filter(User.email == email).first():
                 u = User(
                     email=email,
-                    full_name=full_name,
                     hashed_password=get_password_hash("humeen12345"),
                     is_active=True,
                     default_branch_id=branch.id if branch else None,
