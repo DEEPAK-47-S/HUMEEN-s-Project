@@ -10,8 +10,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.database.session import get_db
-from app.models.identity import User
-from app.models.support import AuditLog
+from app.models.identity import User, AuditLog
 from app.api.v1.auth import get_current_user
 
 router = APIRouter()
