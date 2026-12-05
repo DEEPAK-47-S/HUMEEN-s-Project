@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { MessageSquare, Send, Hash, Pin, Plus, Trash2 } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
+import api from '../../services/api';
 
 interface Announcement {
   id: string;
@@ -15,9 +16,9 @@ interface Announcement {
 export const CommunicationPage: React.FC = () => {
   const { user } = useAuthStore();
   const canPostAnnouncement = Boolean(
-    user?.roles?.some((r) => ['Founder', 'Super Admin', 'HR Manager', 'Branch Manager'].includes(r))
+    user?.roles?.some((r) => ['Founder', 'Super Admin', 'System Admin', 'HR Manager', 'HR', 'Branch Manager', 'Project Manager', 'Sales Manager', 'Team Lead', 'Team Leader'].includes(r))
   );
-  const [activeChannel, setActiveChannel] = useState('all-company');
+  const [activeChannel, setActiveChannel] = useState('ch-general');
   const [channels, setChannels] = useState([
     { id: 'all-company', label: 'announcements', count: 2 },
     { id: 'eng', label: 'engineering-ai', count: 0 },
@@ -74,24 +75,51 @@ export const CommunicationPage: React.FC = () => {
     },
   ]);
 
-  const handlePostAnnouncement = (e: React.FormEvent) => {
+  useEffect(() => {
+    api.get('/communication/channels').then((res) => {
+      const items = Array.isArray(res.data) ? res.data : (res.data?.items || []);
+      if (items.length > 0) {
+        setChannels(items.map((c: any) => ({ id: c.id, label: c.name, count: 0 })));
+      }
+    }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    api.get('/communication/announcements', { params: { channel_id: activeChannel } }).then((res) => {
+      const items = Array.isArray(res.data) ? res.data : (res.data?.items || []);
+      setAnnouncements(items);
+    }).catch(() => {});
+  }, [activeChannel]);
+
+  const handlePostAnnouncement = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim() || !newContent.trim()) return;
-    const item: Announcement = {
-      id: `ann-${Date.now()}`,
-      title: newTitle.trim(),
-      author: user?.email || 'Authorized Admin',
-      department: user?.roles?.[0] || 'Management',
-      date: 'Just now',
-      content: newContent.trim(),
-      isPinned: false,
-    };
-    setAnnouncements((prev) => [item, ...prev]);
-    if (wsRef.current?.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify({ type: 'NEW_ANNOUNCEMENT', payload: item }));
+    const fd = new FormData();
+    fd.append('title', newTitle.trim());
+    fd.append('content', newContent.trim());
+    fd.append('channel_id', activeChannel);
+    const chObj = channels.find((c) => c.id === activeChannel);
+    fd.append('channel_name', chObj?.label || 'general');
+    try {
+      const res = await api.post('/communication/announcements', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      const created: Announcement = {
+        id: res.data?.id || `ann-${Date.now()}`,
+        title: newTitle.trim(),
+        author: user?.email || 'Authorized Admin',
+        department: user?.roles?.[0] || 'Management',
+        date: 'Just now',
+        content: newContent.trim(),
+        isPinned: false,
+      };
+      setAnnouncements((prev) => [created, ...(Array.isArray(prev) ? prev : [])]);
+      if (wsRef.current?.readyState === WebSocket.OPEN) {
+        wsRef.current.send(JSON.stringify({ type: 'NEW_ANNOUNCEMENT', payload: created }));
+      }
+      setNewTitle('');
+      setNewContent('');
+    } catch {
+      // Keep form values on error
     }
-    setNewTitle('');
-    setNewContent('');
   };
 
   const handleCreateChannel = (e: React.FormEvent) => {
