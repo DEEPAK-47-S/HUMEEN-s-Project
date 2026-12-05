@@ -707,6 +707,7 @@ export const FinancePage: React.FC = () => {
             <button type="button" onClick={async () => { const p = await api.post('/finance/pos/transactions', { items: [{ qty: 1, unit_price: 1500 }] }); setOpsResult(JSON.stringify(p.data)); }} className="px-3 py-2 bg-indigo-600 text-white rounded-lg font-semibold">Record POS Sale</button>
             <button type="button" onClick={async () => { const a = await api.post('/finance/assets/depreciation', { acquisition_cost: 100000, annual_rate_pct: 15 }); setOpsResult(JSON.stringify(a.data)); }} className="px-3 py-2 bg-amber-600 text-white rounded-lg font-semibold">Compute Asset Depreciation</button>
             <button type="button" onClick={async () => { const tb = await api.get('/finance/trial-balance'); setOpsResult(JSON.stringify(tb.data, null, 2)); }} className="px-3 py-2 bg-navy text-white rounded-lg font-semibold">View Trial Balance</button>
+            <button type="button" onClick={async () => { const pp = await api.get('/finance/payment-proofs/pending'); setOpsResult(JSON.stringify(pp.data, null, 2)); }} className="px-3 py-2 bg-purple-600 text-white rounded-lg font-semibold">View Pending Payment Proofs</button>
           </div>
           {opsResult && <pre className="p-3 bg-bg-main rounded-lg overflow-x-auto">{opsResult}</pre>}
         </div>
