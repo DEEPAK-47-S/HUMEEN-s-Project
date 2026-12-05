@@ -22,43 +22,42 @@ def comm_env():
 
     def _mk(email: str, role_name: str):
         u = db_session.query(User).filter(User.email == email).first()
-            if not u:
-                u = User(
-                    id=str(uuid.uuid4()),
-                    email=email,
-                    password_hash=get_password_hash("TestPass123!"),
-                    is_active=True,
-                    default_branch_id=branch.id if branch else None,
-                )
-                db_session.add(u)
+        if not u:
+            u = User(
+                id=str(uuid.uuid4()),
+                email=email,
+                password_hash=get_password_hash("TestPass123!"),
+                is_active=True,
+                default_branch_id=branch.id if branch else None,
+            )
+            db_session.add(u)
+            db_session.flush()
+            r = db_session.query(Role).filter(Role.name == role_name).first()
+            if not r:
+                r = Role(id=str(uuid.uuid4()), name=role_name)
+                db_session.add(r)
                 db_session.flush()
-                r = db_session.query(Role).filter(Role.name == role_name).first()
-                if not r:
-                    r = Role(id=str(uuid.uuid4()), name=role_name)
-                    db_session.add(r)
-                    db_session.flush()
-                db_session.add(UserRole(user_id=u.id, role_id=r.id))
-                db_session.flush()
-            tok = create_access_token(data={"sub": u.email, "user_id": u.id})
-            return u, {"Authorization": f"Bearer {tok}"}
+            db_session.add(UserRole(user_id=u.id, role_id=r.id))
+            db_session.flush()
+        tok = create_access_token(data={"sub": u.email, "user_id": u.id})
+        return u, {"Authorization": f"Bearer {tok}"}
 
-            u_founder, h_founder = _mk("qa.comm.founder@example.com", "Founder")
-            u_hr, h_hr = _mk("qa.comm.hr@example.com", "HR Manager")
-            u_emp_a, h_emp_a = _mk("qa.comm.emp.a@example.com", "Employee")
-            u_emp_b, h_emp_b = _mk("qa.comm.emp.b@example.com", "Employee")
-            u_emp_c, h_emp_c = _mk("qa.comm.emp.c@example.com", "Employee")
-            u_client, h_client = _mk("qa.comm.client@example.com", "Client")
-            db_session.commit()
-            return {
-            "founder": (u_founder, h_founder),
-            "hr": (u_hr, h_hr),
-            "emp_a": (u_emp_a, h_emp_a),
-            "emp_b": (u_emp_b, h_emp_b),
-            "emp_c": (u_emp_c, h_emp_c),
-            "client": (u_client, h_client),
-            }
-    finally:
-        db_session.close()
+    u_founder, h_founder = _mk("qa.comm.founder@example.com", "Founder")
+    u_hr, h_hr = _mk("qa.comm.hr@example.com", "HR Manager")
+    u_emp_a, h_emp_a = _mk("qa.comm.emp.a@example.com", "Employee")
+    u_emp_b, h_emp_b = _mk("qa.comm.emp.b@example.com", "Employee")
+    u_emp_c, h_emp_c = _mk("qa.comm.emp.c@example.com", "Employee")
+    u_client, h_client = _mk("qa.comm.client@example.com", "Client")
+    db_session.commit()
+    yield {
+        "founder": (u_founder, h_founder),
+        "hr": (u_hr, h_hr),
+        "emp_a": (u_emp_a, h_emp_a),
+        "emp_b": (u_emp_b, h_emp_b),
+        "emp_c": (u_emp_c, h_emp_c),
+        "client": (u_client, h_client),
+    }
+    db_session.close()
 
 
 def test_announcements_rbac_and_all_employee_notifications(client, comm_env):
