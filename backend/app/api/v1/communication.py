@@ -1,5 +1,6 @@
 """Employee Communication & Announcement System (MySQL-backed, RBAC-enforced)."""
 import os
+import json
 import uuid
 from pathlib import Path
 from typing import Optional
@@ -34,6 +35,21 @@ DEFAULT_CHANNELS = [
     {"id": "ch-eng", "name": "engineering", "description": "Tech, deployments & sprint updates"},
     {"id": "ch-sales", "name": "sales-deals", "description": "Client wins & pipeline highlights"},
 ]
+
+
+def _dump(d: dict) -> str:
+    return json.dumps(d)
+
+
+def _load(val) -> dict:
+    if isinstance(val, dict):
+        return val
+    if isinstance(val, str) and val.strip():
+        try:
+            return json.loads(val)
+        except Exception:
+            return {}
+    return {}
 
 
 def _user_roles(user: User) -> set[str]:
@@ -72,7 +88,7 @@ def create_channel(payload: dict, db: Session = Depends(get_db), current_user: U
     if not name:
         raise HTTPException(status_code=422, detail="Channel name is required")
     cid = f"ch-{uuid.uuid4().hex[:8]}"
-    db.add(AuditLog(user_id=current_user.id, action="COMM_CHANNEL", entity_type="channel", entity_id=cid, details={"name": name, "description": payload.get("description", "")}))
+    db.add(AuditLog(user_id=current_user.id, action="COMM_CHANNEL", entity_type="channel", entity_id=cid, details=_dump({"name": name, "description": payload.get("description", "")})))
     db.commit()
     return {"id": cid, "name": name, "description": payload.get("description", "")}
 
@@ -92,7 +108,7 @@ def list_announcements(
     )
     items = []
     for r in rows:
-        d = r.details or {}
+        d = _load(r.details)
         if channel_id and channel_id != "all" and d.get("channel_id") != channel_id:
             continue
         comments_count = (
@@ -160,7 +176,7 @@ async def create_announcement(
             action="COMM_ANNOUNCEMENT",
             entity_type="announcement",
             entity_id=ann_id,
-            details={
+            details=_dump({
                 "channel_id": channel_id,
                 "channel_name": channel_name,
                 "title": title.strip(),
@@ -169,7 +185,7 @@ async def create_announcement(
                 "department": next(iter(roles), "Management"),
                 "image_path": image_path_str,
                 "published_at": datetime.now(timezone.utc).isoformat(),
-            },
+            }),
         ))
         # Resolve all active internal employee recipients (exclude Client-only accounts)
         all_users = db.query(User).filter(User.is_active == True).all()
@@ -183,13 +199,13 @@ async def create_announcement(
                 action="COMM_NOTIFICATION",
                 entity_type="announcement",
                 entity_id=ann_id,
-                details={
+                details=_dump({
                     "title": title.strip(),
                     "channel_id": channel_id,
                     "channel_name": channel_name,
                     "author": current_user.email,
                     "read": False,
-                },
+                }),
             ))
             notified_count += 1
         db.commit()
@@ -232,7 +248,7 @@ def add_comment(ann_id: str, payload: dict, db: Session = Depends(get_db), curre
     content = (payload.get("content") or "").strip()
     if not content:
         raise HTTPException(status_code=422, detail="Comment content is required")
-    c = AuditLog(user_id=current_user.id, action="COMM_COMMENT", entity_type="announcement", entity_id=ann_id, details={"author": current_user.email, "content": content})
+    c = AuditLog(user_id=current_user.id, action="COMM_COMMENT", entity_type="announcement", entity_id=ann_id, details=_dump({"author": current_user.email, "content": content}))
     db.add(c)
     db.commit()
     db.refresh(c)
@@ -271,7 +287,7 @@ def list_private_channels(db: Session = Depends(get_db), current_user: User = De
     rows = db.query(AuditLog).filter(AuditLog.action == "PRIVATE_CHANNEL").order_by(AuditLog.created_at.desc()).all()
     items = []
     for r in rows:
-        d = r.details or {}
+        d = _load(r.details)
         if d.get("deleted"):
             continue
         members = set(d.get("member_ids", []))
@@ -302,7 +318,7 @@ def create_private_channel(payload: dict, db: Session = Depends(get_db), current
         "member_ids": [current_user.id],
         "deleted": False,
     }
-    db.add(AuditLog(user_id=current_user.id, action="PRIVATE_CHANNEL", entity_type="private_channel", entity_id=cid, details=details))
+    db.add(AuditLog(user_id=current_user.id, action="PRIVATE_CHANNEL", entity_type="private_channel", entity_id=cid, details=_dump(details)))
     db.commit()
     return {"id": cid, "name": name, "owner_id": current_user.id, "member_ids": [current_user.id]}
 
@@ -413,7 +429,7 @@ async def send_private_channel_message(
         action="PRIVATE_CHANNEL_MSG",
         entity_type="private_channel",
         entity_id=channel_id,
-        details={"sender_email": current_user.email, "content": content.strip(), "media_type": media_type, "media_path": media_path_str, "deleted": False},
+        details=_dump({"sender_email": current_user.email, "content": content.strip(), "media_type": media_type, "media_path": media_path_str, "deleted": False}),
     )
     db.add(msg)
     db.commit()
