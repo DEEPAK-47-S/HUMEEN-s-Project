@@ -27,8 +27,7 @@ def payment_proof_env(db_session):
             u = User(
                 id=str(uuid.uuid4()),
                 email=email,
-                full_name=role_name,
-                hashed_password=get_password_hash("TestPass123!"),
+                password_hash=get_password_hash("TestPass123!"),
                 is_active=True,
                 default_branch_id=branch.id,
             )
