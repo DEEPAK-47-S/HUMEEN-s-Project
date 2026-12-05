@@ -2,14 +2,24 @@
 import io
 import uuid
 import pytest
+from fastapi.testclient import TestClient
+from app.main import app
+from app.database.session import SessionLocal
 from app.models.core import Branch
 from app.models.identity import User, Role, UserRole
 from app.core.security import get_password_hash, create_access_token
 
 
 @pytest.fixture
-def comm_env(db_session):
-    branch = db_session.query(Branch).first()
+def client():
+    return TestClient(app)
+
+
+@pytest.fixture
+def comm_env():
+    db_session = SessionLocal()
+    try:
+        branch = db_session.query(Branch).first()
 
     def _mk(email: str, role_name: str):
         u = db_session.query(User).filter(User.email == email).first()
@@ -47,7 +57,9 @@ def comm_env(db_session):
         "emp_b": (u_emp_b, h_emp_b),
         "emp_c": (u_emp_c, h_emp_c),
         "client": (u_client, h_client),
-    }
+        }
+    finally:
+        db_session.close()
 
 
 def test_announcements_rbac_and_all_employee_notifications(client, comm_env):

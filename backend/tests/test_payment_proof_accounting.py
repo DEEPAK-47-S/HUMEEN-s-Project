@@ -2,6 +2,9 @@
 import io
 import uuid
 import pytest
+from fastapi.testclient import TestClient
+from app.main import app
+from app.database.session import SessionLocal
 from app.models.core import Company, Branch
 from app.models.identity import User, Role, UserRole
 from app.models.finance import Invoice
@@ -9,8 +12,15 @@ from app.core.security import get_password_hash, create_access_token
 
 
 @pytest.fixture
-def payment_proof_env(db_session):
-    comp = db_session.query(Company).first()
+def client():
+    return TestClient(app)
+
+
+@pytest.fixture
+def payment_proof_env():
+    db_session = SessionLocal()
+    try:
+        comp = db_session.query(Company).first()
     if not comp:
         comp = Company(id=str(uuid.uuid4()), name="Humeen Test Co")
         db_session.add(comp)
@@ -64,6 +74,8 @@ def payment_proof_env(db_session):
     db_session.add(inv)
     db_session.commit()
     return {"h_a": h_a, "h_b": h_b, "h_fin": h_fin, "inv": inv}
+    finally:
+        db_session.close()
 
 
 def test_payment_proof_rejects_invalid_signature(client, payment_proof_env):
