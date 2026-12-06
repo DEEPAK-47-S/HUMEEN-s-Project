@@ -146,12 +146,15 @@ def seed_database():
 
         # 6. Seed Founder User (Primary & Demo Aliases)
         founder_accounts = [
-            ("founder@humeen.com", founder_password, "HUM-001", "Founder", "Humeen"),
-            ("deepak@humeen.com", "Admin@123", "HUM-000", "Deepak", "Founder"),
+            ("founder@humeen.com", "Humeen@2026", "HUM-001", "Founder", "Humeen"),
+            ("deepak@humeen.com", "Humeen@2026", "HUM-000", "Deepak", "Founder"),
         ]
         for f_email, f_pwd, f_code, f_first, f_last in founder_accounts:
             founder_user = db.query(User).filter(User.email == f_email).first()
-            if not founder_user:
+            if founder_user:
+                founder_user.password_hash = get_password_hash(f_pwd)
+                founder_user.is_active = True
+            else:
                 founder_user = User(
                     email=f_email,
                     password_hash=get_password_hash(f_pwd),
@@ -182,23 +185,26 @@ def seed_database():
 
         # 7. Seed Sample Chennai & Coimbatore Employees and Restricted Demo Viewer
         sample_employees = [
-            ("Kavitha", "Rajan", "kavitha.r@humeench.com", "humeen12345", "CH-000002", chennai_branch.id, "ENG", "Employee"),
-            ("Senthil", "Kumar", "senthil.k@humeencbe.com", "humeen12345", "CBE-000003", cbe_branch.id, "ENG", "Employee"),
-            ("Priya", "Dharshini", "priya.d@humeench.com", "humeen12345", "CH-000004", chennai_branch.id, "HR", "HR Manager"),
-            ("Priya", "Sundaram", "priya.s@humeench.com", "HR@123", "CH-000005", chennai_branch.id, "HR", "HR Manager"),
-            ("Murugan", "Subramanian", "murugan.s@humeencbe.com", "humeen12345", "CBE-000005", cbe_branch.id, "FIN", "Finance Manager"),
-            ("Arjun", "Vel", "arjun.v@humeench.com", "Sales@2026", "CH-000006", chennai_branch.id, "SALES", "Sales Manager"),
-            ("Meera", "Krishnan", "meera.k@humeencbe.com", "Pm@2026", "CBE-000006", cbe_branch.id, "ENG", "Project Manager"),
-            ("Karthik", "Natarajan", "karthik.n@humeench.com", "Lead@2026", "CH-000007", chennai_branch.id, "ENG", "Team Lead"),
-            ("Ananya", "Client", "ananya.c@humeench.com", "Client@2026", "CH-000008", chennai_branch.id, "OPS", "Client"),
-            ("Vikram", "SysAdmin", "vikram.sa@humeench.com", "SysAdmin@2026", "CH-000009", chennai_branch.id, "ENG", "Super Admin"),
-            ("Ramesh", "Manager", "ramesh.m@humeencbe.com", "Manager@2026", "CBE-000009", cbe_branch.id, "OPS", "Branch Manager"),
-            ("Demo", "Viewer", "demo.viewer@humeen.com", "DemoViewer@2026", "HUM-DEMO-01", chennai_branch.id, "ENG", "DEMO_VIEWER"),
+            ("Kavitha", "Rajan", "kavitha.r@humeench.com", "Humeen@2026", "CH-000002", chennai_branch.id, "ENG", "Employee"),
+            ("Senthil", "Kumar", "senthil.k@humeencbe.com", "Humeen@2026", "CBE-000003", cbe_branch.id, "ENG", "Employee"),
+            ("Priya", "Dharshini", "priya.d@humeench.com", "Humeen@2026", "CH-000004", chennai_branch.id, "HR", "HR Manager"),
+            ("Priya", "Sundaram", "priya.s@humeench.com", "Humeen@2026", "CH-000005", chennai_branch.id, "HR", "HR Manager"),
+            ("Murugan", "Subramanian", "murugan.s@humeencbe.com", "Humeen@2026", "CBE-000005", cbe_branch.id, "FIN", "Finance Manager"),
+            ("Arjun", "Vel", "arjun.v@humeench.com", "Humeen@2026", "CH-000006", chennai_branch.id, "SALES", "Sales Manager"),
+            ("Meera", "Krishnan", "meera.k@humeencbe.com", "Humeen@2026", "CBE-000006", cbe_branch.id, "ENG", "Project Manager"),
+            ("Karthik", "Natarajan", "karthik.n@humeench.com", "Humeen@2026", "CH-000007", chennai_branch.id, "ENG", "Team Lead"),
+            ("Ananya", "Client", "ananya.c@humeench.com", "Humeen@2026", "CH-000008", chennai_branch.id, "OPS", "Client"),
+            ("Vikram", "SysAdmin", "vikram.sa@humeench.com", "Humeen@2026", "CH-000009", chennai_branch.id, "ENG", "Super Admin"),
+            ("Ramesh", "Manager", "ramesh.m@humeencbe.com", "Humeen@2026", "CBE-000009", cbe_branch.id, "OPS", "Branch Manager"),
+            ("Demo", "Viewer", "demo.viewer@humeen.com", "Humeen@2026", "HUM-DEMO-01", chennai_branch.id, "ENG", "DEMO_VIEWER"),
         ]
 
         for fname, lname, email, raw_pwd, emp_code, br_id, dept_code, role_name in sample_employees:
             existing_user = db.query(User).filter(User.email == email).first()
-            if not existing_user:
+            if existing_user:
+                existing_user.password_hash = get_password_hash(raw_pwd or staff_password)
+                existing_user.is_active = True
+            else:
                 u = User(
                     email=email,
                     password_hash=get_password_hash(raw_pwd or staff_password),
