@@ -81,9 +81,24 @@ export const PayrollPage: React.FC = () => {
 
   const [myPayslips, setMyPayslips] = useState<Array<{ cycle_id: number; month: string; status: string; published_at?: string }>>([]);
   const [myPayslipsLoading, setMyPayslipsLoading] = useState(false);
+  const [cycles, setCycles] = useState<Array<{ id: string; month: string; branch_id?: string | null; status: string; employee_count?: number; total_net?: string; utr?: string | null }>>([]);
+  const [cyclesLoading, setCyclesLoading] = useState(false);
+
+  const loadCycles = () => {
+    if (!isPayrollAdmin) return;
+    setCyclesLoading(true);
+    api
+      .get('/hr/payroll/cycles')
+      .then((res) => setCycles(Array.isArray(res.data?.items) ? res.data.items : []))
+      .catch(() => setCycles([]))
+      .finally(() => setCyclesLoading(false));
+  };
 
   useEffect(() => {
-    if (isPayrollAdmin) return;
+    if (isPayrollAdmin) {
+      loadCycles();
+      return;
+    }
     let active = true;
     setMyPayslipsLoading(true);
     api
@@ -240,6 +255,94 @@ export const PayrollPage: React.FC = () => {
           <div className="text-2xl font-bold text-amber-600 mt-2">1 Hold</div>
           <div className="text-xs text-text-muted mt-1">Attendance verification required</div>
         </div>
+      </div>
+
+      {/* Employer-Controlled Payroll Cycles */}
+      <div className="bg-white border border-border rounded-xl p-5 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold text-navy">Payroll Runs &amp; Approval Workflow</h2>
+            <p className="text-xs text-text-muted">Create branch-scoped payroll runs, submit for approval, record verified payments, and publish official payslips.</p>
+          </div>
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                await api.post('/hr/payroll/cycles', { month });
+                setNotification(`Created payroll run for ${month}.`);
+                loadCycles();
+              } catch {
+                setNotification('Unable to create payroll run.');
+              }
+            }}
+            className="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary-hover"
+          >
+            Create Payroll ({month})
+          </button>
+        </div>
+        {cyclesLoading ? (
+          <div className="text-xs text-text-muted">Loading payroll cycles...</div>
+        ) : cycles.length === 0 ? (
+          <div className="text-xs text-text-muted">No payroll cycles created yet.</div>
+        ) : (
+          <div className="space-y-2">
+            {cycles.slice(0, 5).map((c) => {
+              const nextMap: Record<string, { label: string; target: string } | undefined> = {
+                DRAFT: { label: 'Submit to HR Review', target: 'UNDER_HR_REVIEW' },
+                UNDER_HR_REVIEW: { label: 'Submit to Finance Review', target: 'UNDER_FINANCE_REVIEW' },
+                UNDER_FINANCE_REVIEW: { label: 'Approve Payroll', target: 'APPROVED' },
+                PAID: { label: 'Publish & Notify', target: 'PAYSLIPS_PUBLISHED' },
+              };
+              const nextAction = nextMap[c.status];
+              return (
+                <div key={c.id} className="p-3 rounded-lg bg-surface-secondary border border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                  <div>
+                    <div className="text-sm font-semibold text-navy">{c.month} • <span className="text-primary">{c.status}</span></div>
+                    <div className="text-xs text-text-muted">
+                      ID: {c.id} • Employees: {c.employee_count ?? 0} • Net: ₹{c.total_net ?? '0.00'}{c.utr ? ` • UTR: ${c.utr}` : ''}
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    {nextAction && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            await api.post(`/hr/payroll/cycles/${c.id}/transition`, { target_status: nextAction.target });
+                            setNotification(`Cycle ${c.id} moved to ${nextAction.target}.`);
+                            loadCycles();
+                          } catch {
+                            setNotification(`Failed to transition ${c.id}.`);
+                          }
+                        }}
+                        className="px-2.5 py-1 rounded bg-navy text-white text-xs font-semibold hover:opacity-90"
+                      >
+                        {nextAction.label}
+                      </button>
+                    )}
+                    {c.status === 'APPROVED' && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            await api.post(`/hr/payroll/cycles/${c.id}/transition`, { target_status: 'PAID', utr: `UTR-${Date.now()}` });
+                            setNotification(`Cycle ${c.id} marked PAID.`);
+                            loadCycles();
+                          } catch {
+                            setNotification(`Failed to record payment for ${c.id}.`);
+                          }
+                        }}
+                        className="px-2.5 py-1 rounded bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700"
+                      >
+                        Record Verified Payment
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Payroll Table */}

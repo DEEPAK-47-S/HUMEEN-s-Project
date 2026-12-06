@@ -195,6 +195,14 @@ def download_payslip_pdf(
 
 
 # ---------------- EMPLOYER-CONTROLLED PAYROLL LIFECYCLE ----------------
+def _get_user_roles(user: User) -> set[str]:
+    return {ur.role.name for ur in user.roles} if getattr(user, "roles", None) else set()
+
+
+def _is_central_payroll_admin(roles: set[str]) -> bool:
+    return bool(roles & {"Founder", "Super Admin", "System Admin"})
+
+
 @router.post("/payroll/cycles", status_code=201)
 def create_payroll_cycle(
     payload: dict,
@@ -202,12 +210,75 @@ def create_payroll_cycle(
     current_user: User = Depends(require_roles(["Founder", "Super Admin", "HR Manager", "Finance Manager"])),
 ):
     import json, uuid
+    from decimal import Decimal
     from app.models.identity import AuditLog
+    from app.models.employee import Employee
+
     month = (payload.get("month") or "").strip()
     if not month:
         raise HTTPException(status_code=422, detail="Payroll month is required")
+
+    roles = _get_user_roles(current_user)
+    requested_branch = payload.get("branch_id")
+    user_branch = getattr(current_user, "default_branch_id", None)
+    if not _is_central_payroll_admin(roles) and user_branch:
+        if requested_branch and str(requested_branch) != str(user_branch):
+            raise HTTPException(status_code=403, detail="Not authorized to create payroll for another branch")
+        branch_id = str(user_branch)
+    else:
+        branch_id = str(requested_branch) if requested_branch else (str(user_branch) if user_branch else None)
+
+    emp_q = db.query(Employee).filter(Employee.status == "Active")
+    if branch_id:
+        emp_q = emp_q.filter(Employee.branch_id == branch_id)
+    employees = emp_q.all()
+
+    items = []
+    total_gross = Decimal("0.00")
+    total_deductions = Decimal("0.00")
+    total_net = Decimal("0.00")
+    for emp in employees:
+        basic = Decimal("30000.00")
+        hra = Decimal("12000.00")
+        allowance = Decimal("8000.00")
+        gross = basic + hra + allowance
+        deductions = Decimal("3800.00")
+        net = gross - deductions
+        total_gross += gross
+        total_deductions += deductions
+        total_net += net
+        items.append({
+            "employee_id": str(emp.id),
+            "user_id": str(emp.user_id) if emp.user_id else None,
+            "employee_code": emp.employee_code,
+            "name": f"{emp.first_name} {emp.last_name}".strip(),
+            "branch_id": str(emp.branch_id) if emp.branch_id else branch_id,
+            "basic": str(basic),
+            "hra": str(hra),
+            "allowance": str(allowance),
+            "gross": str(gross),
+            "deductions": str(deductions),
+            "net_payable": str(net),
+            "payment_status": "PENDING",
+            "utr": None,
+            "verified_by": None,
+            "payslip_published": False,
+            "notification_status": "NOT_SENT",
+        })
+
     cid = f"pay-{uuid.uuid4().hex[:8]}"
-    details = {"month": month, "status": "DRAFT", "created_by": current_user.email, "utr": None}
+    details = {
+        "month": month,
+        "branch_id": branch_id,
+        "status": "DRAFT",
+        "created_by": current_user.email,
+        "utr": None,
+        "employee_count": len(items),
+        "total_gross": str(total_gross),
+        "total_deductions": str(total_deductions),
+        "total_net": str(total_net),
+        "employees": items,
+    }
     db.add(AuditLog(user_id=current_user.id, action="PAYROLL_CYCLE", entity_type="payroll_cycle", entity_id=cid, details=json.dumps(details)))
     db.commit()
     return {"id": cid, **details}
@@ -220,8 +291,16 @@ def list_payroll_cycles(
 ):
     import json
     from app.models.identity import AuditLog
+    roles = _get_user_roles(current_user)
+    user_branch = getattr(current_user, "default_branch_id", None)
     rows = db.query(AuditLog).filter(AuditLog.action == "PAYROLL_CYCLE").order_by(AuditLog.created_at.desc()).all()
-    return {"items": [{"id": r.entity_id, **(json.loads(r.details) if isinstance(r.details, str) else (r.details or {}))} for r in rows]}
+    result = []
+    for r in rows:
+        d = json.loads(r.details) if isinstance(r.details, str) else (r.details or {})
+        if not _is_central_payroll_admin(roles) and user_branch and d.get("branch_id") and str(d.get("branch_id")) != str(user_branch):
+            continue
+        result.append({"id": r.entity_id, **d})
+    return {"items": result}
 
 
 @router.post("/payroll/cycles/{cycle_id}/transition")
@@ -237,12 +316,18 @@ def transition_payroll_cycle(
     if not row:
         raise HTTPException(status_code=404, detail="Payroll cycle not found")
     d = json.loads(row.details) if isinstance(row.details, str) else (row.details or {})
+    roles = _get_user_roles(current_user)
+    user_branch = getattr(current_user, "default_branch_id", None)
+    if not _is_central_payroll_admin(roles) and user_branch and d.get("branch_id") and str(d.get("branch_id")) != str(user_branch):
+        raise HTTPException(status_code=403, detail="Not authorized for this branch payroll cycle")
+
     target = (payload.get("target_status") or "").upper()
     allowed_next = {
         "DRAFT": {"UNDER_HR_REVIEW"},
         "UNDER_HR_REVIEW": {"UNDER_FINANCE_REVIEW", "REJECTED"},
         "UNDER_FINANCE_REVIEW": {"APPROVED", "REJECTED"},
-        "APPROVED": {"PAID", "REJECTED"},
+        "APPROVED": {"PAID", "PARTIALLY_PAID", "REJECTED"},
+        "PARTIALLY_PAID": {"PAID", "PAYSLIPS_PUBLISHED"},
         "PAID": {"PAYSLIPS_PUBLISHED"},
         "REJECTED": {"DRAFT"},
     }
@@ -254,11 +339,104 @@ def transition_payroll_cycle(
     d["status"] = target
     if payload.get("utr"):
         d["utr"] = payload["utr"].strip()
+        for emp_item in d.get("employees", []):
+            emp_item["payment_status"] = "PAID"
+            emp_item["utr"] = d["utr"]
+            emp_item["verified_by"] = current_user.email
     row.details = json.dumps(d)
     if target == "PAYSLIPS_PUBLISHED":
+        for emp_item in d.get("employees", []):
+            if emp_item.get("payment_status") == "PAID":
+                emp_item["payslip_published"] = True
+                emp_item["notification_status"] = "QUEUED"
         db.add(AuditLog(user_id=current_user.id, action="PAYSLIP_PUBLISHED", entity_type="payroll_cycle", entity_id=cycle_id, details=json.dumps({"month": d["month"], "user_id": "ALL", "published_by": current_user.email})))
     db.commit()
     return {"id": cycle_id, **d}
+
+
+@router.post("/payroll/cycles/{cycle_id}/payments")
+def record_employee_payment(
+    cycle_id: str,
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Finance Manager"])),
+):
+    import json
+    from app.models.identity import AuditLog
+    row = db.query(AuditLog).filter(AuditLog.action == "PAYROLL_CYCLE", AuditLog.entity_id == cycle_id).first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Payroll cycle not found")
+    d = json.loads(row.details) if isinstance(row.details, str) else (row.details or {})
+    if d.get("status") not in {"APPROVED", "PARTIALLY_PAID", "PAID"}:
+        raise HTTPException(status_code=422, detail="Payroll cycle must be APPROVED before recording payments")
+
+    emp_code = (payload.get("employee_code") or "").strip()
+    utr = (payload.get("utr") or "").strip()
+    status_val = (payload.get("payment_status") or "PAID").upper()
+    if status_val == "PAID" and not utr:
+        raise HTTPException(status_code=422, detail="UTR is required to mark employee payment PAID")
+
+    updated = False
+    for emp_item in d.get("employees", []):
+        if emp_item.get("employee_code") == emp_code:
+            emp_item["payment_status"] = status_val
+            emp_item["utr"] = utr or emp_item.get("utr")
+            emp_item["verified_by"] = current_user.email if status_val == "PAID" else None
+            updated = True
+            break
+    if not updated:
+        raise HTTPException(status_code=404, detail="Employee not found in payroll cycle")
+
+    emps = d.get("employees", [])
+    paid_count = sum(1 for e in emps if e.get("payment_status") == "PAID")
+    if emps and paid_count == len(emps):
+        d["status"] = "PAID"
+    elif paid_count > 0:
+        d["status"] = "PARTIALLY_PAID"
+    row.details = json.dumps(d)
+    db.commit()
+    return {"id": cycle_id, **d}
+
+
+@router.post("/payroll/cycles/{cycle_id}/publish")
+def publish_verified_payslips(
+    cycle_id: str,
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Finance Manager"])),
+):
+    import json
+    from app.models.identity import AuditLog
+    row = db.query(AuditLog).filter(AuditLog.action == "PAYROLL_CYCLE", AuditLog.entity_id == cycle_id).first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Payroll cycle not found")
+    d = json.loads(row.details) if isinstance(row.details, str) else (row.details or {})
+    target_codes = set(payload.get("employee_codes") or [])
+    published_count = 0
+    for emp_item in d.get("employees", []):
+        if target_codes and emp_item.get("employee_code") not in target_codes:
+            continue
+        if emp_item.get("payment_status") == "PAID" and emp_item.get("user_id"):
+            emp_item["payslip_published"] = True
+            emp_item["notification_status"] = "QUEUED"
+            db.add(AuditLog(
+                user_id=current_user.id,
+                action="PAYSLIP_PUBLISHED",
+                entity_type="payroll_cycle",
+                entity_id=cycle_id,
+                details=json.dumps({
+                    "month": d["month"],
+                    "user_id": emp_item["user_id"],
+                    "employee_code": emp_item["employee_code"],
+                    "published_by": current_user.email,
+                }),
+            ))
+            published_count += 1
+    if published_count == 0:
+        raise HTTPException(status_code=422, detail="No verified PAID employees eligible for payslip publication")
+    row.details = json.dumps(d)
+    db.commit()
+    return {"id": cycle_id, "published_count": published_count, **d}
 
 
 @router.get("/payroll/my-payslips")
