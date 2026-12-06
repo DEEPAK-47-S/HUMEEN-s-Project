@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CreditCard, Download, CheckCircle2, Clock, ShieldAlert, ArrowUpRight, DollarSign } from 'lucide-react';
 import api from '../../services/api';
 import { useAuthStore } from '../../stores/authStore';
@@ -79,6 +79,31 @@ export const PayrollPage: React.FC = () => {
     }, 800);
   };
 
+  const [myPayslips, setMyPayslips] = useState<Array<{ cycle_id: number; month: string; status: string; published_at?: string }>>([]);
+  const [myPayslipsLoading, setMyPayslipsLoading] = useState(false);
+
+  useEffect(() => {
+    if (isPayrollAdmin) return;
+    let active = true;
+    setMyPayslipsLoading(true);
+    api
+      .get('/hr/payroll/my-payslips')
+      .then((res) => {
+        if (!active) return;
+        setMyPayslips(Array.isArray(res.data?.items) ? res.data.items : []);
+      })
+      .catch(() => {
+        if (!active) return;
+        setMyPayslips([]);
+      })
+      .finally(() => {
+        if (active) setMyPayslipsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isPayrollAdmin]);
+
   if (!isPayrollAdmin) {
     return (
       <div className="space-y-6">
@@ -88,26 +113,42 @@ export const PayrollPage: React.FC = () => {
             <span>My Payslips &amp; Salary</span>
           </h1>
           <p className="text-xs text-text-muted mt-1">
-            Personal salary statements for <strong>{user?.email}</strong> ({month}). Company-wide payroll is restricted to HR, Finance, and Management.
+            Personal salary statements for <strong>{user?.email}</strong>. Company-wide payroll is restricted to HR, Finance, and Management.
           </p>
-          <div className="mt-4 p-4 rounded-lg bg-surface-secondary border border-border flex items-center justify-between">
-            <div>
-              <div className="text-sm font-semibold text-navy">{user?.email}</div>
-              <div className="text-xs text-text-muted">Pay Period: {month} • Status: PAID</div>
+          {myPayslipsLoading ? (
+            <div className="mt-4 p-4 rounded-lg bg-surface-secondary border border-border text-xs text-text-muted">
+              Loading published payslips...
             </div>
-            <button
-              type="button"
-              onClick={async () => {
-                setNotification('Downloading your Payslip PDF...');
-                try {
-                  const res = await api.get(`/hr/payroll/payslip/${encodeURIComponent(user?.email || 'self')}/pdf`, {
-                    params: { month },
-                    responseType: 'blob',
-                  });
+          ) : myPayslips.length === 0 ? (
+            <div className="mt-4 p-4 rounded-lg bg-surface-secondary border border-border text-sm text-text-muted">
+              Payslip not yet published
+            </div>
+          ) : (
+            <div className="mt-4 space-y-3">
+              {myPayslips.map((slip) => (
+                <div
+                  key={slip.cycle_id}
+                  className="p-4 rounded-lg bg-surface-secondary border border-border flex items-center justify-between"
+                >
+                  <div>
+                    <div className="text-sm font-semibold text-navy">{user?.email}</div>
+                    <div className="text-xs text-text-muted">
+                      Pay Period: {slip.month} • Status: {slip.status}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setNotification('Downloading your Payslip PDF...');
+                      try {
+                        const res = await api.get(`/hr/payroll/payslip/${encodeURIComponent(user?.email || 'self')}/pdf`, {
+                          params: { month: slip.month },
+                          responseType: 'blob',
+                        });
                   const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
                   const a = document.createElement('a');
                   a.href = url;
-                  a.download = `Humeen_Payslip_${month.replace(/\s+/g, '_')}.pdf`;
+                  a.download = `Humeen_Payslip_${slip.month.replace(/\s+/g, '_')}.pdf`;
                   document.body.appendChild(a);
                   a.click();
                   a.remove();
@@ -123,6 +164,9 @@ export const PayrollPage: React.FC = () => {
               <span>Download My Payslip</span>
             </button>
           </div>
+              ))}
+            </div>
+          )}
           {notification && (
             <div className="mt-3 p-2.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-medium">
               {notification}
