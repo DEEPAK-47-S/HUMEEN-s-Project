@@ -15,6 +15,9 @@ depends_on = None
 
 
 def upgrade() -> None:
+    bind = op.get_bind()
+    if sa.inspect(bind).has_table("salary_structures"):
+        return
     op.create_table(
         "salary_structures",
         sa.Column("id", sa.String(length=36), nullable=False),
