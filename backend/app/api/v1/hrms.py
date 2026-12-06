@@ -396,6 +396,10 @@ def transition_payroll_cycle(
     cur = d.get("status", "DRAFT")
     if target not in allowed_next.get(cur, set()):
         raise HTTPException(status_code=422, detail=f"Invalid payroll transition from {cur} to {target}")
+    if target == "APPROVED":
+        missing = [e.get("employee_code") for e in d.get("employees", []) if e.get("calculation_status") == "SALARY_CONFIGURATION_MISSING"]
+        if missing:
+            raise HTTPException(status_code=422, detail=f"Cannot approve payroll with missing salary configuration: {', '.join(missing)}")
     if target == "PAID" and not (payload.get("utr") or "").strip():
         raise HTTPException(status_code=422, detail="Payment UTR / transaction reference is required before marking PAID")
     d["status"] = target
