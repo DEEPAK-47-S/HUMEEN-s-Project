@@ -5,6 +5,31 @@ from sqlalchemy.orm import relationship
 from app.database.session import Base
 from app.models.core import generate_uuid, utc_now
 
+class SalaryStructure(Base):
+    __tablename__ = "salary_structures"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    employee_id = Column(String(36), ForeignKey("employees.id", ondelete="CASCADE"), nullable=False, index=True)
+    employee_code = Column(String(30), nullable=False, index=True)
+    branch_id = Column(String(36), ForeignKey("branches.id", ondelete="SET NULL"), nullable=True)
+    basic = Column(Numeric(12, 2), nullable=False)
+    hra = Column(Numeric(12, 2), nullable=False, default=0)
+    allowance = Column(Numeric(12, 2), nullable=False, default=0)
+    special_allowance = Column(Numeric(12, 2), nullable=False, default=0)
+    variable_pay = Column(Numeric(12, 2), nullable=False, default=0)
+    bonus = Column(Numeric(12, 2), nullable=False, default=0)
+    deductions = Column(Numeric(12, 2), nullable=False, default=0)
+    employer_contribution = Column(Numeric(12, 2), nullable=False, default=0)
+    currency = Column(String(10), nullable=False, default="INR")
+    effective_from = Column(Date, nullable=False, index=True)
+    effective_to = Column(Date, nullable=True)
+    approval_status = Column(String(30), nullable=False, default="APPROVED")
+    created_by = Column(String(120), nullable=True)
+    approved_by = Column(String(120), nullable=True)
+    created_at = Column(DateTime, default=utc_now)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
+
+
 class Employee(Base):
     __tablename__ = "employees"
 

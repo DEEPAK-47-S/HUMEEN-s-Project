@@ -210,30 +210,73 @@ def set_employee_salary_structure(
     current_user: User = Depends(require_roles(["Founder", "Super Admin", "HR Manager"])),
 ):
     import json
+    from datetime import date
     from decimal import Decimal
     from app.models.identity import AuditLog
+    from app.models.employee import Employee, SalaryStructure
 
     emp_code = (payload.get("employee_code") or "").strip()
     if not emp_code:
         raise HTTPException(status_code=422, detail="employee_code is required")
+    emp = db.query(Employee).filter(Employee.employee_code == emp_code).first()
+    if not emp:
+        raise HTTPException(status_code=404, detail=f"Employee {emp_code} not found")
+
     basic = Decimal(str(payload.get("basic") or "0.00"))
     hra = Decimal(str(payload.get("hra") or "0.00"))
     allowance = Decimal(str(payload.get("allowance") or "0.00"))
+    special_allowance = Decimal(str(payload.get("special_allowance") or "0.00"))
+    variable_pay = Decimal(str(payload.get("variable_pay") or "0.00"))
+    bonus = Decimal(str(payload.get("bonus") or "0.00"))
     deductions = Decimal(str(payload.get("deductions") or "0.00"))
+    employer_contribution = Decimal(str(payload.get("employer_contribution") or "0.00"))
     if basic <= 0:
         raise HTTPException(status_code=422, detail="basic salary must be greater than 0")
+
+    eff_from = date.fromisoformat(payload.get("effective_from") or "2026-01-01")
+    eff_to = date.fromisoformat(payload["effective_to"]) if payload.get("effective_to") else None
+    if eff_to and eff_to < eff_from:
+        raise HTTPException(status_code=422, detail="effective_to cannot be before effective_from")
+
+    existing = db.query(SalaryStructure).filter(SalaryStructure.employee_id == emp.id).all()
+    for ex in existing:
+        ex_end = ex.effective_to or date(9999, 12, 31)
+        new_end = eff_to or date(9999, 12, 31)
+        if ex.effective_from <= new_end and eff_from <= ex_end:
+            raise HTTPException(status_code=422, detail="Overlapping salary structure period for this employee")
+
+    sal = SalaryStructure(
+        employee_id=emp.id,
+        employee_code=emp_code,
+        branch_id=emp.branch_id,
+        basic=basic,
+        hra=hra,
+        allowance=allowance,
+        special_allowance=special_allowance,
+        variable_pay=variable_pay,
+        bonus=bonus,
+        deductions=deductions,
+        employer_contribution=employer_contribution,
+        currency=payload.get("currency") or "INR",
+        effective_from=eff_from,
+        effective_to=eff_to,
+        approval_status="APPROVED",
+        created_by=current_user.email,
+        approved_by=current_user.email,
+    )
+    db.add(sal)
     details = {
         "employee_code": emp_code,
         "basic": str(basic),
         "hra": str(hra),
         "allowance": str(allowance),
         "deductions": str(deductions),
-        "effective_from": payload.get("effective_from") or "2026-01-01",
+        "effective_from": str(eff_from),
         "configured_by": current_user.email,
     }
     db.add(AuditLog(user_id=current_user.id, action="SALARY_STRUCTURE", entity_type="employee", entity_id=emp_code, details=json.dumps(details)))
     db.commit()
-    return details
+    return {"id": sal.id, **details}
 
 
 @router.post("/payroll/cycles", status_code=201)
@@ -266,11 +309,29 @@ def create_payroll_cycle(
         emp_q = emp_q.filter(Employee.branch_id == branch_id)
     employees = emp_q.all()
 
-    sal_rows = db.query(AuditLog).filter(AuditLog.action == "SALARY_STRUCTURE").order_by(AuditLog.created_at.desc()).all()
+    from datetime import date
+    from app.models.employee import SalaryStructure
+    ref_date = date.today()
+    sal_rows = (
+        db.query(SalaryStructure)
+        .filter(
+            SalaryStructure.approval_status == "APPROVED",
+            SalaryStructure.effective_from <= ref_date,
+        )
+        .order_by(SalaryStructure.effective_from.desc())
+        .all()
+    )
     sal_map = {}
     for sr in sal_rows:
-        if sr.entity_id not in sal_map:
-            sal_map[sr.entity_id] = json.loads(sr.details) if isinstance(sr.details, str) else (sr.details or {})
+        if sr.effective_to and sr.effective_to < ref_date:
+            continue
+        if sr.employee_code not in sal_map:
+            sal_map[sr.employee_code] = {
+                "basic": str(sr.basic),
+                "hra": str(sr.hra),
+                "allowance": str(sr.allowance + sr.special_allowance + sr.variable_pay + sr.bonus),
+                "deductions": str(sr.deductions),
+            }
 
     items = []
     total_gross = Decimal("0.00")
