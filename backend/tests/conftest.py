@@ -79,6 +79,8 @@ def isolated_test_database_lifecycle():
 
 @pytest.fixture(scope="module", autouse=True)
 def fresh_module_database():
-    """Guarantees every test module receives a clean, deterministic seeded DB independent of execution order."""
-    reset_and_seed_isolated_db()
+    """Resets AI provider overrides per module without dropping/reseeding all MySQL tables every module."""
+    AIRunner.set_provider_override(None)
+    ai_config.OPENAI_API_KEY = None
+    ai_config.OPENAI_ENABLED = False
     yield
