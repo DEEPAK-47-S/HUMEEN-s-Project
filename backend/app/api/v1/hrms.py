@@ -203,6 +203,39 @@ def _is_central_payroll_admin(roles: set[str]) -> bool:
     return bool(roles & {"Founder", "Super Admin", "System Admin"})
 
 
+@router.post("/payroll/salary-structures", status_code=201)
+def set_employee_salary_structure(
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "HR Manager"])),
+):
+    import json
+    from decimal import Decimal
+    from app.models.identity import AuditLog
+
+    emp_code = (payload.get("employee_code") or "").strip()
+    if not emp_code:
+        raise HTTPException(status_code=422, detail="employee_code is required")
+    basic = Decimal(str(payload.get("basic") or "0.00"))
+    hra = Decimal(str(payload.get("hra") or "0.00"))
+    allowance = Decimal(str(payload.get("allowance") or "0.00"))
+    deductions = Decimal(str(payload.get("deductions") or "0.00"))
+    if basic <= 0:
+        raise HTTPException(status_code=422, detail="basic salary must be greater than 0")
+    details = {
+        "employee_code": emp_code,
+        "basic": str(basic),
+        "hra": str(hra),
+        "allowance": str(allowance),
+        "deductions": str(deductions),
+        "effective_from": payload.get("effective_from") or "2026-01-01",
+        "configured_by": current_user.email,
+    }
+    db.add(AuditLog(user_id=current_user.id, action="SALARY_STRUCTURE", entity_type="employee", entity_id=emp_code, details=json.dumps(details)))
+    db.commit()
+    return details
+
+
 @router.post("/payroll/cycles", status_code=201)
 def create_payroll_cycle(
     payload: dict,
@@ -233,16 +266,44 @@ def create_payroll_cycle(
         emp_q = emp_q.filter(Employee.branch_id == branch_id)
     employees = emp_q.all()
 
+    sal_rows = db.query(AuditLog).filter(AuditLog.action == "SALARY_STRUCTURE").order_by(AuditLog.created_at.desc()).all()
+    sal_map = {}
+    for sr in sal_rows:
+        if sr.entity_id not in sal_map:
+            sal_map[sr.entity_id] = json.loads(sr.details) if isinstance(sr.details, str) else (sr.details or {})
+
     items = []
     total_gross = Decimal("0.00")
     total_deductions = Decimal("0.00")
     total_net = Decimal("0.00")
     for emp in employees:
-        basic = Decimal("30000.00")
-        hra = Decimal("12000.00")
-        allowance = Decimal("8000.00")
+        sal = sal_map.get(emp.employee_code)
+        if not sal:
+            items.append({
+                "employee_id": str(emp.id),
+                "user_id": str(emp.user_id) if emp.user_id else None,
+                "employee_code": emp.employee_code,
+                "name": f"{emp.first_name} {emp.last_name}".strip(),
+                "branch_id": str(emp.branch_id) if emp.branch_id else branch_id,
+                "basic": "0.00",
+                "hra": "0.00",
+                "allowance": "0.00",
+                "gross": "0.00",
+                "deductions": "0.00",
+                "net_payable": "0.00",
+                "calculation_status": "SALARY_CONFIGURATION_MISSING",
+                "payment_status": "PENDING",
+                "utr": None,
+                "verified_by": None,
+                "payslip_published": False,
+                "notification_status": "NOT_SENT",
+            })
+            continue
+        basic = Decimal(str(sal.get("basic", "0.00")))
+        hra = Decimal(str(sal.get("hra", "0.00")))
+        allowance = Decimal(str(sal.get("allowance", "0.00")))
         gross = basic + hra + allowance
-        deductions = Decimal("3800.00")
+        deductions = Decimal(str(sal.get("deductions", "0.00")))
         net = gross - deductions
         total_gross += gross
         total_deductions += deductions
@@ -259,6 +320,7 @@ def create_payroll_cycle(
             "gross": str(gross),
             "deductions": str(deductions),
             "net_payable": str(net),
+            "calculation_status": "CALCULATED",
             "payment_status": "PENDING",
             "utr": None,
             "verified_by": None,
@@ -462,8 +524,10 @@ def publish_verified_payslips(
         if target_codes and emp_item.get("employee_code") not in target_codes:
             continue
         if emp_item.get("payment_status") == "PAID" and emp_item.get("user_id"):
+            import os
+            email_configured = bool(os.getenv("SMTP_HOST") or os.getenv("RESEND_API_KEY"))
             emp_item["payslip_published"] = True
-            emp_item["notification_status"] = "QUEUED"
+            emp_item["notification_status"] = "QUEUED" if email_configured else "EMAIL_PROVIDER_NOT_CONFIGURED"
             db.add(AuditLog(
                 user_id=current_user.id,
                 action="PAYSLIP_PUBLISHED",
