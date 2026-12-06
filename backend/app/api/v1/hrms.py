@@ -138,6 +138,17 @@ def download_payslip_pdf(
         if not (user_roles & privileged):
             if not emp or emp.user_id != current_user.id:
                 raise HTTPException(status_code=403, detail="Not authorized to download this payslip")
+    if not (user_roles & privileged):
+        from app.models.identity import AuditLog
+        import json
+        pub_rows = db.query(AuditLog).filter(AuditLog.action == "PAYSLIP_PUBLISHED").all()
+        is_published = any(
+            (json.loads(r.details) if isinstance(r.details, str) else (r.details or {})).get("month") == month
+            and (json.loads(r.details) if isinstance(r.details, str) else (r.details or {})).get("user_id") in {current_user.id, "ALL"}
+            for r in pub_rows
+        )
+        if not is_published:
+            raise HTTPException(status_code=403, detail="Payslip not yet published for this period")
 
     company = db.query(Company).first()
     company_name = company.name if company else "Humeen Technologies Private Limited"
@@ -181,3 +192,83 @@ def download_payslip_pdf(
             "Content-Disposition": f'attachment; filename="Payslip_{employee_code}_{safe_month}.pdf"'
         },
     )
+
+
+# ---------------- EMPLOYER-CONTROLLED PAYROLL LIFECYCLE ----------------
+@router.post("/payroll/cycles", status_code=201)
+def create_payroll_cycle(
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "HR Manager", "Finance Manager"])),
+):
+    import json, uuid
+    from app.models.identity import AuditLog
+    month = (payload.get("month") or "").strip()
+    if not month:
+        raise HTTPException(status_code=422, detail="Payroll month is required")
+    cid = f"pay-{uuid.uuid4().hex[:8]}"
+    details = {"month": month, "status": "DRAFT", "created_by": current_user.email, "utr": None}
+    db.add(AuditLog(user_id=current_user.id, action="PAYROLL_CYCLE", entity_type="payroll_cycle", entity_id=cid, details=json.dumps(details)))
+    db.commit()
+    return {"id": cid, **details}
+
+
+@router.get("/payroll/cycles")
+def list_payroll_cycles(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "HR Manager", "Finance Manager", "Branch Manager"])),
+):
+    import json
+    from app.models.identity import AuditLog
+    rows = db.query(AuditLog).filter(AuditLog.action == "PAYROLL_CYCLE").order_by(AuditLog.created_at.desc()).all()
+    return {"items": [{"id": r.entity_id, **(json.loads(r.details) if isinstance(r.details, str) else (r.details or {}))} for r in rows]}
+
+
+@router.post("/payroll/cycles/{cycle_id}/transition")
+def transition_payroll_cycle(
+    cycle_id: str,
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "HR Manager", "Finance Manager"])),
+):
+    import json
+    from app.models.identity import AuditLog
+    row = db.query(AuditLog).filter(AuditLog.action == "PAYROLL_CYCLE", AuditLog.entity_id == cycle_id).first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Payroll cycle not found")
+    d = json.loads(row.details) if isinstance(row.details, str) else (row.details or {})
+    target = (payload.get("target_status") or "").upper()
+    allowed_next = {
+        "DRAFT": {"UNDER_HR_REVIEW"},
+        "UNDER_HR_REVIEW": {"UNDER_FINANCE_REVIEW", "REJECTED"},
+        "UNDER_FINANCE_REVIEW": {"APPROVED", "REJECTED"},
+        "APPROVED": {"PAID", "REJECTED"},
+        "PAID": {"PAYSLIPS_PUBLISHED"},
+        "REJECTED": {"DRAFT"},
+    }
+    cur = d.get("status", "DRAFT")
+    if target not in allowed_next.get(cur, set()):
+        raise HTTPException(status_code=422, detail=f"Invalid payroll transition from {cur} to {target}")
+    if target == "PAID" and not (payload.get("utr") or "").strip():
+        raise HTTPException(status_code=422, detail="Payment UTR / transaction reference is required before marking PAID")
+    d["status"] = target
+    if payload.get("utr"):
+        d["utr"] = payload["utr"].strip()
+    row.details = json.dumps(d)
+    if target == "PAYSLIPS_PUBLISHED":
+        db.add(AuditLog(user_id=current_user.id, action="PAYSLIP_PUBLISHED", entity_type="payroll_cycle", entity_id=cycle_id, details=json.dumps({"month": d["month"], "user_id": "ALL", "published_by": current_user.email})))
+    db.commit()
+    return {"id": cycle_id, **d}
+
+
+@router.get("/payroll/my-payslips")
+def list_my_published_payslips(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    import json
+    from app.models.identity import AuditLog
+    rows = db.query(AuditLog).filter(AuditLog.action == "PAYSLIP_PUBLISHED").order_by(AuditLog.created_at.desc()).all()
+    items = []
+    for r in rows:
+        d = json.loads(r.details) if isinstance(r.details, str) else (r.details or {})
+        if d.get("user_id") in {current_user.id, "ALL"}:
+            items.append({"cycle_id": r.entity_id, "month": d.get("month"), "status": "PUBLISHED", "published_at": str(r.created_at)})
+    return {"items": items}
