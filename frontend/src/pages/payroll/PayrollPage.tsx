@@ -81,7 +81,25 @@ export const PayrollPage: React.FC = () => {
 
   const [myPayslips, setMyPayslips] = useState<Array<{ cycle_id: number; month: string; status: string; published_at?: string }>>([]);
   const [myPayslipsLoading, setMyPayslipsLoading] = useState(false);
-  const [cycles, setCycles] = useState<Array<{ id: string; month: string; branch_id?: string | null; status: string; employee_count?: number; total_net?: string; utr?: string | null }>>([]);
+  const [cycles, setCycles] = useState<Array<{
+    id: string;
+    month: string;
+    branch_id?: string | null;
+    status: string;
+    employee_count?: number;
+    total_net?: string;
+    utr?: string | null;
+    employees?: Array<{
+      employee_code: string;
+      name: string;
+      net_payable: string;
+      payment_status: string;
+      utr?: string | null;
+      recorded_by?: string | null;
+      verified_by?: string | null;
+      payslip_published?: boolean;
+    }>;
+  }>>([]);
   const [cyclesLoading, setCyclesLoading] = useState(false);
 
   const loadCycles = () => {
@@ -320,24 +338,79 @@ export const PayrollPage: React.FC = () => {
                         {nextAction.label}
                       </button>
                     )}
-                    {c.status === 'APPROVED' && (
+                    {(c.status === 'APPROVED' || c.status === 'PARTIALLY_PAID' || c.status === 'PAID') && (
                       <button
                         type="button"
                         onClick={async () => {
                           try {
-                            await api.post(`/hr/payroll/cycles/${c.id}/transition`, { target_status: 'PAID', utr: `UTR-${Date.now()}` });
-                            setNotification(`Cycle ${c.id} marked PAID.`);
+                            await api.post(`/hr/payroll/cycles/${c.id}/publish`, {});
+                            setNotification(`Published verified payslips for ${c.id}.`);
                             loadCycles();
                           } catch {
-                            setNotification(`Failed to record payment for ${c.id}.`);
+                            setNotification(`No verified PAID employees ready to publish in ${c.id}.`);
                           }
                         }}
                         className="px-2.5 py-1 rounded bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700"
                       >
-                        Record Verified Payment
+                        Publish Verified Payslips
                       </button>
                     )}
                   </div>
+                  {(c.status === 'APPROVED' || c.status === 'PARTIALLY_PAID' || c.status === 'PAID') && Array.isArray(c.employees) && c.employees.length > 0 && (
+                    <div className="w-full mt-2 pt-2 border-t border-border space-y-1.5">
+                      {c.employees.map((emp) => (
+                        <div key={emp.employee_code} className="flex flex-wrap items-center justify-between gap-2 text-xs bg-white p-2 rounded border border-border">
+                          <div>
+                            <span className="font-semibold text-navy">{emp.name}</span> ({emp.employee_code}) • ₹{emp.net_payable} • <span className="font-medium text-primary">{emp.payment_status}</span>
+                            {emp.utr ? ` • UTR: ${emp.utr}` : ''}
+                            {emp.payslip_published ? ' • Published' : ''}
+                          </div>
+                          <div className="flex items-center space-x-1.5">
+                            {emp.payment_status === 'PENDING' && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    await api.post(`/hr/payroll/cycles/${c.id}/payments`, {
+                                      employee_code: emp.employee_code,
+                                      payment_status: 'PROCESSING',
+                                      utr: `UTR-${emp.employee_code}-${Date.now()}`,
+                                    });
+                                    setNotification(`Recorded PROCESSING payment for ${emp.employee_code}.`);
+                                    loadCycles();
+                                  } catch {
+                                    setNotification(`Failed to record payment for ${emp.employee_code}.`);
+                                  }
+                                }}
+                                className="px-2 py-0.5 rounded bg-amber-600 text-white font-semibold hover:bg-amber-700"
+                              >
+                                Record Payment
+                              </button>
+                            )}
+                            {emp.payment_status === 'PROCESSING' && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    await api.post(`/hr/payroll/cycles/${c.id}/payments/verify`, {
+                                      employee_code: emp.employee_code,
+                                    });
+                                    setNotification(`Verified PAID for ${emp.employee_code}.`);
+                                    loadCycles();
+                                  } catch {
+                                    setNotification(`Verification failed for ${emp.employee_code} (maker-checker enforced).`);
+                                  }
+                                }}
+                                className="px-2 py-0.5 rounded bg-emerald-600 text-white font-semibold hover:bg-emerald-700"
+                              >
+                                Verify Payment
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               );
             })}

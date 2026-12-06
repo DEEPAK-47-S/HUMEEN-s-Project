@@ -377,6 +377,8 @@ def record_employee_payment(
         raise HTTPException(status_code=422, detail="Use /payments/verify to mark a payment PAID after independent verification")
     if status_val == "PROCESSING" and not utr:
         raise HTTPException(status_code=422, detail="UTR / transaction reference is required to record payment")
+    if utr and any(e.get("utr") == utr and e.get("employee_code") != emp_code for e in d.get("employees", [])):
+        raise HTTPException(status_code=422, detail="Duplicate UTR / transaction reference in this payroll cycle")
 
     updated = False
     for emp_item in d.get("employees", []):
@@ -417,8 +419,11 @@ def verify_employee_payment(
         if emp_item.get("employee_code") == emp_code:
             if not emp_item.get("utr"):
                 raise HTTPException(status_code=422, detail="Payment UTR must be recorded before verification")
-            if emp_item.get("recorded_by") == current_user.email and not _is_central_payroll_admin(roles):
-                raise HTTPException(status_code=403, detail="Maker-checker policy: payment recorder cannot self-verify")
+            override_reason = (payload.get("override_reason") or "").strip()
+            if emp_item.get("recorded_by") == current_user.email:
+                if not (_is_central_payroll_admin(roles) and override_reason):
+                    raise HTTPException(status_code=403, detail="Maker-checker policy: payment recorder cannot self-verify without an audited override reason")
+                emp_item["override_reason"] = override_reason
             emp_item["payment_status"] = "PAID"
             emp_item["verified_by"] = current_user.email
             emp_item["verified_at"] = datetime.now(timezone.utc).isoformat()
