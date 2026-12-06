@@ -372,16 +372,56 @@ def record_employee_payment(
 
     emp_code = (payload.get("employee_code") or "").strip()
     utr = (payload.get("utr") or "").strip()
-    status_val = (payload.get("payment_status") or "PAID").upper()
-    if status_val == "PAID" and not utr:
-        raise HTTPException(status_code=422, detail="UTR is required to mark employee payment PAID")
+    status_val = (payload.get("payment_status") or "PROCESSING").upper()
+    if status_val not in {"PENDING", "PROCESSING", "FAILED", "REVERSED"}:
+        raise HTTPException(status_code=422, detail="Use /payments/verify to mark a payment PAID after independent verification")
+    if status_val == "PROCESSING" and not utr:
+        raise HTTPException(status_code=422, detail="UTR / transaction reference is required to record payment")
 
     updated = False
     for emp_item in d.get("employees", []):
         if emp_item.get("employee_code") == emp_code:
             emp_item["payment_status"] = status_val
             emp_item["utr"] = utr or emp_item.get("utr")
-            emp_item["verified_by"] = current_user.email if status_val == "PAID" else None
+            emp_item["recorded_by"] = current_user.email
+            emp_item["verified_by"] = None
+            updated = True
+            break
+    if not updated:
+        raise HTTPException(status_code=404, detail="Employee not found in payroll cycle")
+
+    row.details = json.dumps(d)
+    db.commit()
+    return {"id": cycle_id, **d}
+
+
+@router.post("/payroll/cycles/{cycle_id}/payments/verify")
+def verify_employee_payment(
+    cycle_id: str,
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Finance Manager"])),
+):
+    import json
+    from datetime import datetime, timezone
+    from app.models.identity import AuditLog
+    row = db.query(AuditLog).filter(AuditLog.action == "PAYROLL_CYCLE", AuditLog.entity_id == cycle_id).first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Payroll cycle not found")
+    d = json.loads(row.details) if isinstance(row.details, str) else (row.details or {})
+    emp_code = (payload.get("employee_code") or "").strip()
+    roles = _get_user_roles(current_user)
+
+    updated = False
+    for emp_item in d.get("employees", []):
+        if emp_item.get("employee_code") == emp_code:
+            if not emp_item.get("utr"):
+                raise HTTPException(status_code=422, detail="Payment UTR must be recorded before verification")
+            if emp_item.get("recorded_by") == current_user.email and not _is_central_payroll_admin(roles):
+                raise HTTPException(status_code=403, detail="Maker-checker policy: payment recorder cannot self-verify")
+            emp_item["payment_status"] = "PAID"
+            emp_item["verified_by"] = current_user.email
+            emp_item["verified_at"] = datetime.now(timezone.utc).isoformat()
             updated = True
             break
     if not updated:

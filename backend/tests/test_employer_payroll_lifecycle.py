@@ -67,3 +67,25 @@ def test_employer_payroll_lifecycle_and_unpublished_block(payroll_env):
     assert pdf.status_code == 200
     assert pdf.headers["content-type"] == "application/pdf"
     assert pdf.content.startswith(b"%PDF-")
+
+
+def test_branch_isolation_and_maker_checker_payment(payroll_env):
+    c = TestClient(app)
+    h_hr = payroll_env["hr"]
+    month = f"BranchTest-{uuid.uuid4().hex[:4]}"
+
+    # Branch-scoped user cannot create payroll for another branch
+    resp_other = c.post("/api/v1/hr/payroll/cycles", json={"month": month, "branch_id": "non-existent-other-branch"}, headers=h_hr)
+    assert resp_other.status_code == 403
+
+    # Create cycle in own branch & approve
+    cy = c.post("/api/v1/hr/payroll/cycles", json={"month": month}, headers=h_hr)
+    assert cy.status_code == 201
+    cid = cy.json()["id"]
+    c.post(f"/api/v1/hr/payroll/cycles/{cid}/transition", json={"target_status": "UNDER_HR_REVIEW"}, headers=h_hr)
+    c.post(f"/api/v1/hr/payroll/cycles/{cid}/transition", json={"target_status": "UNDER_FINANCE_REVIEW"}, headers=h_hr)
+    c.post(f"/api/v1/hr/payroll/cycles/{cid}/transition", json={"target_status": "APPROVED"}, headers=h_hr)
+
+    # Recording PAID directly via /payments must be rejected (422)
+    r_direct = c.post(f"/api/v1/hr/payroll/cycles/{cid}/payments", json={"employee_code": "ANY", "payment_status": "PAID", "utr": "UTR-1"}, headers=h_hr)
+    assert r_direct.status_code == 422
