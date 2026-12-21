@@ -271,10 +271,20 @@ def list_deals(
 
 @router.get("/reports/summary", summary="CRM Sales & Conversion Metrics")
 def get_crm_summary(
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    industry: Optional[str] = None,
+    lead_source: Optional[str] = None,
+    status: Optional[str] = None,
+    location: Optional[str] = None,
+    assigned_to: Optional[str] = None,
     branch_scope: Optional[str] = Depends(get_branch_scope),
     current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ) -> Dict[str, Any]:
+    from datetime import date, datetime
+    from collections import defaultdict
+
     lead_q = db.query(Lead).filter(Lead.is_archived == False)
     deal_q = db.query(Deal)
     client_q = db.query(Client)
@@ -283,23 +293,102 @@ def get_crm_summary(
         deal_q = deal_q.filter(Deal.branch_id == branch_scope)
         client_q = client_q.filter(Client.branch_id == branch_scope)
 
-    total_leads = lead_q.count()
-    converted = lead_q.filter(Lead.status == "Converted").count()
-    lost = lead_q.filter(Lead.status == "Lost").count()
+    if date_from:
+        try:
+            df = datetime.fromisoformat(date_from)
+            lead_q = lead_q.filter(Lead.created_at >= df)
+        except ValueError:
+            pass
+    if date_to:
+        try:
+            dt = datetime.fromisoformat(date_to)
+            lead_q = lead_q.filter(Lead.created_at <= dt)
+        except ValueError:
+            pass
+    if industry:
+        lead_q = lead_q.filter(Lead.industry == industry)
+    if lead_source:
+        lead_q = lead_q.filter(Lead.original_source == lead_source)
+    if status:
+        lead_q = lead_q.filter(Lead.status == status)
+    if location:
+        lead_q = lead_q.filter(Lead.location == location)
+    if assigned_to:
+        lead_q = lead_q.filter(Lead.assigned_to == assigned_to)
+
+    leads = lead_q.all()
+    today = date.today()
+    total_leads = len(leads)
+    new_leads_today = sum(1 for l in leads if l.created_at and l.created_at.date() == today)
+
+    qualified_leads = sum(1 for l in leads if (getattr(l, "qualification_status", None) or "").lower() == "qualified" or (l.score or 0) >= 60)
+    unqualified_leads = sum(1 for l in leads if (getattr(l, "qualification_status", None) or "").lower() == "unqualified")
+    pending_qualification = max(0, total_leads - qualified_leads - unqualified_leads)
+
+    hot_leads = sum(1 for l in leads if (getattr(l, "temperature", None) or "").lower() == "hot" or (l.score or 0) >= 75)
+    warm_leads = sum(1 for l in leads if (getattr(l, "temperature", None) or "").lower() == "warm" or (40 <= (l.score or 0) < 75))
+    cold_leads = sum(1 for l in leads if (getattr(l, "temperature", None) or "").lower() == "cold" or (l.score or 0) < 40)
+
+    contacted_leads = sum(1 for l in leads if getattr(l, "last_contacted_at", None) is not None or (l.status or "").lower() not in {"new", "uncontacted"})
+    uncontacted_leads = max(0, total_leads - contacted_leads)
+
+    followups_due_today = sum(1 for l in leads if getattr(l, "next_followup_at", None) and l.next_followup_at.date() == today)
+    overdue_followups = sum(1 for l in leads if getattr(l, "next_followup_at", None) and l.next_followup_at.date() < today and l.status not in {"Converted", "Lost"})
+
+    meetings_q = db.query(LeadMeeting)
+    meetings_scheduled = meetings_q.filter(LeadMeeting.status == "Scheduled").count()
+    meetings_completed = meetings_q.filter(LeadMeeting.status == "Completed").count()
+    proposals_sent = db.query(Proposal).filter(Proposal.status.in_(["Sent", "Approved", "Accepted"])).count()
+    leads_under_negotiation = sum(1 for l in leads if "negotiat" in ((getattr(l, "stage_name", None) or l.status or "").lower()))
+
+    converted = sum(1 for l in leads if l.status == "Converted")
+    lost = sum(1 for l in leads if l.status == "Lost")
     won_deals = deal_q.filter(Deal.status == "Won").all()
     total_revenue = sum((d.value or Decimal("0.00")) for d in won_deals)
-    pipeline_value = sum((l.estimated_value or Decimal("0.00")) for l in lead_q.filter(Lead.status == "Active").all())
-
+    pipeline_value = sum((l.estimated_value or Decimal("0.00")) for l in leads if l.status == "Active")
     conversion_rate = round((converted / total_leads) * 100, 2) if total_leads > 0 else 0.0
+
+    src_map = defaultdict(lambda: {"count": 0, "converted": 0})
+    ind_map = defaultdict(int)
+    srv_map = defaultdict(int)
+    mon_map = defaultdict(int)
+    for l in leads:
+        src = l.original_source or "Direct"
+        src_map[src]["count"] += 1
+        if l.status == "Converted":
+            src_map[src]["converted"] += 1
+        ind_map[l.industry or "Unspecified"] += 1
+        srv_map[getattr(l, "service_interest", None) or "General"] += 1
+        if l.created_at:
+            mon_map[l.created_at.strftime("%Y-%m")] += 1
 
     return {
         "total_leads": total_leads,
+        "new_leads_today": new_leads_today,
+        "qualified_leads": qualified_leads,
+        "unqualified_leads": unqualified_leads,
+        "pending_qualification": pending_qualification,
+        "hot_leads": hot_leads,
+        "warm_leads": warm_leads,
+        "cold_leads": cold_leads,
+        "contacted_leads": contacted_leads,
+        "uncontacted_leads": uncontacted_leads,
+        "followups_due_today": followups_due_today,
+        "overdue_followups": overdue_followups,
+        "meetings_scheduled": meetings_scheduled,
+        "meetings_completed": meetings_completed,
+        "proposals_sent": proposals_sent,
+        "leads_under_negotiation": leads_under_negotiation,
         "converted_leads": converted,
         "lost_leads": lost,
         "total_clients": client_q.count(),
         "conversion_rate_pct": conversion_rate,
         "won_revenue": float(total_revenue),
-        "active_pipeline_value": float(pipeline_value)
+        "active_pipeline_value": float(pipeline_value),
+        "lead_source_performance": [{"source": k, **v} for k, v in src_map.items()],
+        "monthly_lead_comparison": [{"month": k, "count": mon_map[k]} for k in sorted(mon_map.keys())],
+        "industry_stats": [{"industry": k, "count": v} for k, v in ind_map.items()],
+        "service_stats": [{"service": k, "count": v} for k, v in srv_map.items()],
     }
 
 

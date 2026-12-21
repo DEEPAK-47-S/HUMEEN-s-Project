@@ -44,12 +44,31 @@ interface Client {
 
 interface CrmSummary {
   total_leads: number;
+  new_leads_today?: number;
+  qualified_leads?: number;
+  unqualified_leads?: number;
+  pending_qualification?: number;
+  hot_leads?: number;
+  warm_leads?: number;
+  cold_leads?: number;
+  contacted_leads?: number;
+  uncontacted_leads?: number;
+  followups_due_today?: number;
+  overdue_followups?: number;
+  meetings_scheduled?: number;
+  meetings_completed?: number;
+  proposals_sent?: number;
+  leads_under_negotiation?: number;
   converted_leads: number;
   lost_leads: number;
   total_clients: number;
   conversion_rate_pct: number;
   won_revenue: number;
   active_pipeline_value: number;
+  lead_source_performance?: Array<{ source: string; count: number; converted: number }>;
+  monthly_lead_comparison?: Array<{ month: string; count: number }>;
+  industry_stats?: Array<{ industry: string; count: number }>;
+  service_stats?: Array<{ service: string; count: number }>;
 }
 
 export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' | 'clients' | 'future' | 'proposals' | 'segments' | 'reports13' | 'documents' }> = ({ initialTab = 'pipeline' }) => {
@@ -375,38 +394,142 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
 
       {/* Overview Tab */}
       {tab === 'overview' && summary && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white border border-border rounded-xl p-5">
-            <div className="flex justify-between items-center text-xs font-semibold text-text-muted uppercase">
-              <span>Total Leads</span>
-              <Users className="w-4 h-4 text-primary" />
+        <div className="space-y-6">
+          {/* CRM Dashboard Filters */}
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const fd = new FormData(e.currentTarget);
+              const params: Record<string, string> = {};
+              for (const k of ['date_from', 'date_to', 'industry', 'lead_source', 'status', 'location', 'assigned_to']) {
+                const v = String(fd.get(k) || '').trim();
+                if (v) params[k] = v;
+              }
+              try {
+                const res = await api.get('/crm/reports/summary', { params });
+                setSummary(res.data);
+              } catch {
+                setError('Failed to apply CRM dashboard filters');
+              }
+            }}
+            className="bg-white border border-border rounded-xl p-4 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 items-end"
+          >
+            <div>
+              <label className="block text-[10px] font-semibold text-text-muted uppercase mb-1">From Date</label>
+              <input name="date_from" type="date" className="w-full text-xs border border-border rounded-lg px-2 py-1.5" />
             </div>
-            <div className="text-2xl font-bold text-navy mt-2">{summary.total_leads}</div>
-            <div className="text-xs text-text-muted mt-1">{summary.converted_leads} Converted</div>
+            <div>
+              <label className="block text-[10px] font-semibold text-text-muted uppercase mb-1">To Date</label>
+              <input name="date_to" type="date" className="w-full text-xs border border-border rounded-lg px-2 py-1.5" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-semibold text-text-muted uppercase mb-1">Industry</label>
+              <input name="industry" placeholder="e.g. Technology" className="w-full text-xs border border-border rounded-lg px-2 py-1.5" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-semibold text-text-muted uppercase mb-1">Lead Source</label>
+              <input name="lead_source" placeholder="e.g. Website" className="w-full text-xs border border-border rounded-lg px-2 py-1.5" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-semibold text-text-muted uppercase mb-1">Status</label>
+              <select name="status" className="w-full text-xs border border-border rounded-lg px-2 py-1.5 bg-white">
+                <option value="">All</option>
+                <option value="Active">Active</option>
+                <option value="Converted">Converted</option>
+                <option value="Lost">Lost</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[10px] font-semibold text-text-muted uppercase mb-1">Location</label>
+              <input name="location" placeholder="e.g. Chennai" className="w-full text-xs border border-border rounded-lg px-2 py-1.5" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-semibold text-text-muted uppercase mb-1">Assigned Employee</label>
+              <input name="assigned_to" placeholder="Employee ID" className="w-full text-xs border border-border rounded-lg px-2 py-1.5" />
+            </div>
+            <button type="submit" className="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary-hover">
+              Apply Filters
+            </button>
+          </form>
+
+          {/* 21 CRM KPI Cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            {[
+              ['Total Leads', summary.total_leads ?? 0],
+              ['New Leads Today', summary.new_leads_today ?? 0],
+              ['Qualified Leads', summary.qualified_leads ?? 0],
+              ['Unqualified Leads', summary.unqualified_leads ?? 0],
+              ['Pending Qualification', summary.pending_qualification ?? 0],
+              ['Hot Leads', summary.hot_leads ?? 0],
+              ['Warm Leads', summary.warm_leads ?? 0],
+              ['Cold Leads', summary.cold_leads ?? 0],
+              ['Contacted Leads', summary.contacted_leads ?? 0],
+              ['Uncontacted Leads', summary.uncontacted_leads ?? 0],
+              ['Follow-ups Due Today', summary.followups_due_today ?? 0],
+              ['Overdue Follow-ups', summary.overdue_followups ?? 0],
+              ['Meetings Scheduled', summary.meetings_scheduled ?? 0],
+              ['Meetings Completed', summary.meetings_completed ?? 0],
+              ['Proposals Sent', summary.proposals_sent ?? 0],
+              ['Leads Under Negotiation', summary.leads_under_negotiation ?? 0],
+              ['Converted Customers', summary.converted_leads ?? 0],
+              ['Lost Leads', summary.lost_leads ?? 0],
+              ['Active Customers', summary.total_clients ?? 0],
+              ['Total Revenue Generated', `₹${(summary.won_revenue ?? 0).toLocaleString()}`],
+              ['Conversion Percentage', `${summary.conversion_rate_pct ?? 0}%`],
+            ].map(([label, val]) => (
+              <div key={String(label)} className="bg-white border border-border rounded-xl p-4">
+                <div className="text-[11px] font-semibold text-text-muted uppercase">{label}</div>
+                <div className="text-xl font-bold text-navy mt-1.5">{val}</div>
+              </div>
+            ))}
           </div>
-          <div className="bg-white border border-border rounded-xl p-5">
-            <div className="flex justify-between items-center text-xs font-semibold text-text-muted uppercase">
-              <span>Conversion Rate</span>
-              <TrendingUp className="w-4 h-4 text-emerald-600" />
+
+          {/* 4 Breakdown Panels */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="bg-white border border-border rounded-xl p-4">
+              <div className="text-xs font-bold text-navy uppercase mb-2">Lead Source Performance</div>
+              <div className="space-y-1.5 text-xs">
+                {(summary.lead_source_performance || []).map((r: any) => (
+                  <div key={r.source} className="flex justify-between border-b border-border/50 pb-1">
+                    <span>{r.source}</span>
+                    <span className="font-semibold">{r.count} leads ({r.converted} converted)</span>
+                  </div>
+                ))}
+              </div>
             </div>
-            <div className="text-2xl font-bold text-emerald-600 mt-2">{summary.conversion_rate_pct}%</div>
-            <div className="text-xs text-text-muted mt-1">{summary.total_clients} Active Clients</div>
-          </div>
-          <div className="bg-white border border-border rounded-xl p-5">
-            <div className="flex justify-between items-center text-xs font-semibold text-text-muted uppercase">
-              <span>Won Revenue</span>
-              <DollarSign className="w-4 h-4 text-primary" />
+            <div className="bg-white border border-border rounded-xl p-4">
+              <div className="text-xs font-bold text-navy uppercase mb-2">Monthly Lead Comparison</div>
+              <div className="space-y-1.5 text-xs">
+                {(summary.monthly_lead_comparison || []).map((r: any) => (
+                  <div key={r.month} className="flex justify-between border-b border-border/50 pb-1">
+                    <span>{r.month}</span>
+                    <span className="font-semibold">{r.count} leads</span>
+                  </div>
+                ))}
+              </div>
             </div>
-            <div className="text-2xl font-bold text-navy mt-2">₹{summary.won_revenue.toLocaleString()}</div>
-            <div className="text-xs text-text-muted mt-1">Closed deals</div>
-          </div>
-          <div className="bg-white border border-border rounded-xl p-5">
-            <div className="flex justify-between items-center text-xs font-semibold text-text-muted uppercase">
-              <span>Active Pipeline</span>
-              <Briefcase className="w-4 h-4 text-amber-600" />
+            <div className="bg-white border border-border rounded-xl p-4">
+              <div className="text-xs font-bold text-navy uppercase mb-2">Industry-wise Lead Statistics</div>
+              <div className="space-y-1.5 text-xs">
+                {(summary.industry_stats || []).map((r: any) => (
+                  <div key={r.industry} className="flex justify-between border-b border-border/50 pb-1">
+                    <span>{r.industry}</span>
+                    <span className="font-semibold">{r.count}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-            <div className="text-2xl font-bold text-navy mt-2">₹{summary.active_pipeline_value.toLocaleString()}</div>
-            <div className="text-xs text-text-muted mt-1">In-progress leads</div>
+            <div className="bg-white border border-border rounded-xl p-4">
+              <div className="text-xs font-bold text-navy uppercase mb-2">Service-wise Lead Statistics</div>
+              <div className="space-y-1.5 text-xs">
+                {(summary.service_stats || []).map((r: any) => (
+                  <div key={r.service} className="flex justify-between border-b border-border/50 pb-1">
+                    <span>{r.service}</span>
+                    <span className="font-semibold">{r.count}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       )}
