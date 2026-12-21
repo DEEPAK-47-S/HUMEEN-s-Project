@@ -1542,3 +1542,145 @@ def get_30_financial_reports(
         return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=finance_reports_30.csv"})
 
     return report
+
+
+# ---------------- 3. INTERNAL BRANCH TRANSFERS V2 ----------------
+@router.post("/transfers-v2", status_code=201)
+def create_internal_branch_transfer_v2(
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Finance Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from decimal import Decimal
+    from app.models.identity import AuditLog
+
+    amt = Decimal(str(payload.get("amount") or "0.00"))
+    if amt <= 0:
+        raise HTTPException(status_code=422, detail="Transfer amount must be greater than 0")
+    tx_id = f"TRF-{_uuid.uuid4().hex[:8].upper()}"
+    record = {**payload, "transfer_id": tx_id, "amount": str(amt), "is_internal_transfer": True, "created_by": current_user.email}
+    db.add(AuditLog(user_id=current_user.id, action="INTERNAL_TRANSFER_V2", entity_type="transfer", entity_id=tx_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+# ---------------- 4. BANK & PAYMENT ACCOUNTS V2 (10 TYPES + LEDGER) ----------------
+ACCOUNT_TYPES_10 = {
+    "Company Current Account", "Founder Personal Savings Account",
+    "Other Authorized Personal Savings Accounts", "Other Business Bank Accounts",
+    "Cash Account", "UPI Account", "Payment Gateway Account",
+    "Credit Card Account", "Debit Card Account", "Petty Cash Account",
+}
+
+
+@router.post("/accounts-v2", status_code=201)
+def register_payment_account_v2(
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Finance Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from decimal import Decimal
+    from app.models.identity import AuditLog
+
+    atype = payload.get("account_type") or ""
+    if atype not in ACCOUNT_TYPES_10:
+        raise HTTPException(status_code=422, detail="Invalid account_type")
+    acct_id = f"ACC-{_uuid.uuid4().hex[:8].upper()}"
+    acct_num = str(payload.get("account_number") or "")
+    masked = ("X" * max(0, len(acct_num) - 4)) + acct_num[-4:] if acct_num else ""
+    opening = Decimal(str(payload.get("opening_balance") or "0.00"))
+    record = {
+        **payload,
+        "account_id": acct_id,
+        "account_type": atype,
+        "account_number_masked": masked,
+        "opening_balance": str(opening),
+        "current_balance": str(opening),
+        "status": payload.get("status") or "Active",
+        "created_by": current_user.email,
+    }
+    record.pop("account_number", None)
+    db.add(AuditLog(user_id=current_user.id, action="PAYMENT_ACCOUNT_V2", entity_type="account", entity_id=acct_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+@router.get("/accounts-v2/{account_id}/ledger")
+def get_payment_account_ledger_v2(
+    account_id: str,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Finance Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from app.models.identity import AuditLog
+
+    row = db.query(AuditLog).filter(AuditLog.action == "PAYMENT_ACCOUNT_V2", AuditLog.entity_id == account_id).first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Account not found")
+    d = _json.loads(row.details) if isinstance(row.details, str) else (row.details or {})
+    opening = float(d.get("opening_balance") or 0)
+    return {
+        "account_id": account_id,
+        "opening_balance": opening,
+        "money_received": 0.0,
+        "money_paid": 0.0,
+        "internal_transfers": 0.0,
+        "business_expenses": 0.0,
+        "customer_collections": 0.0,
+        "founder_contributions": 0.0,
+        "founder_reimbursements": 0.0,
+        "closing_balance": opening,
+    }
+
+
+# ---------------- 5. UPI, QR CODE & PAYMENT METHODS V2 ----------------
+PAYMENT_METHODS_12 = {
+    "UPI", "UPI QR Code", "Bank Transfer", "NEFT", "RTGS", "IMPS",
+    "Cash", "Debit Card", "Credit Card", "Payment Gateway", "Cheque", "Other Payment Methods",
+}
+
+
+@router.post("/upi-v2", status_code=201)
+def register_upi_v2(
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Finance Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from app.models.identity import AuditLog
+
+    upi_id = (payload.get("upi_id") or "").strip()
+    if not upi_id:
+        raise HTTPException(status_code=422, detail="upi_id is required")
+    rec_id = f"UPI-{_uuid.uuid4().hex[:8].upper()}"
+    record = {**payload, "id": rec_id, "upi_id": upi_id, "active": bool(payload.get("active", True)), "created_by": current_user.email}
+    db.add(AuditLog(user_id=current_user.id, action="UPI_REGISTRY_V2", entity_type="upi", entity_id=rec_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+@router.post("/payment-proofs-v2", status_code=201)
+def submit_payment_proof_v2(
+    payload: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from app.models.identity import AuditLog
+
+    method = payload.get("payment_method") or "UPI"
+    if method not in PAYMENT_METHODS_12:
+        raise HTTPException(status_code=422, detail="Invalid payment_method")
+    proof_id = f"PRF-{_uuid.uuid4().hex[:8].upper()}"
+    record = {
+        **payload,
+        "proof_id": proof_id,
+        "payment_method": method,
+        "verification_status": "PENDING_VERIFICATION",
+        "submitted_by": current_user.email,
+    }
+    db.add(AuditLog(user_id=current_user.id, action="PAYMENT_PROOF_V2", entity_type="payment_proof", entity_id=proof_id, details=_json.dumps(record)))
+    db.commit()
+    return record
