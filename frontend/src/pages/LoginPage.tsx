@@ -1,17 +1,40 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuthStore } from '../stores/authStore';
 import api from '../services/api';
 import { ShieldCheck, ArrowRight, Lock, Mail, Eye, EyeOff, Building2 } from 'lucide-react';
 import { extractErrorMessage } from '../utils/errors';
 import { IntroSplash } from '../components/common/IntroSplash';
 
+const LOGIN_BG_IMAGES = [
+  '/login-bg.jpg',
+  'https://images.unsplash.com/photo-1515694346937-94d85e41e6f0?auto=format&fit=crop&w=2560&q=85', // Rain on dark window
+  'https://images.unsplash.com/photo-1501854140801-50d01698950b?auto=format&fit=crop&w=2560&q=85', // Misty green mountains
+  'https://images.unsplash.com/photo-1433086966358-54859d0ed716?auto=format&fit=crop&w=2560&q=85', // Forest waterfall
+  'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=2560&q=85', // Foggy mountain valley
+  'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=2560&q=85', // Sunlit deep forest
+  'https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=2560&q=85', // Ocean waves
+  'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2560&q=85', // Calm twilight coast
+  'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=2560&q=85', // Alpine peaks
+  'https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&w=2560&q=85', // Pine forest mist
+  'https://images.unsplash.com/photo-1534274988757-a28bf1a57c17?auto=format&fit=crop&w=2560&q=85', // Rainy clouds & storm light
+  'https://images.unsplash.com/photo-1426604966848-d7adac402bff?auto=format&fit=crop&w=2560&q=85', // Scenic valley lake
+];
+
 export const LoginPage: React.FC = () => {
   const [showSplash, setShowSplash] = useState(true);
+  const [bgIndex, setBgIndex] = useState(0);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setBgIndex((prev) => (prev + 1) % LOGIN_BG_IMAGES.length);
+    }, 3500);
+    return () => clearInterval(timer);
+  }, []);
 
   const setAuth = useAuthStore((state) => state.setAuth);
 
@@ -42,10 +65,29 @@ export const LoginPage: React.FC = () => {
   return (
     <>
       {showSplash && <IntroSplash onComplete={() => setShowSplash(false)} />}
-      <div
-        className="min-h-screen flex flex-col lg:flex-row bg-slate-950 text-white antialiased relative overflow-hidden bg-cover bg-center"
-        style={{ backgroundImage: "url('/login-bg.jpg')" }}
-      >
+      <div className="min-h-screen flex flex-col lg:flex-row bg-slate-950 text-white antialiased relative overflow-hidden">
+        {/* Responsive 4K Nature & Rain Background Slideshow with Smooth Fade + Ken Burns Zoom */}
+        <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+          {LOGIN_BG_IMAGES.map((src, idx) => {
+            const isActive = idx === bgIndex;
+            return (
+              <img
+                key={src}
+                src={src}
+                alt=""
+                aria-hidden="true"
+                className={`absolute inset-0 w-full h-full object-cover object-center transition-all ease-out ${
+                  isActive ? 'opacity-100 scale-110' : 'opacity-0 scale-100'
+                }`}
+                style={{
+                  transitionProperty: 'opacity, transform',
+                  transitionDuration: '1000ms, 4500ms',
+                }}
+              />
+            );
+          })}
+          <div className="absolute inset-0 bg-slate-950/45" />
+        </div>
         {/* Left Panel (60% on Desktop, Compact Header on Mobile) */}
         <div className="relative z-10 w-full lg:w-3/5 flex flex-col items-center justify-center px-5 py-6 sm:px-8 sm:py-10 lg:py-0 bg-slate-950/30">
           <div className="flex flex-col items-center text-center max-w-md lg:-mt-16">
