@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, Query, status, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database.session import get_db
-from app.middleware.auth_middleware import get_current_user, require_roles, get_user_roles
+from app.middleware.auth_middleware import get_current_user, require_roles, get_user_roles, get_branch_scope
 from app.models.identity import User
 from app.models.core import Company
 from app.models.employee import Employee
