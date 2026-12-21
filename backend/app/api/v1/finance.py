@@ -1684,3 +1684,113 @@ def submit_payment_proof_v2(
     db.add(AuditLog(user_id=current_user.id, action="PAYMENT_PROOF_V2", entity_type="payment_proof", entity_id=proof_id, details=_json.dumps(record)))
     db.commit()
     return record
+
+
+# ---------------- 17. POS & SALES MANAGEMENT V2 ----------------
+@router.post("/pos/sales-v2", status_code=201)
+def create_pos_sale_v2(
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Finance Manager", "Sales Manager", "Branch Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from decimal import Decimal
+    from app.models.identity import AuditLog
+
+    qty = Decimal(str(payload.get("quantity") or "1"))
+    unit_price = Decimal(str(payload.get("unit_price") or "0.00"))
+    disc = Decimal(str(payload.get("discount") or "0.00"))
+    tax = Decimal(str(payload.get("tax") or "0.00"))
+    total = max(Decimal("0.00"), (qty * unit_price) - disc + tax)
+    sale_id = f"POS-{_uuid.uuid4().hex[:8].upper()}"
+    record = {**payload, "sale_id": sale_id, "total_amount": str(total), "created_by": current_user.email}
+    db.add(AuditLog(user_id=current_user.id, action="POS_SALE_V2", entity_type="pos_sale", entity_id=sale_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+@router.post("/pos/returns-v2", status_code=201)
+def create_pos_return_v2(
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Finance Manager", "Branch Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from app.models.identity import AuditLog
+
+    ret_id = f"RET-{_uuid.uuid4().hex[:8].upper()}"
+    record = {**payload, "return_id": ret_id, "processed_by": current_user.email}
+    db.add(AuditLog(user_id=current_user.id, action="POS_RETURN_V2", entity_type="pos_return", entity_id=ret_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+# ---------------- 18. ASSET MANAGEMENT V2 ----------------
+ASSET_CATEGORIES_12 = {
+    "Computers", "Laptops", "Cameras", "Lenses", "Microphones", "Gimbals",
+    "Lighting Equipment", "Furniture", "Office Equipment", "Vehicles",
+    "Servers", "Other Company Assets",
+}
+
+
+@router.post("/assets-v2", status_code=201)
+def create_asset_v2(
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Finance Manager", "Branch Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from app.models.identity import AuditLog
+
+    cat = payload.get("category") or "Other Company Assets"
+    if cat not in ASSET_CATEGORIES_12:
+        raise HTTPException(status_code=422, detail="Invalid asset category")
+    asset_id = f"AST-{_uuid.uuid4().hex[:8].upper()}"
+    record = {**payload, "asset_id": asset_id, "category": cat, "asset_status": payload.get("asset_status") or "Active", "created_by": current_user.email}
+    db.add(AuditLog(user_id=current_user.id, action="ASSET_V2", entity_type="asset", entity_id=asset_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+# ---------------- 19. INVENTORY & STOCK MOVEMENT V2 ----------------
+STOCK_MOVEMENT_TYPES_9 = {
+    "Purchase Inward", "Sales Outward", "Branch Transfer", "Stock Adjustment",
+    "Damaged Stock", "Returned Stock", "Issued to Employee",
+    "Issued to Project", "Consumed for Production",
+}
+
+
+@router.post("/inventory/items-v2", status_code=201)
+def create_inventory_item_v2(
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Finance Manager", "Branch Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from app.models.identity import AuditLog
+
+    sku = (payload.get("sku") or f"SKU-{_uuid.uuid4().hex[:6].upper()}").strip()
+    record = {**payload, "sku": sku, "available_stock": float(payload.get("opening_stock") or 0), "created_by": current_user.email}
+    db.add(AuditLog(user_id=current_user.id, action="INVENTORY_ITEM_V2", entity_type="inventory_item", entity_id=sku, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+@router.post("/inventory/movements-v2", status_code=201)
+def record_stock_movement_v2(
+    payload: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from datetime import datetime, timezone
+    from app.models.identity import AuditLog
+
+    mtype = payload.get("movement_type") or ""
+    if mtype not in STOCK_MOVEMENT_TYPES_9:
+        raise HTTPException(status_code=422, detail="Invalid stock movement_type")
+    mov_id = f"MOV-{_uuid.uuid4().hex[:8].upper()}"
+    record = {**payload, "movement_id": mov_id, "movement_type": mtype, "user": current_user.email, "date": datetime.now(timezone.utc).isoformat()}
+    db.add(AuditLog(user_id=current_user.id, action="STOCK_MOVEMENT_V2", entity_type="stock_movement", entity_id=mov_id, details=_json.dumps(record)))
+    db.commit()
+    return record
