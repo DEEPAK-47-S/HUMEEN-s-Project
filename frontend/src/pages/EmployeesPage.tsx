@@ -466,7 +466,7 @@ export const EmployeesPage: React.FC = () => {
                         onChange={(e) => setForm({ ...form, branch_id: e.target.value })}
                         className="w-full px-3 py-2 border border-border rounded-lg bg-white"
                       >
-                        {branches.map(b => (
+                        {branches.filter(b => b.code === 'CH' || b.code === 'CBE').map(b => (
                           <option key={b.id} value={b.id}>{b.name} ({b.code})</option>
                         ))}
                       </select>
