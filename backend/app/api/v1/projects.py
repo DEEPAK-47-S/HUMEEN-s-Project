@@ -616,3 +616,71 @@ def get_project_resource_workload_v2(
             for e in emps
         ]
     }
+
+
+# ---------------- PORTAL 03: CLIENT SELF-SERVICE PORTAL (28-34) ----------------
+@router.get("/client-portal/overview-v2")
+def get_client_portal_overview_v2(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from app.models.crm import Client
+    from app.models.project import Project
+    from app.models.identity import AuditLog
+
+    client = db.query(Client).filter(Client.email == current_user.email).first()
+    if not client:
+        return {"client": None, "projects": [], "timeline": [], "calendar": [], "communications": []}
+
+    projects = db.query(Project).filter(Project.client_id == client.id).all()
+    proj_ids = {p.id for p in projects}
+
+    cal_rows = db.query(AuditLog).filter(AuditLog.action == "PROJECT_CALENDAR_V2").all()
+    client_calendar = []
+    for r in cal_rows:
+        d = _json.loads(r.details) if isinstance(r.details, str) else (r.details or {})
+        if d.get("project_id") in proj_ids and d.get("client_visible"):
+            client_calendar.append(d)
+
+    comm_rows = db.query(AuditLog).filter(AuditLog.action == "PROJECT_COMM_V2").all()
+    client_comm = []
+    for r in comm_rows:
+        d = _json.loads(r.details) if isinstance(r.details, str) else (r.details or {})
+        if d.get("project_id") in proj_ids and d.get("visibility") == "client_visible":
+            client_comm.append(d)
+
+    return {
+        "client": {"id": client.id, "company_name": client.company_name, "email": client.email},
+        "projects": [{"id": p.id, "name": p.name, "status": p.status, "budget": float(p.budget or 0)} for p in projects],
+        "timeline": client_calendar,
+        "calendar": client_calendar,
+        "communications": client_comm,
+    }
+
+
+@router.post("/client-portal/deliverables/{deliverable_id}/approve-v2")
+def client_approve_deliverable_v2(
+    deliverable_id: str,
+    payload: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from datetime import datetime, timezone
+    from app.models.identity import AuditLog
+
+    action = payload.get("action") or "Approve"
+    if action not in {"Approve", "Request Revision"}:
+        raise HTTPException(status_code=422, detail="action must be Approve or Request Revision")
+    record = {
+        "deliverable_id": deliverable_id,
+        "approval_status": "Client Approved" if action == "Approve" else "Revision Required",
+        "comments": payload.get("comments") or "",
+        "feedback": payload.get("feedback") or "",
+        "reviewer": current_user.email,
+        "client_review_date": datetime.now(timezone.utc).isoformat(),
+    }
+    db.add(AuditLog(user_id=current_user.id, action="CLIENT_APPROVAL_V2", entity_type="deliverable", entity_id=deliverable_id, details=_json.dumps(record)))
+    db.commit()
+    return record
