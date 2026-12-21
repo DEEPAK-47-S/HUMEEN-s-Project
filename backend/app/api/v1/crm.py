@@ -2101,3 +2101,49 @@ def get_13_crm_reports(
         return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv", headers={"Content-Disposition": f"attachment; filename=crm_reports_{period}.csv"})
 
     return report
+
+
+# ---------------- 22. CENTRALIZED CUSTOMER 360 PROFILE ----------------
+@router.get("/clients/{client_id}/360")
+def get_customer_360_profile(
+    client_id: str,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from app.models.identity import AuditLog
+
+    client = db.query(Client).filter(Client.id == client_id).first()
+    if not client:
+        raise HTTPException(status_code=404, detail="Customer not found")
+    _check_branch_access(client.branch_id, branch_scope)
+
+    lead = db.query(Lead).filter(Lead.email == client.email).first() if getattr(client, "email", None) else None
+    lead_id = lead.id if lead else None
+
+    def _logs(action: str, entity_id: str):
+        rows = db.query(AuditLog).filter(AuditLog.action == action, AuditLog.entity_id == entity_id).order_by(AuditLog.created_at.desc()).all()
+        return [_json.loads(r.details) if isinstance(r.details, str) else (r.details or {}) for r in rows]
+
+    return {
+        "customer": {
+            "id": client.id,
+            "company_name": client.company_name,
+            "contact_person": client.contact_person,
+            "email": client.email,
+            "phone": client.phone,
+            "industry": client.industry,
+            "status": client.status,
+            "total_deal_value": float(client.total_deal_value or 0),
+        },
+        "customer_profile_v2": _logs("CUSTOMER_PROFILE_V2", client.id),
+        "original_lead": {"id": lead.id, "lead_code": lead.lead_code, "status": lead.status} if lead else None,
+        "communication_history": _logs("LEAD_COMM_HISTORY", lead_id) if lead_id else [],
+        "meetings": _logs("LEAD_MEETING_V2", lead_id) if lead_id else [],
+        "followups": _logs("LEAD_FOLLOWUP_V2", lead_id) if lead_id else [],
+        "stage_history": _logs("LEAD_STAGE_TRANSITION", lead_id) if lead_id else [],
+        "documents": _logs("LEAD_DOC_V2", lead_id) if lead_id else [],
+        "lost_history": _logs("LEAD_LOST_V2", lead_id) if lead_id else [],
+        "future_targeting": _logs("FUTURE_TARGETING_V2", lead_id) if lead_id else [],
+    }
