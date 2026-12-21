@@ -1794,3 +1794,95 @@ def record_stock_movement_v2(
     db.add(AuditLog(user_id=current_user.id, action="STOCK_MOVEMENT_V2", entity_type="stock_movement", entity_id=mov_id, details=_json.dumps(record)))
     db.commit()
     return record
+
+
+# ---------------- 25. AUTOMATIC DOUBLE-ENTRY ACCOUNTING ENGINE ----------------
+@router.post("/accounting/post-v2", status_code=201)
+def post_balanced_journal_v2(
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Finance Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from decimal import Decimal
+    from datetime import datetime, timezone
+    from app.models.identity import AuditLog
+
+    lines = payload.get("lines") or []
+    if len(lines) < 2:
+        raise HTTPException(status_code=422, detail="At least 2 journal lines (debit and credit) are required")
+    total_debit = sum((Decimal(str(l.get("debit") or "0.00")) for l in lines), Decimal("0.00"))
+    total_credit = sum((Decimal(str(l.get("credit") or "0.00")) for l in lines), Decimal("0.00"))
+    if total_debit <= 0 or total_debit != total_credit:
+        raise HTTPException(status_code=422, detail=f"Unbalanced journal entry: debit={total_debit} != credit={total_credit}")
+
+    je_id = f"JE-{_uuid.uuid4().hex[:8].upper()}"
+    record = {
+        "journal_id": je_id,
+        "transaction_type": payload.get("transaction_type") or "General",
+        "reference": payload.get("reference"),
+        "lines": lines,
+        "total_debit": str(total_debit),
+        "total_credit": str(total_credit),
+        "is_posted": True,
+        "posted_by": current_user.email,
+        "posted_at": datetime.now(timezone.utc).isoformat(),
+    }
+    db.add(AuditLog(user_id=current_user.id, action="JOURNAL_ENTRY_V2", entity_type="journal_entry", entity_id=je_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+@router.post("/accounting/reverse-v2/{journal_id}", status_code=201)
+def reverse_journal_v2(
+    journal_id: str,
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Finance Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from datetime import datetime, timezone
+    from app.models.identity import AuditLog
+
+    row = db.query(AuditLog).filter(AuditLog.action == "JOURNAL_ENTRY_V2", AuditLog.entity_id == journal_id).first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Journal entry not found")
+    orig = _json.loads(row.details) if isinstance(row.details, str) else (row.details or {})
+    rev_lines = [{"account": l.get("account"), "debit": l.get("credit", "0.00"), "credit": l.get("debit", "0.00")} for l in orig.get("lines", [])]
+    rev_id = f"JER-{_uuid.uuid4().hex[:8].upper()}"
+    record = {
+        "journal_id": rev_id,
+        "reverses_journal_id": journal_id,
+        "reason": payload.get("reason") or "Approved reversal",
+        "lines": rev_lines,
+        "is_posted": True,
+        "posted_by": current_user.email,
+        "posted_at": datetime.now(timezone.utc).isoformat(),
+    }
+    db.add(AuditLog(user_id=current_user.id, action="JOURNAL_ENTRY_V2", entity_type="journal_entry", entity_id=rev_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+# ---------------- 26. FINANCIAL AUTOMATION & NOTIFICATIONS ----------------
+@router.get("/automation/rules")
+def list_finance_automation_rules(current_user: User = Depends(get_current_user)):
+    return {
+        "rules": [
+            {"rule": "Upcoming Rent Reminder", "enabled": True},
+            {"rule": "Salary Due Reminder", "enabled": True},
+            {"rule": "Domain Renewal Reminder", "enabled": True},
+            {"rule": "Hosting Renewal Reminder", "enabled": True},
+            {"rule": "Software Subscription Renewal", "enabled": True},
+            {"rule": "Vendor Payment Reminder", "enabled": True},
+            {"rule": "Customer Payment Reminder", "enabled": True},
+            {"rule": "Overdue Invoice Alert", "enabled": True},
+            {"rule": "GST Filing Reminder", "enabled": True},
+            {"rule": "Tax Payment Reminder", "enabled": True},
+            {"rule": "Purchase Approval Notification", "enabled": True},
+            {"rule": "Low Stock Alert", "enabled": True},
+            {"rule": "Asset Warranty Expiry Alert", "enabled": True},
+            {"rule": "Bank Reconciliation Reminder", "enabled": True},
+            {"rule": "Monthly Financial Report Generation", "enabled": True},
+        ]
+    }
