@@ -996,3 +996,148 @@ def get_employee_directory(
             "work_mode": getattr(e, "work_mode", None),
         })
     return {"count": len(items), "items": items}
+
+
+# ---------------- 7. ATS – APPLICANT TRACKING SYSTEM (A-F) ----------------
+ATS_JOB_STATUSES = {"Draft", "Open", "On Hold", "Closed", "Filled"}
+ATS_PIPELINE_14_STAGES = [
+    "Application Received", "Resume Screening", "Shortlisted", "Initial HR Screening",
+    "Technical Interview", "Manager Interview", "Final Interview", "Selected",
+    "Offer Released", "Offer Accepted", "Documentation Pending", "Employee Onboarding",
+    "Rejected", "On Hold",
+]
+ATS_INTERVIEW_RESULTS = {"Selected", "Rejected", "Hold", "Further Interview Required"}
+
+
+@router.get("/ats/pipeline-stages-14")
+def get_ats_14_stages(current_user: User = Depends(get_current_user)):
+    return {"stages": ATS_PIPELINE_14_STAGES}
+
+
+@router.post("/ats/jobs-v2", status_code=201)
+def create_ats_job_v2(
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "HR Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from app.models.identity import AuditLog
+
+    status_val = payload.get("job_status") or "Open"
+    if status_val not in ATS_JOB_STATUSES:
+        raise HTTPException(status_code=422, detail="Invalid job_status")
+    job_id = f"JOB-{_uuid.uuid4().hex[:8].upper()}"
+    record = {**payload, "job_requirement_id": job_id, "job_status": status_val, "created_by": current_user.email}
+    db.add(AuditLog(user_id=current_user.id, action="ATS_JOB_V2", entity_type="ats_job", entity_id=job_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+@router.get("/ats/jobs-v2")
+def list_ats_jobs_v2(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    import json as _json
+    from app.models.identity import AuditLog
+
+    rows = db.query(AuditLog).filter(AuditLog.action == "ATS_JOB_V2").order_by(AuditLog.created_at.desc()).all()
+    return {"statuses": sorted(ATS_JOB_STATUSES), "items": [_json.loads(r.details) if isinstance(r.details, str) else (r.details or {}) for r in rows]}
+
+
+@router.get("/ats/email-integration/status")
+def get_ats_email_integration_status(current_user: User = Depends(require_roles(["Founder", "Super Admin", "HR Manager"]))):
+    import os
+    configured = bool(os.getenv("ATS_IMAP_HOST") and os.getenv("ATS_IMAP_USER"))
+    return {
+        "status": "CONFIGURED" if configured else "NOT_CONFIGURED",
+        "missing_env": [] if configured else ["ATS_IMAP_HOST", "ATS_IMAP_USER", "ATS_IMAP_PASSWORD"],
+    }
+
+
+@router.post("/ats/email-integration/ingest", status_code=201)
+def ingest_ats_email_application(
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "HR Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from app.models.identity import AuditLog
+
+    email = (payload.get("email") or "").strip().lower()
+    cand_id = f"CND-{_uuid.uuid4().hex[:8].upper()}"
+    needs_review = not (payload.get("candidate_name") and email and payload.get("resume_filename"))
+    record = {
+        "candidate_id": cand_id,
+        "candidate_name": payload.get("candidate_name") or "Unknown",
+        "email": email,
+        "phone": payload.get("phone"),
+        "job_requirement_id": payload.get("job_requirement_id"),
+        "resume_filename": payload.get("resume_filename"),
+        "stage": "Application Received",
+        "needs_manual_verification": needs_review,
+        "received_date": payload.get("received_date"),
+        "ingested_by": current_user.email,
+    }
+    db.add(AuditLog(user_id=current_user.id, action="ATS_CANDIDATE_V2", entity_type="ats_candidate", entity_id=cand_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+@router.post("/ats/candidates/{candidate_id}/screen")
+def screen_ats_candidate_resume(
+    candidate_id: str,
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "HR Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from app.models.identity import AuditLog
+
+    fname = (payload.get("resume_filename") or "").lower()
+    if fname and not fname.endswith((".pdf", ".doc", ".docx")):
+        raise HTTPException(status_code=422, detail="Supported resume formats are PDF, DOC, and DOCX")
+    score = int(payload.get("job_fit_score") or 70)
+    match_label = "Strong Match" if score >= 75 else ("Moderate Match" if score >= 45 else "Low Match")
+    record = {
+        "candidate_id": candidate_id,
+        "extracted_profile": payload.get("extracted_profile") or {},
+        "job_fit_score": score,
+        "match_label": match_label,
+        "reviewed_by": current_user.email,
+    }
+    db.add(AuditLog(user_id=current_user.id, action="ATS_SCREENING_V2", entity_type="ats_candidate", entity_id=candidate_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+@router.post("/ats/interviews-v2", status_code=201)
+def create_ats_interview_v2(
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "HR Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from app.models.identity import AuditLog
+
+    res = payload.get("selection_status")
+    if res and res not in ATS_INTERVIEW_RESULTS:
+        raise HTTPException(status_code=422, detail="Invalid interview selection_status")
+    mtg_id = f"INT-{_uuid.uuid4().hex[:8].upper()}"
+    record = {**payload, "interview_id": mtg_id, "scheduled_by": current_user.email}
+    db.add(AuditLog(user_id=current_user.id, action="ATS_INTERVIEW_V2", entity_type="ats_interview", entity_id=mtg_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+@router.post("/ats/offers-v2", status_code=201)
+def create_ats_offer_v2(
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "HR Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from app.models.identity import AuditLog
+
+    offer_id = f"OFR-{_uuid.uuid4().hex[:8].upper()}"
+    record = {**payload, "offer_id": offer_id, "created_by": current_user.email}
+    db.add(AuditLog(user_id=current_user.id, action="ATS_OFFER_V2", entity_type="ats_offer", entity_id=offer_id, details=_json.dumps(record)))
+    db.commit()
+    return record
