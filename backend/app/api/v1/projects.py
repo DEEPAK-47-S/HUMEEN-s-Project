@@ -684,3 +684,44 @@ def client_approve_deliverable_v2(
     db.add(AuditLog(user_id=current_user.id, action="CLIENT_APPROVAL_V2", entity_type="deliverable", entity_id=deliverable_id, details=_json.dumps(record)))
     db.commit()
     return record
+
+
+# ---------------- PORTAL 03 & GLOBAL AUTOMATION (35-38) ----------------
+@router.get("/notifications/engine-rules")
+def get_global_notification_engine_rules(current_user: User = Depends(get_current_user)):
+    return {
+        "client_notifications": [
+            "Project Created", "New Project Milestone", "Work Progress Update",
+            "Deliverable Submitted", "Approval Required", "Revision Completed",
+            "Invoice Generated", "Payment Due", "Payment Overdue",
+            "Payment Received", "Project Completed", "Meeting Scheduled",
+            "Important Announcement",
+        ],
+        "global_automation_triggers": [
+            {"event": "Task Assignment", "target": "Employee Notification"},
+            {"event": "Deadline Change", "target": "Employee Notification"},
+            {"event": "Project Delay", "target": "Project Manager Alert"},
+            {"event": "Deliverable Submitted", "target": "Manager Notification"},
+            {"event": "Client Approval Required", "target": "Client Notification"},
+            {"event": "Client Approval Received", "target": "Project Manager Notification"},
+            {"event": "Invoice Generated", "target": "Client Notification"},
+            {"event": "Payment Received", "target": "Finance and Client Update"},
+            {"event": "Leave Approved", "target": "Employee and Relevant Manager Update"},
+            {"event": "Meeting Scheduled", "target": "Relevant Calendar Updates"},
+        ],
+    }
+
+
+@router.get("/rbac/roles-matrix")
+def get_rbac_roles_matrix(current_user: User = Depends(get_current_user)):
+    return {
+        "roles": {
+            "Super Admin": "Full ERP configuration and access",
+            "Founder": "Authorized company-wide visibility and approvals",
+            "Project Manager": "Create projects, manage assigned clients, schedule work, assign tasks, review progress and deliverables",
+            "Department Manager": "Manage departmental resources, assignments, reviews and employee workload",
+            "Team Lead": "Manage assigned team tasks and reviews",
+            "Employee": "Access own profile, attendance, assigned tasks, calendar, salary slips and authorized project information",
+            "Client": "Access only own projects, approved deliverables, client-facing milestones, invoices and payments",
+        }
+    }
