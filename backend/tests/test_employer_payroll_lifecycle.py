@@ -20,11 +20,12 @@ def payroll_env():
             u = User(id=str(uuid.uuid4()), email=email, password_hash=get_password_hash("TestPass123!"), is_active=True, default_branch_id=branch.id if branch else None)
             db.add(u)
             db.flush()
-            r = db.query(Role).filter(Role.name == role_name).first()
-            if not r:
-                r = Role(id=str(uuid.uuid4()), name=role_name)
-                db.add(r)
-                db.flush()
+        r = db.query(Role).filter(Role.name == role_name).first()
+        if not r:
+            r = Role(id=str(uuid.uuid4()), name=role_name)
+            db.add(r)
+            db.flush()
+        if not db.query(UserRole).filter(UserRole.user_id == u.id, UserRole.role_id == r.id).first():
             db.add(UserRole(user_id=u.id, role_id=r.id))
             db.flush()
         tok = create_access_token(data={"sub": u.email, "user_id": u.id})
