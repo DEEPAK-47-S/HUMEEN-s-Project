@@ -150,10 +150,113 @@ def update_lead_profile(
         raise HTTPException(status_code=404, detail="Lead not found")
     _check_branch_access(lead.branch_id, branch_scope)
     existing = _json.loads(lead.profile_details) if lead.profile_details else {}
-    existing.update(payload or {})
+    incoming = dict(payload or {})
+    # Never overwrite original_lead_source once set
+    if existing.get("original_lead_source"):
+        incoming.pop("original_lead_source", None)
+    elif getattr(lead, "original_source", None) and not incoming.get("original_lead_source"):
+        incoming["original_lead_source"] = lead.original_source
+    existing.update(incoming)
     lead.profile_details = _json.dumps(existing)
     db.commit()
     return {"id": lead.id, "lead_code": lead.lead_code, "profile_details": existing}
+
+
+@router.get("/lead-sources/options")
+def get_lead_source_options(current_user: User = Depends(get_current_user)):
+    return {
+        "options": [
+            "Instagram Organic",
+            "Instagram Advertisement",
+            "Facebook Organic",
+            "Facebook Advertisement",
+            "Google Advertisement",
+            "Google Organic Search",
+            "Website Enquiry",
+            "WhatsApp",
+            "LinkedIn",
+            "YouTube",
+            "Referral",
+            "Existing Customer Reference",
+            "Cold Calling",
+            "Direct Calling",
+            "Walk-in",
+            "Exhibition / Event",
+            "Email Campaign",
+            "Partner Agency",
+            "Other",
+        ]
+    }
+
+
+@router.post("/leads/{lead_id}/qualify")
+def qualify_lead(
+    lead_id: str,
+    payload: dict,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from datetime import datetime, timezone
+    from app.models.identity import AuditLog
+
+    lead = db.query(Lead).filter(Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    _check_branch_access(lead.branch_id, branch_scope)
+
+    weights = {
+        "business_requirement": 20,
+        "budget_availability": 20,
+        "decision_maker": 15,
+        "purchase_intention": 15,
+        "communication_response": 10,
+        "service_compatibility": 10,
+        "clear_objective": 10,
+    }
+    score = 0
+    provided_count = 0
+    for k, max_pts in weights.items():
+        if k in payload and payload[k] is not None:
+            provided_count += 1
+            if isinstance(payload[k], bool):
+                score += max_pts if payload[k] else 0
+            elif isinstance(payload[k], (int, float)):
+                score += max(0, min(max_pts, int(payload[k])))
+
+    temperature = "Hot" if score >= 80 else ("Warm" if score >= 50 else "Cold")
+    manual_status = payload.get("manual_status")
+    override_reason = (payload.get("override_reason") or "").strip()
+    if manual_status:
+        if manual_status not in {"Qualified", "Unqualified", "Pending Qualification"}:
+            raise HTTPException(status_code=422, detail="Invalid qualification status")
+        if not override_reason:
+            raise HTTPException(status_code=422, detail="override_reason is required for manual qualification override")
+        qual_status = manual_status
+    else:
+        qual_status = "Pending Qualification" if provided_count < len(weights) else ("Qualified" if score >= 50 else "Unqualified")
+
+    if hasattr(lead, "score"):
+        lead.score = score
+    existing = _json.loads(lead.profile_details) if lead.profile_details else {}
+    history = existing.get("qualification_history") or []
+    history.append({
+        "score": score,
+        "temperature": temperature,
+        "qualification_status": qual_status,
+        "override_reason": override_reason or None,
+        "actor": current_user.email,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    })
+    existing["qualification_score"] = score
+    existing["lead_temperature"] = temperature
+    existing["qualification_status"] = qual_status
+    existing["qualification_history"] = history
+    lead.profile_details = _json.dumps(existing)
+    db.add(AuditLog(user_id=current_user.id, action="LEAD_QUALIFIED", entity_type="lead", entity_id=lead.id, details=_json.dumps(history[-1])))
+    db.commit()
+    return {"id": lead.id, "score": score, "temperature": temperature, "qualification_status": qual_status, "history": history}
 
 @router.patch("/leads/{lead_id}", response_model=LeadResponse, dependencies=[Depends(require_roles(["Founder", "Super Admin", "Sales Manager", "Sales Executive", "Branch Manager"]))])
 def update_lead(
