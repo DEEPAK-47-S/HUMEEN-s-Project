@@ -2024,3 +2024,80 @@ def check_duplicate_lead_v2(
             matches.append({"id": l.id, "lead_code": l.lead_code, "business_name": l.business_name, "email": l.email, "phone": l.phone, "matched_on": reasons})
 
     return {"duplicate_found": len(matches) > 0, "matches": matches, "options": ["update_existing", "link_new_enquiry"]}
+
+
+# ---------------- 18. 13 CRM REPORTS & ANALYTICS ----------------
+@router.get("/reports/analytics-13")
+def get_13_crm_reports(
+    period: str = "monthly",
+    export: Optional[str] = None,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import csv, io, json as _json
+    from collections import defaultdict
+    from datetime import datetime, timedelta, timezone
+    from fastapi.responses import StreamingResponse
+    from app.models.identity import AuditLog
+
+    days_map = {"weekly": 7, "monthly": 30, "quarterly": 90, "yearly": 365}
+    days = days_map.get(period.lower(), 30)
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+
+    lead_q = db.query(Lead).filter(Lead.is_archived == False)
+    if branch_scope:
+        lead_q = lead_q.filter(Lead.branch_id == branch_scope)
+    leads = [l for l in lead_q.all() if not l.created_at or (l.created_at.replace(tzinfo=timezone.utc) if l.created_at.tzinfo is None else l.created_at) >= cutoff]
+
+    src_counts = defaultdict(int)
+    ind_counts = defaultdict(int)
+    srv_counts = defaultdict(int)
+    qual_counts = {"Qualified": 0, "Unqualified": 0, "Pending Qualification": 0}
+    lost_reasons = defaultdict(int)
+
+    for l in leads:
+        src_counts[l.original_source or "Direct"] += 1
+        ind_counts[l.industry or "Unspecified"] += 1
+        prof = _json.loads(l.profile_details) if l.profile_details else {}
+        srv_counts[prof.get("potential_service") or "General"] += 1
+        qs = prof.get("qualification_status") or "Pending Qualification"
+        qual_counts[qs] = qual_counts.get(qs, 0) + 1
+
+    lost_rows = db.query(AuditLog).filter(AuditLog.action == "LEAD_LOST_V2").all()
+    for r in lost_rows:
+        d = _json.loads(r.details) if isinstance(r.details, str) else (r.details or {})
+        lost_reasons[d.get("lost_reason") or "Other"] += 1
+
+    total = len(leads)
+    converted = sum(1 for l in leads if l.status == "Converted")
+    won_deals = db.query(Deal).filter(Deal.status == "Won").all()
+    revenue = float(sum((d.value or Decimal("0.00")) for d in won_deals))
+
+    report = {
+        "period": period,
+        "lead_source_report": dict(src_counts),
+        "qualified_vs_unqualified_report": qual_counts,
+        "lead_conversion_report": {"total": total, "converted": converted, "rate_pct": round((converted / total) * 100, 2) if total else 0.0},
+        "lost_lead_report": {"total_lost": sum(1 for l in leads if l.status == "Lost")},
+        "lost_reason_analysis": dict(lost_reasons),
+        "followup_report": {"total_followups": db.query(AuditLog).filter(AuditLog.action == "LEAD_FOLLOWUP_V2").count()},
+        "meeting_report": {"total_meetings": db.query(AuditLog).filter(AuditLog.action == "LEAD_MEETING_V2").count()},
+        "sales_revenue_report": {"won_revenue": revenue},
+        "industry_wise_lead_report": dict(ind_counts),
+        "service_wise_lead_report": dict(srv_counts),
+        "customer_retention_report": {"active_clients": db.query(Client).count()},
+        "future_targeting_report": {"total_targeting": db.query(AuditLog).filter(AuditLog.action == "FUTURE_TARGETING_V2").count()},
+        "pipeline_performance_report": {"stage_transitions": db.query(AuditLog).filter(AuditLog.action == "LEAD_STAGE_TRANSITION").count()},
+    }
+
+    if export and export.lower() == "csv":
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow(["Report", "Data"])
+        for k, v in report.items():
+            w.writerow([k, _json.dumps(v)])
+        buf.seek(0)
+        return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv", headers={"Content-Disposition": f"attachment; filename=crm_reports_{period}.csv"})
+
+    return report
