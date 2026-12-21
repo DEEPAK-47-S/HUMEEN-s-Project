@@ -702,3 +702,99 @@ def get_hrm_dashboard_summary(
         "rejected_candidates": 0,
         "upcoming_employee_appraisals": 0,
     }
+
+
+# ---------------- EMPLOYEE 360 COMPLETE PROFILE (A/B/C/D) ----------------
+EMPLOYMENT_STATUSES = {"Active", "Probation", "Confirmed", "On Notice", "Resigned", "Terminated", "Inactive", "Relieved"}
+
+
+def _mask_id_value(val: Optional[str]) -> Optional[str]:
+    if not val:
+        return val
+    s = str(val).strip()
+    if len(s) <= 4:
+        return "XXXX"
+    return ("X" * (len(s) - 4)) + s[-4:]
+
+
+@router.get("/employees/{employee_id}/profile-360")
+def get_employee_360_profile(
+    employee_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from datetime import date
+    from app.models.employee import Employee
+    from app.models.identity import AuditLog
+
+    emp = db.query(Employee).filter(Employee.id == employee_id).first()
+    if not emp:
+        raise HTTPException(status_code=404, detail="Employee not found")
+    roles = _get_user_roles(current_user)
+    is_hr_or_admin = bool(roles & {"Founder", "Super Admin", "System Admin", "HR Manager"})
+    is_self = str(emp.user_id) == str(current_user.id)
+    if not (is_hr_or_admin or is_self):
+        raise HTTPException(status_code=403, detail="Not authorized to view this employee profile")
+
+    row = (
+        db.query(AuditLog)
+        .filter(AuditLog.action == "EMPLOYEE_360_PROFILE", AuditLog.entity_id == employee_id)
+        .order_by(AuditLog.created_at.desc())
+        .first()
+    )
+    data = _json.loads(row.details) if (row and isinstance(row.details, str)) else (row.details if row else {})
+    if not is_hr_or_admin and isinstance(data, dict):
+        ident = dict(data.get("identity_info") or {})
+        if ident.get("aadhaar_number"):
+            ident["aadhaar_number"] = _mask_id_value(ident["aadhaar_number"])
+        if ident.get("pan_number"):
+            ident["pan_number"] = _mask_id_value(ident["pan_number"])
+        data["identity_info"] = ident
+
+    age = None
+    if getattr(emp, "date_of_birth", None):
+        t = date.today()
+        age = t.year - emp.date_of_birth.year - ((t.month, t.day) < (emp.date_of_birth.month, emp.date_of_birth.day))
+
+    return {
+        "employee_id": emp.id,
+        "employee_code": emp.employee_code,
+        "age": age,
+        "employment_status": emp.status,
+        "profile": data,
+    }
+
+
+@router.post("/employees/{employee_id}/profile-360")
+def save_employee_360_profile(
+    employee_id: str,
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "HR Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from app.models.employee import Employee
+    from app.models.identity import AuditLog
+
+    emp = db.query(Employee).filter(Employee.id == employee_id).first()
+    if not emp:
+        raise HTTPException(status_code=404, detail="Employee not found")
+
+    emp_info = payload.get("employment_info") or {}
+    new_status = emp_info.get("employment_status")
+    if new_status:
+        if new_status not in EMPLOYMENT_STATUSES:
+            raise HTTPException(status_code=422, detail="Invalid employment_status")
+        emp.status = new_status
+
+    record = {
+        "personal_info": payload.get("personal_info") or {},
+        "identity_info": payload.get("identity_info") or {},
+        "education_records": payload.get("education_records") or [],
+        "employment_info": emp_info,
+        "updated_by": current_user.email,
+    }
+    db.add(AuditLog(user_id=current_user.id, action="EMPLOYEE_360_PROFILE", entity_type="employee", entity_id=employee_id, details=_json.dumps(record)))
+    db.commit()
+    return {"employee_id": emp.id, "employee_code": emp.employee_code, "employment_status": emp.status, "saved": True}
