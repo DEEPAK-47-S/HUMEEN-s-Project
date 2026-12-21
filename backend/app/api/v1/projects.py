@@ -407,3 +407,109 @@ def add_project_service_v2(
     db.add(AuditLog(user_id=current_user.id, action="PROJECT_SERVICE_V2", entity_type="project", entity_id=project_id, details=_json.dumps(record)))
     db.commit()
     return record
+
+
+# ---------------- PORTAL 02 (16-21): WBS, TASKS, CALENDAR, PROGRESS, DOCS ----------------
+@router.post("/v2/{project_id}/wbs", status_code=201)
+def create_project_wbs_v2(
+    project_id: str,
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Project Manager", "Branch Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from app.models.identity import AuditLog
+
+    wbs_id = f"WBS-{_uuid.uuid4().hex[:8].upper()}"
+    record = {**payload, "wbs_id": wbs_id, "project_id": project_id, "created_by": current_user.email}
+    db.add(AuditLog(user_id=current_user.id, action="PROJECT_WBS_V2", entity_type="project", entity_id=project_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+@router.post("/v2/{project_id}/tasks-v2", status_code=201)
+def assign_project_task_v2(
+    project_id: str,
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Project Manager", "Team Lead", "Branch Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from app.models.identity import AuditLog
+
+    task_id = f"TSK-{_uuid.uuid4().hex[:8].upper()}"
+    record = {
+        **payload,
+        "task_id": task_id,
+        "project_id": project_id,
+        "kanban_column": payload.get("kanban_column") or "To Do",
+        "dependencies": payload.get("dependencies") or [],
+        "assigned_by": current_user.email,
+    }
+    db.add(AuditLog(user_id=current_user.id, action="PROJECT_TASK_V2", entity_type="project", entity_id=project_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+@router.post("/v2/{project_id}/calendar-events", status_code=201)
+def create_project_calendar_event_v2(
+    project_id: str,
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Project Manager", "Team Lead", "Branch Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from app.models.identity import AuditLog
+
+    evt_id = f"EVT-{_uuid.uuid4().hex[:8].upper()}"
+    record = {
+        **payload,
+        "event_id": evt_id,
+        "project_id": project_id,
+        "client_visible": bool(payload.get("client_visible", False)),
+        "created_by": current_user.email,
+    }
+    db.add(AuditLog(user_id=current_user.id, action="PROJECT_CALENDAR_V2", entity_type="project", entity_id=project_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+@router.get("/v2/{project_id}/progress")
+def get_project_progress_v2(
+    project_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from app.models.identity import AuditLog
+
+    tasks = db.query(AuditLog).filter(AuditLog.action == "PROJECT_TASK_V2", AuditLog.entity_id == project_id).all()
+    total = len(tasks)
+    completed = sum(1 for t in tasks if (_json.loads(t.details).get("kanban_column") == "Completed"))
+    pct = round((completed / total) * 100, 1) if total else 0.0
+    return {"project_id": project_id, "total_tasks": total, "completed_tasks": completed, "overall_progress_pct": pct}
+
+
+@router.post("/v2/{project_id}/documents-v2", status_code=201)
+def upload_project_document_v2(
+    project_id: str,
+    payload: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from datetime import datetime, timezone
+    from app.models.identity import AuditLog
+
+    doc_id = f"PDOC-{_uuid.uuid4().hex[:8].upper()}"
+    record = {
+        **payload,
+        "document_id": doc_id,
+        "project_id": project_id,
+        "version": int(payload.get("version") or 1),
+        "uploaded_by": current_user.email,
+        "uploaded_at": datetime.now(timezone.utc).isoformat(),
+    }
+    db.add(AuditLog(user_id=current_user.id, action="PROJECT_DOC_V2", entity_type="project", entity_id=project_id, details=_json.dumps(record)))
+    db.commit()
+    return record
