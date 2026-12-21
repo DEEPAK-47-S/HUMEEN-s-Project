@@ -1141,3 +1141,165 @@ def create_ats_offer_v2(
     db.add(AuditLog(user_id=current_user.id, action="ATS_OFFER_V2", entity_type="ats_offer", entity_id=offer_id, details=_json.dumps(record)))
     db.commit()
     return record
+
+
+# ---------------- 8. ATTENDANCE & CLOCK REGISTER ----------------
+ATTENDANCE_STATUSES = {
+    "Present", "Absent", "Half Day", "Late", "On Leave",
+    "Holiday", "Weekly Off", "Work From Home", "Compensatory Off",
+}
+
+
+@router.post("/attendance/clock-in-v2", status_code=201)
+def clock_in_v2(
+    payload: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from datetime import datetime, timezone
+    from app.models.identity import AuditLog
+
+    now = datetime.now(timezone.utc)
+    status_val = payload.get("attendance_status") or ("Late" if now.hour > 9 or (now.hour == 9 and now.minute > 30) else "Present")
+    if status_val not in ATTENDANCE_STATUSES:
+        raise HTTPException(status_code=422, detail="Invalid attendance_status")
+
+    record = {
+        "employee_id": payload.get("employee_id") or current_user.id,
+        "attendance_date": now.date().isoformat(),
+        "clock_in_time": now.strftime("%H:%M:%S"),
+        "clock_out_time": None,
+        "break_duration_mins": int(payload.get("break_duration_mins") or 0),
+        "late_arrival": status_val == "Late",
+        "early_departure": False,
+        "overtime_hours": 0.0,
+        "attendance_status": status_val,
+        "shift_details": payload.get("shift_details") or "09:30-18:30",
+        "attendance_source": payload.get("attendance_source") or "Web Portal",
+    }
+    db.add(AuditLog(user_id=current_user.id, action="ATTENDANCE_V2", entity_type="attendance", entity_id=f"{record['employee_id']}:{record['attendance_date']}", details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+@router.post("/attendance/clock-out-v2")
+def clock_out_v2(
+    payload: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from datetime import datetime, timezone
+    from app.models.identity import AuditLog
+
+    now = datetime.now(timezone.utc)
+    emp_id = payload.get("employee_id") or current_user.id
+    key = f"{emp_id}:{now.date().isoformat()}"
+    row = db.query(AuditLog).filter(AuditLog.action == "ATTENDANCE_V2", AuditLog.entity_id == key).order_by(AuditLog.created_at.desc()).first()
+    if not row:
+        raise HTTPException(status_code=404, detail="No clock-in record found for today")
+    d = _json.loads(row.details) if isinstance(row.details, str) else (row.details or {})
+    d["clock_out_time"] = now.strftime("%H:%M:%S")
+    d["early_departure"] = now.hour < 18
+    total_hrs = float(payload.get("total_working_hours") or 8.0)
+    brk_hrs = round(float(d.get("break_duration_mins") or 0) / 60.0, 2)
+    d["total_working_hours"] = total_hrs
+    d["net_working_hours"] = max(0.0, round(total_hrs - brk_hrs, 2))
+    d["overtime_hours"] = max(0.0, round(d["net_working_hours"] - 8.0, 2))
+    row.details = _json.dumps(d)
+    db.commit()
+    return d
+
+
+# ---------------- 9. LEAVE MANAGEMENT SYSTEM ----------------
+LEAVE_CATEGORIES = {
+    "Casual Leave", "Sick Leave", "Earned Leave", "Annual Leave",
+    "Maternity Leave", "Paternity Leave", "Compensatory Off", "Unpaid Leave", "Other",
+}
+LEAVE_STATUSES = {"Pending", "Approved", "Rejected", "Cancelled"}
+
+
+@router.post("/leave/apply-v2", status_code=201)
+def apply_leave_v2(
+    payload: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from datetime import date
+    from app.models.identity import AuditLog
+
+    ltype = payload.get("leave_type") or "Casual Leave"
+    if ltype not in LEAVE_CATEGORIES:
+        raise HTTPException(status_code=422, detail="Invalid leave_type")
+    from_d = payload.get("from_date")
+    to_d = payload.get("to_date")
+    if not (from_d and to_d):
+        raise HTTPException(status_code=422, detail="from_date and to_date are required")
+
+    emp_id = payload.get("employee_id") or current_user.id
+    existing = db.query(AuditLog).filter(AuditLog.action == "LEAVE_V2", AuditLog.user_id == current_user.id).all()
+    for r in existing:
+        d = _json.loads(r.details) if isinstance(r.details, str) else (r.details or {})
+        if d.get("approval_status") in {"Pending", "Approved"} and d.get("from_date") <= to_d and from_d <= d.get("to_date"):
+            raise HTTPException(status_code=422, detail="Overlapping leave application exists")
+
+    leave_id = f"LVE-{_uuid.uuid4().hex[:8].upper()}"
+    record = {
+        "leave_id": leave_id,
+        "employee_id": emp_id,
+        "leave_type": ltype,
+        "from_date": from_d,
+        "to_date": to_d,
+        "total_leave_days": float(payload.get("total_leave_days") or 1.0),
+        "day_type": payload.get("day_type") or "Full Day",
+        "reason": payload.get("reason") or "",
+        "application_date": date.today().isoformat(),
+        "approval_status": "Pending",
+        "approver": None,
+        "approval_remarks": "",
+    }
+    db.add(AuditLog(user_id=current_user.id, action="LEAVE_V2", entity_type="leave", entity_id=leave_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+# ---------------- 10. EMPLOYEE PERFORMANCE MANAGEMENT ----------------
+@router.post("/performance/evaluate-v2", status_code=201)
+def evaluate_performance_v2(
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "HR Manager", "Project Manager", "Team Lead"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from app.models.identity import AuditLog
+
+    task_comp = min(30.0, max(0.0, float(payload.get("task_completion_score") or 0)))
+    work_qual = min(25.0, max(0.0, float(payload.get("work_quality_score") or 0)))
+    att_punc = min(15.0, max(0.0, float(payload.get("attendance_punctuality_score") or 0)))
+    proj_contrib = min(15.0, max(0.0, float(payload.get("project_contribution_score") or 0)))
+    team_collab = min(15.0, max(0.0, float(payload.get("team_collaboration_score") or 0)))
+    overall = round(task_comp + work_qual + att_punc + proj_contrib + team_collab, 2)
+
+    rating = (
+        "Excellent" if overall >= 90 else
+        "Very Good" if overall >= 75 else
+        "Good" if overall >= 60 else
+        "Needs Improvement" if overall >= 40 else
+        "Unsatisfactory"
+    )
+    eval_id = f"PRF-{_uuid.uuid4().hex[:8].upper()}"
+    record = {
+        "evaluation_id": eval_id,
+        "employee_id": payload.get("employee_id"),
+        "department": payload.get("department"),
+        "overall_score": overall,
+        "rating": rating,
+        "auto_metrics": payload.get("auto_metrics") or {},
+        "manager_feedback": payload.get("manager_feedback") or "",
+        "evaluated_by": current_user.email,
+    }
+    db.add(AuditLog(user_id=current_user.id, action="PERFORMANCE_V2", entity_type="performance", entity_id=eval_id, details=_json.dumps(record)))
+    db.commit()
+    return record
