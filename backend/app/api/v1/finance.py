@@ -881,3 +881,80 @@ def get_gst_summary(db: Session = Depends(get_db)):
     taxable = float(db.query(_func.coalesce(_func.sum(Invoice.subtotal), 0)).filter(Invoice.company_id == comp_id, Invoice.status != "Cancelled").scalar() or 0)
     gst_total = float(db.query(_func.coalesce(_func.sum(Invoice.tax_amount), 0)).filter(Invoice.company_id == comp_id, Invoice.status != "Cancelled").scalar() or 0)
     return {"company_id": comp_id, "taxable_value": taxable, "total_gst": gst_total}
+
+
+# ---------------- FINANCE CENTRALIZED DASHBOARD V2 ----------------
+@router.get("/dashboard/summary-v2")
+def get_finance_dashboard_summary_v2(
+    period: str = "This Month",
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    branch_id: Optional[str] = None,
+    department_id: Optional[str] = None,
+    account_id: Optional[str] = None,
+    expense_category: Optional[str] = None,
+    transaction_type: Optional[str] = None,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Finance Manager", "Branch Manager"])),
+    db: Session = Depends(get_db),
+):
+    from decimal import Decimal
+    from app.models.finance import Invoice, JournalEntry, BankAccount, Expense
+
+    eff_branch = branch_scope or branch_id
+    inv_q = db.query(Invoice)
+    exp_q = db.query(Expense)
+    bank_q = db.query(BankAccount)
+    if eff_branch:
+        inv_q = inv_q.filter(Invoice.branch_id == eff_branch)
+        exp_q = exp_q.filter(Expense.branch_id == eff_branch)
+        bank_q = bank_q.filter(BankAccount.branch_id == eff_branch)
+    if expense_category:
+        exp_q = exp_q.filter(Expense.category == expense_category)
+
+    invoices = inv_q.all()
+    expenses = exp_q.all()
+    banks = bank_q.all()
+
+    total_revenue = sum((Decimal(str(i.total_amount or 0)) for i in invoices if i.status in {"Paid", "Partially Paid", "Sent"}), Decimal("0.00"))
+    total_expenses = sum((Decimal(str(e.amount or 0)) for e in expenses if e.status == "Approved"), Decimal("0.00"))
+    net_profit_loss = total_revenue - total_expenses
+    total_bank_balance = sum((Decimal(str(b.current_balance or 0)) for b in banks), Decimal("0.00"))
+    accounts_receivable = sum((Decimal(str(i.total_amount or 0)) for i in invoices if i.status in {"Sent", "Overdue", "Partially Paid"}), Decimal("0.00"))
+    overdue_customer_payments = sum((Decimal(str(i.total_amount or 0)) for i in invoices if i.status == "Overdue"), Decimal("0.00"))
+    gst_collected = sum((Decimal(str(i.tax_amount or 0)) for i in invoices if i.status in {"Paid", "Sent"}), Decimal("0.00"))
+
+    return {
+        "filters": {
+            "period": period, "date_from": date_from, "date_to": date_to,
+            "branch_id": eff_branch, "department_id": department_id,
+            "account_id": account_id, "expense_category": expense_category,
+            "transaction_type": transaction_type,
+        },
+        "total_company_revenue": float(total_revenue),
+        "total_company_expenses": float(total_expenses),
+        "net_profit_loss": float(net_profit_loss),
+        "total_cash_balance": 0.0,
+        "total_bank_balance": float(total_bank_balance),
+        "total_available_funds": float(total_bank_balance),
+        "accounts_receivable": float(accounts_receivable),
+        "accounts_payable": 0.0,
+        "pending_customer_payments": float(accounts_receivable),
+        "overdue_customer_payments": float(overdue_customer_payments),
+        "vendor_payments_pending": 0.0,
+        "monthly_employee_salary_expenses": 0.0,
+        "monthly_operational_expenses": float(total_expenses),
+        "gst_collected": float(gst_collected),
+        "input_tax_credit": 0.0,
+        "estimated_gst_liability": float(gst_collected),
+        "total_assets_value": 0.0,
+        "total_inventory_value": 0.0,
+        "founder_capital_introduced": 0.0,
+        "founder_withdrawals": 0.0,
+        "outstanding_founder_loans": 0.0,
+        "monthly_cash_flow": float(net_profit_loss),
+        "branch_wise_revenue": {},
+        "branch_wise_expenses": {},
+        "department_wise_expenses": {},
+        "upcoming_payment_obligations": [],
+    }
