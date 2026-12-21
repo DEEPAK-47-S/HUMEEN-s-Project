@@ -1535,3 +1535,98 @@ def get_20_hr_reports(
         return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=hr_reports_20.csv"})
 
     return report
+
+
+# ---------------- PORTAL 01: EMPLOYEE SELF-SERVICE PORTAL (1-6) ----------------
+TASK_STATUSES_8 = {
+    "Assigned", "Accepted", "In Progress", "On Hold",
+    "Under Review", "Revision Required", "Completed", "Approved",
+}
+
+
+@router.get("/portal/dashboard-v2")
+def get_employee_portal_dashboard_v2(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from datetime import date
+    from app.models.employee import Employee
+    from app.models.identity import AuditLog
+
+    emp = db.query(Employee).filter(Employee.user_id == current_user.id).first()
+    today_iso = date.today().isoformat()
+    att_row = (
+        db.query(AuditLog)
+        .filter(AuditLog.action == "ATTENDANCE_V2", AuditLog.entity_id == f"{emp.id if emp else current_user.id}:{today_iso}")
+        .order_by(AuditLog.created_at.desc())
+        .first()
+    )
+    today_att = _json.loads(att_row.details) if (att_row and isinstance(att_row.details, str)) else (att_row.details if att_row else None)
+
+    return {
+        "employee": {
+            "id": emp.id if emp else current_user.id,
+            "employee_code": emp.employee_code if emp else None,
+            "name": f"{emp.first_name} {emp.last_name}".strip() if emp else current_user.email,
+            "department_id": emp.department_id if emp else None,
+            "branch_id": emp.branch_id if emp else current_user.default_branch_id,
+            "date_of_joining": str(emp.date_of_joining) if (emp and emp.date_of_joining) else None,
+            "status": emp.status if emp else "Active",
+        },
+        "today_attendance": today_att,
+        "leave_balance": {"casual": 12, "sick": 8, "earned": 15},
+        "tasks": {"pending": 0, "completed": 0, "overdue": 0},
+    }
+
+
+@router.post("/portal/tasks-v2/{task_id}/update")
+def update_employee_task_v2(
+    task_id: str,
+    payload: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from datetime import datetime, timezone
+    from app.models.identity import AuditLog
+
+    st = payload.get("status")
+    if st and st not in TASK_STATUSES_8:
+        raise HTTPException(status_code=422, detail="Invalid task status")
+    record = {
+        "task_id": task_id,
+        "status": st or "In Progress",
+        "progress_pct": int(payload.get("progress_pct") or 0),
+        "comment": payload.get("comment") or "",
+        "blocker": payload.get("blocker") or "",
+        "updated_by": current_user.email,
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }
+    db.add(AuditLog(user_id=current_user.id, action="EMPLOYEE_TASK_UPDATE_V2", entity_type="task", entity_id=task_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+@router.post("/portal/tasks-v2/{task_id}/work-proof", status_code=201)
+def submit_task_work_proof_v2(
+    task_id: str,
+    payload: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from datetime import datetime, timezone
+    from app.models.identity import AuditLog
+
+    proof_id = f"WPR-{_uuid.uuid4().hex[:8].upper()}"
+    record = {
+        **payload,
+        "proof_id": proof_id,
+        "task_id": task_id,
+        "submitted_by": current_user.email,
+        "submitted_at": datetime.now(timezone.utc).isoformat(),
+    }
+    db.add(AuditLog(user_id=current_user.id, action="TASK_WORK_PROOF_V2", entity_type="task", entity_id=task_id, details=_json.dumps(record)))
+    db.commit()
+    return record
