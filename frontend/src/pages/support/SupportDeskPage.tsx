@@ -344,7 +344,8 @@ export const SupportDeskPage: React.FC = () => {
             <p className="text-xs text-gray-400 mt-1">Create a new ticket or adjust your filters.</p>
           </div>
         ) : (
-          <table className="w-full text-sm text-left">
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[780px] text-sm text-left">
             <thead className="bg-gray-50 text-xs font-semibold text-gray-500 uppercase border-b border-border">
               <tr>
                 <th className="px-6 py-3">Ticket #</th>
@@ -455,6 +456,7 @@ export const SupportDeskPage: React.FC = () => {
               })}
             </tbody>
           </table>
+          </div>
         )}
       </div>
 
