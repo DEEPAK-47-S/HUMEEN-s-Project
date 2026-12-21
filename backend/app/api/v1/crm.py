@@ -1843,3 +1843,184 @@ def convert_lead_to_customer_v2(
     db.add(AuditLog(user_id=current_user.id, action="CUSTOMER_PROFILE_V2", entity_type="client", entity_id=existing_client.id, details=_json.dumps(profile)))
     db.commit()
     return profile
+
+
+# ---------------- 14. CUSTOMER SEGMENTATION ----------------
+@router.get("/segments/v2")
+def list_saved_segments_v2(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    import json as _json
+    from app.models.identity import AuditLog
+
+    rows = db.query(AuditLog).filter(AuditLog.action == "CRM_SEGMENT_V2").order_by(AuditLog.created_at.desc()).all()
+    return {"items": [_json.loads(r.details) if isinstance(r.details, str) else (r.details or {}) for r in rows]}
+
+
+@router.post("/segments/filter-v2")
+def filter_and_save_segment_v2(
+    payload: dict,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from datetime import datetime, timezone
+    from app.models.identity import AuditLog
+
+    q = db.query(Lead).filter(Lead.is_archived == False)
+    if branch_scope:
+        q = q.filter(Lead.branch_id == branch_scope)
+    if payload.get("industry"):
+        q = q.filter(Lead.industry == payload["industry"])
+    if payload.get("location"):
+        q = q.filter(Lead.location == payload["location"])
+    if payload.get("source"):
+        q = q.filter(Lead.original_source == payload["source"])
+    if payload.get("min_budget") is not None:
+        q = q.filter(Lead.estimated_value >= Decimal(str(payload["min_budget"])))
+
+    leads = q.all()
+    matched = []
+    now = datetime.now(timezone.utc)
+    for l in leads:
+        prof = _json.loads(l.profile_details) if l.profile_details else {}
+        if payload.get("has_website") is False and (prof.get("website_url") or prof.get("current_website")):
+            continue
+        if payload.get("temperature") and (prof.get("lead_temperature") or "").lower() != str(payload["temperature"]).lower():
+            continue
+        if payload.get("inactive_days") and l.updated_at:
+            dt = l.updated_at.replace(tzinfo=timezone.utc) if l.updated_at.tzinfo is None else l.updated_at
+            if (now - dt).days < int(payload["inactive_days"]):
+                continue
+        matched.append({"id": l.id, "lead_code": l.lead_code, "business_name": l.business_name, "email": l.email, "phone": l.phone})
+
+    save_name = (payload.get("save_name") or "").strip()
+    if save_name:
+        seg = {"segment_id": f"SEG-{_uuid.uuid4().hex[:8].upper()}", "name": save_name, "filters": payload, "count": len(matched), "created_by": current_user.email}
+        db.add(AuditLog(user_id=current_user.id, action="CRM_SEGMENT_V2", entity_type="segment", entity_id=seg["segment_id"], details=_json.dumps(seg)))
+        db.commit()
+
+    return {"count": len(matched), "items": matched, "saved_as": save_name or None}
+
+
+# ---------------- 15. DOCUMENT & ATTACHMENT MANAGEMENT ----------------
+LEAD_DOC_CATEGORIES = {
+    "Visiting Cards", "Customer Requirement Documents", "Screenshots",
+    "Proposal PDFs", "Quotations", "Contracts", "Meeting Notes",
+    "Reference Images", "Audio Recordings", "Other Documents",
+}
+
+
+@router.get("/leads/{lead_id}/documents-v2")
+def list_lead_documents_v2(
+    lead_id: str,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from app.models.identity import AuditLog
+
+    lead = db.query(Lead).filter(Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    _check_branch_access(lead.branch_id, branch_scope)
+    rows = db.query(AuditLog).filter(AuditLog.action == "LEAD_DOC_V2", AuditLog.entity_id == lead_id).order_by(AuditLog.created_at.desc()).all()
+    return {"categories": sorted(LEAD_DOC_CATEGORIES), "items": [_json.loads(r.details) if isinstance(r.details, str) else (r.details or {}) for r in rows]}
+
+
+@router.post("/leads/{lead_id}/documents-v2", status_code=201)
+def add_lead_document_v2(
+    lead_id: str,
+    payload: dict,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from datetime import datetime, timezone
+    from app.models.identity import AuditLog
+
+    lead = db.query(Lead).filter(Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    _check_branch_access(lead.branch_id, branch_scope)
+
+    cat = payload.get("category") or "Other Documents"
+    if cat not in LEAD_DOC_CATEGORIES:
+        raise HTTPException(status_code=422, detail="Invalid document category")
+
+    doc = {
+        "document_id": f"DOC-{_uuid.uuid4().hex[:8].upper()}",
+        "lead_id": lead_id,
+        "category": cat,
+        "file_name": payload.get("file_name") or "attachment",
+        "file_url": payload.get("file_url") or "",
+        "linked_activity_id": payload.get("linked_activity_id"),
+        "uploader": current_user.email,
+        "upload_date": datetime.now(timezone.utc).isoformat(),
+    }
+    db.add(AuditLog(user_id=current_user.id, action="LEAD_DOC_V2", entity_type="lead", entity_id=lead_id, details=_json.dumps(doc)))
+    db.commit()
+    return doc
+
+
+# ---------------- 16. AUTOMATIC NOTIFICATIONS / AUTOMATION RULES ----------------
+@router.get("/automation/rules")
+def list_crm_automation_rules(current_user: User = Depends(get_current_user)):
+    return {
+        "rules": [
+            {"trigger": "New Lead Created", "action": "Generate Lead ID", "enabled": True},
+            {"trigger": "Duplicate Phone / Email", "action": "Show Duplicate Warning", "enabled": True},
+            {"trigger": "Lead Qualified", "action": "Move to Qualified Pipeline", "enabled": True},
+            {"trigger": "Lead Unqualified", "action": "Move to Unqualified View", "enabled": True},
+            {"trigger": "Insufficient Information", "action": "Pending Qualification", "enabled": True},
+            {"trigger": "Follow-up Date Reached", "action": "Generate Reminder", "enabled": True},
+            {"trigger": "Follow-up Overdue", "action": "Dashboard Notification", "enabled": True},
+            {"trigger": "Meeting Scheduled", "action": "Calendar Reminder", "enabled": True},
+            {"trigger": "Meeting Completed", "action": "Request Meeting Outcome", "enabled": True},
+            {"trigger": "Proposal Sent", "action": "Create Follow-up Task", "enabled": True},
+            {"trigger": "Lead Converted", "action": "Create / Link Customer Profile", "enabled": True},
+            {"trigger": "Lead Lost", "action": "Request Loss Reason", "enabled": True},
+            {"trigger": "Renewal Approaching", "action": "Generate Renewal Reminder", "enabled": True},
+            {"trigger": "No Interaction", "action": "Flag Inactive Lead", "enabled": True},
+            {"trigger": "Future Targeting Date Reached", "action": "Add to Targeting Queue", "enabled": True},
+        ]
+    }
+
+
+# ---------------- 17. DUPLICATE LEAD DETECTION ----------------
+@router.post("/leads/check-duplicate-v2")
+def check_duplicate_lead_v2(
+    payload: dict,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    phone = (payload.get("primary_phone") or payload.get("phone") or "").strip()
+    whatsapp = (payload.get("whatsapp_number") or "").strip()
+    email = (payload.get("email") or "").strip().lower()
+    website = (payload.get("company_website") or "").strip().lower()
+    company = (payload.get("company_name") or payload.get("business_name") or "").strip().lower()
+
+    q = db.query(Lead).filter(Lead.is_archived == False)
+    if branch_scope:
+        q = q.filter(Lead.branch_id == branch_scope)
+
+    matches = []
+    for l in q.all():
+        prof = _json.loads(l.profile_details) if l.profile_details else {}
+        reasons = []
+        if phone and l.phone and phone == l.phone.strip():
+            reasons.append("primary_phone")
+        if whatsapp and prof.get("whatsapp_number") and whatsapp == str(prof.get("whatsapp_number")).strip():
+            reasons.append("whatsapp_number")
+        if email and l.email and email == l.email.strip().lower():
+            reasons.append("email")
+        if website and prof.get("website_url") and website == str(prof.get("website_url")).strip().lower():
+            reasons.append("company_website")
+        if company and l.business_name and company == l.business_name.strip().lower():
+            reasons.append("company_name")
+        if reasons:
+            matches.append({"id": l.id, "lead_code": l.lead_code, "business_name": l.business_name, "email": l.email, "phone": l.phone, "matched_on": reasons})
+
+    return {"duplicate_found": len(matches) > 0, "matches": matches, "options": ["update_existing", "link_new_enquiry"]}
