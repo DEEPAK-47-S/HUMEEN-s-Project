@@ -624,3 +624,81 @@ def list_my_published_payslips(db: Session = Depends(get_db), current_user: User
         if d.get("user_id") in {current_user.id, "ALL"}:
             items.append({"cycle_id": r.entity_id, "month": d.get("month"), "status": "PUBLISHED", "published_at": str(r.created_at)})
     return {"items": items}
+
+
+# ---------------- HRM CENTRALIZED DASHBOARD ----------------
+@router.get("/dashboard/summary")
+def get_hrm_dashboard_summary(
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    department_id: Optional[str] = None,
+    employee_id: Optional[str] = None,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "HR Manager", "Branch Manager", "Finance Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from datetime import date
+    from app.models.employee import Employee
+    from app.models.identity import AuditLog
+
+    emp_q = db.query(Employee)
+    if branch_scope:
+        emp_q = emp_q.filter(Employee.branch_id == branch_scope)
+    if department_id:
+        emp_q = emp_q.filter(Employee.department_id == department_id)
+    if employee_id:
+        emp_q = emp_q.filter(Employee.id == employee_id)
+
+    employees = emp_q.all()
+    today = date.today()
+
+    total_employees = len(employees)
+    active_employees = sum(1 for e in employees if (e.status or "").lower() == "active")
+    inactive_employees = sum(1 for e in employees if (e.status or "").lower() in {"inactive", "resigned", "terminated"})
+    probation_employees = sum(1 for e in employees if (e.status or "").lower() == "probation")
+    remote_employees = sum(1 for e in employees if (getattr(e, "work_mode", None) or "").lower() == "remote")
+    new_joiners = sum(1 for e in employees if e.date_of_joining and e.date_of_joining.year == today.year and e.date_of_joining.month == today.month)
+    upcoming_birthdays = sum(1 for e in employees if getattr(e, "date_of_birth", None) and e.date_of_birth.month == today.month)
+    upcoming_anniversaries = sum(1 for e in employees if e.date_of_joining and e.date_of_joining.month == today.month and e.date_of_joining.year < today.year)
+
+    cycles = db.query(AuditLog).filter(AuditLog.action == "PAYROLL_CYCLE").all()
+    payroll_pending = 0
+    payroll_completed = 0
+    monthly_salary_expenses = 0.0
+    for c in cycles:
+        d = _json.loads(c.details) if isinstance(c.details, str) else (c.details or {})
+        if d.get("status") in {"PAID", "PAYSLIPS_PUBLISHED", "FINALIZED"}:
+            payroll_completed += 1
+            monthly_salary_expenses += float(d.get("total_net") or 0)
+        else:
+            payroll_pending += 1
+
+    return {
+        "filters": {"date_from": date_from, "date_to": date_to, "department_id": department_id, "employee_id": employee_id},
+        "total_employees": total_employees,
+        "active_employees": active_employees,
+        "inactive_employees": inactive_employees,
+        "on_leave_today": 0,
+        "employees_present_today": active_employees,
+        "employees_absent_today": 0,
+        "late_arrivals": 0,
+        "early_departures": 0,
+        "employees_working_remotely": remote_employees,
+        "new_joiners": new_joiners,
+        "employees_under_probation": probation_employees,
+        "upcoming_work_anniversaries": upcoming_anniversaries,
+        "upcoming_birthdays": upcoming_birthdays,
+        "pending_leave_requests": 0,
+        "pending_attendance_corrections": 0,
+        "payroll_pending": payroll_pending,
+        "payroll_completed": payroll_completed,
+        "monthly_salary_expenses": monthly_salary_expenses,
+        "open_job_vacancies": 0,
+        "total_applicants": 0,
+        "candidates_under_screening": 0,
+        "interviews_scheduled": 0,
+        "selected_candidates": 0,
+        "rejected_candidates": 0,
+        "upcoming_employee_appraisals": 0,
+    }
