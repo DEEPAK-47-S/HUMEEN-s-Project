@@ -958,3 +958,144 @@ def get_finance_dashboard_summary_v2(
         "department_wise_expenses": {},
         "upcoming_payment_obligations": [],
     }
+
+
+# ---------------- 6. BANK RECONCILIATION V2 ----------------
+@router.post("/bank-reconciliation/import-v2", status_code=201)
+def import_bank_statement_v2(
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Finance Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from decimal import Decimal
+    from app.models.finance import Expense, Invoice
+    from app.models.identity import AuditLog
+
+    rows = payload.get("transactions") or []
+    opening_bal = Decimal(str(payload.get("opening_balance") or "0.00"))
+    closing_bal = Decimal(str(payload.get("closing_balance") or "0.00"))
+
+    existing_refs = set()
+    for inv in db.query(Invoice).all():
+        if getattr(inv, "invoice_number", None):
+            existing_refs.add(str(inv.invoice_number))
+    for exp in db.query(Expense).all():
+        if getattr(exp, "reference_number", None):
+            existing_refs.add(str(exp.reference_number))
+
+    matched, unmatched, dup_warnings = [], [], []
+    seen_in_file = set()
+    net_delta = Decimal("0.00")
+    for r in rows:
+        ref = str(r.get("reference") or "").strip()
+        debit = Decimal(str(r.get("debit") or "0.00"))
+        credit = Decimal(str(r.get("credit") or "0.00"))
+        net_delta += (credit - debit)
+        if ref and ref in seen_in_file:
+            dup_warnings.append(r)
+        if ref:
+            seen_in_file.add(ref)
+        if ref and ref in existing_refs:
+            matched.append(r)
+        else:
+            unmatched.append(r)
+
+    rec_id = f"REC-{_uuid.uuid4().hex[:8].upper()}"
+    result = {
+        "reconciliation_id": rec_id,
+        "opening_balance": str(opening_bal),
+        "closing_balance": str(closing_bal),
+        "reconciliation_difference": str((opening_bal + net_delta) - closing_bal),
+        "matched_transactions": matched,
+        "unmatched_bank_transactions": unmatched,
+        "duplicate_transaction_warnings": dup_warnings,
+        "status": "PENDING_CONFIRMATION",
+        "imported_by": current_user.email,
+    }
+    db.add(AuditLog(user_id=current_user.id, action="BANK_RECON_V2", entity_type="bank_reconciliation", entity_id=rec_id, details=_json.dumps(result)))
+    db.commit()
+    return result
+
+
+# ---------------- 7. INCOME & REVENUE MANAGEMENT V2 ----------------
+REVENUE_CATEGORIES_14 = {
+    "Digital Marketing Services", "Website Development", "Software Development",
+    "ERP / CRM Development", "SaaS Subscriptions", "IT Consulting", "AR / VR Services",
+    "Content Production", "Video Production", "Social Media Management",
+    "Advertisement Management Fees", "Training and Educational Services",
+    "Consultancy", "Other Business Income",
+}
+
+
+@router.post("/revenue-v2", status_code=201)
+def create_revenue_v2(
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Finance Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from decimal import Decimal
+    from app.models.identity import AuditLog
+
+    cat = payload.get("revenue_category") or "Other Business Income"
+    if cat not in REVENUE_CATEGORIES_14:
+        raise HTTPException(status_code=422, detail="Invalid revenue_category")
+
+    inv_amt = Decimal(str(payload.get("invoice_amount") or "0.00"))
+    tax_amt = Decimal(str(payload.get("tax_amount") or "0.00"))
+    total_amt = inv_amt + tax_amt
+    received = Decimal(str(payload.get("amount_received") or "0.00"))
+    pending = max(Decimal("0.00"), total_amt - received)
+
+    rev_id = f"REV-{_uuid.uuid4().hex[:8].upper()}"
+    record = {
+        **payload,
+        "revenue_id": rev_id,
+        "revenue_category": cat,
+        "invoice_amount": str(inv_amt),
+        "tax_amount": str(tax_amt),
+        "total_amount": str(total_amt),
+        "amount_received": str(received),
+        "pending_amount": str(pending),
+        "created_by": current_user.email,
+    }
+    db.add(AuditLog(user_id=current_user.id, action="FINANCE_REVENUE_V2", entity_type="revenue", entity_id=rev_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+# ---------------- 8. EXPENSE MANAGEMENT V2 ----------------
+EXPENSE_STATUSES_7 = {"Draft", "Submitted", "Pending Approval", "Approved", "Rejected", "Paid", "Partially Paid"}
+
+
+@router.post("/expenses-v2", status_code=201)
+def create_expense_v2(
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Finance Manager", "HR Manager", "Branch Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from decimal import Decimal
+    from app.models.identity import AuditLog
+
+    st = payload.get("approval_status") or "Draft"
+    if st not in EXPENSE_STATUSES_7:
+        raise HTTPException(status_code=422, detail="Invalid expense approval_status")
+
+    taxable = Decimal(str(payload.get("taxable_amount") or payload.get("amount") or "0.00"))
+    gst = Decimal(str(payload.get("gst_amount") or "0.00"))
+    total = taxable + gst
+    exp_id = f"EXP-{_uuid.uuid4().hex[:8].upper()}"
+    record = {
+        **payload,
+        "expense_id": exp_id,
+        "taxable_amount": str(taxable),
+        "gst_amount": str(gst),
+        "total_amount": str(total),
+        "approval_status": st,
+        "created_by": current_user.email,
+    }
+    db.add(AuditLog(user_id=current_user.id, action="FINANCE_EXPENSE_V2", entity_type="expense", entity_id=exp_id, details=_json.dumps(record)))
+    db.commit()
+    return record
