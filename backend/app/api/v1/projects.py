@@ -320,3 +320,90 @@ def client_task_decision(task_id: str, payload: dict, db: Session = Depends(get_
     task.status = "Completed" if decision == "approved" else "In Progress"
     db.commit()
     return {"task_id": task.id, "decision": decision, "task_status": task.status, "comment": payload.get("comment", "")}
+
+
+# ---------------- PORTAL 02: PROJECT MANAGEMENT DASHBOARD (13-15) ----------------
+@router.get("/dashboard/summary-v2")
+def get_project_dashboard_summary_v2(
+    branch_id: Optional[str] = None,
+    department_id: Optional[str] = None,
+    project_manager: Optional[str] = None,
+    client_id: Optional[str] = None,
+    project_type: Optional[str] = None,
+    status: Optional[str] = None,
+    priority: Optional[str] = None,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Project Manager", "Branch Manager", "Team Lead"])),
+    db: Session = Depends(get_db),
+):
+    from app.models.project import Project, Task
+
+    pq = db.query(Project)
+    if branch_id:
+        pq = pq.filter(Project.branch_id == branch_id)
+    if client_id:
+        pq = pq.filter(Project.client_id == client_id)
+    if status:
+        pq = pq.filter(Project.status == status)
+    projects = pq.all()
+    tasks = db.query(Task).all()
+
+    return {
+        "filters": {
+            "branch_id": branch_id, "department_id": department_id,
+            "project_manager": project_manager, "client_id": client_id,
+            "project_type": project_type, "status": status,
+            "priority": priority, "date_from": date_from, "date_to": date_to,
+        },
+        "total_projects": len(projects),
+        "active_projects": sum(1 for p in projects if (p.status or "").lower() in {"active", "in progress"}),
+        "upcoming_projects": sum(1 for p in projects if (p.status or "").lower() in {"planned", "upcoming"}),
+        "completed_projects": sum(1 for p in projects if (p.status or "").lower() == "completed"),
+        "on_hold_projects": sum(1 for p in projects if (p.status or "").lower() == "on hold"),
+        "delayed_projects": 0,
+        "projects_awaiting_client_approval": 0,
+        "total_tasks": len(tasks),
+        "pending_tasks": sum(1 for t in tasks if (t.status or "").lower() not in {"completed", "done"}),
+        "completed_tasks": sum(1 for t in tasks if (t.status or "").lower() in {"completed", "done"}),
+        "overdue_tasks": 0,
+        "department_workload": {},
+        "employee_workload": {},
+        "upcoming_deadlines": [],
+        "project_revenue": float(sum((p.budget or 0) for p in projects)),
+        "project_expenses": 0.0,
+        "project_profitability": float(sum((p.budget or 0) for p in projects)),
+    }
+
+
+@router.post("/v2", status_code=201)
+def create_project_v2(
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Project Manager", "Branch Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from app.models.identity import AuditLog
+
+    prj_id = f"PRJ-{_uuid.uuid4().hex[:8].upper()}"
+    record = {**payload, "project_id": prj_id, "created_by": current_user.email}
+    db.add(AuditLog(user_id=current_user.id, action="PROJECT_V2", entity_type="project", entity_id=prj_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+@router.post("/v2/{project_id}/services", status_code=201)
+def add_project_service_v2(
+    project_id: str,
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Project Manager", "Branch Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from app.models.identity import AuditLog
+
+    srv_id = f"SRV-{_uuid.uuid4().hex[:8].upper()}"
+    record = {**payload, "service_id": srv_id, "project_id": project_id, "created_by": current_user.email}
+    db.add(AuditLog(user_id=current_user.id, action="PROJECT_SERVICE_V2", entity_type="project", entity_id=project_id, details=_json.dumps(record)))
+    db.commit()
+    return record
