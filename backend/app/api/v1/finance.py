@@ -1099,3 +1099,150 @@ def create_expense_v2(
     db.add(AuditLog(user_id=current_user.id, action="FINANCE_EXPENSE_V2", entity_type="expense", entity_id=exp_id, details=_json.dumps(record)))
     db.commit()
     return record
+
+
+# ---------------- 9. AUTOMATIC BILL & RECEIPT RECOGNITION V2 ----------------
+@router.post("/ocr/draft-v2", status_code=201)
+def create_ocr_expense_draft_v2(
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Finance Manager", "HR Manager", "Branch Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from decimal import Decimal
+    from app.models.identity import AuditLog
+
+    fname = (payload.get("filename") or "").lower()
+    if fname and not fname.endswith((".pdf", ".jpg", ".jpeg", ".png")):
+        raise HTTPException(status_code=422, detail="Supported formats: PDF, JPG, JPEG, PNG")
+
+    vendor = (payload.get("vendor_name") or "").strip()
+    inv_no = (payload.get("invoice_number") or "").strip()
+    total_amt = Decimal(str(payload.get("total_amount") or "0.00"))
+    existing = db.query(AuditLog).filter(AuditLog.action == "FINANCE_OCR_DRAFT_V2").all()
+    for r in existing:
+        d = _json.loads(r.details) if isinstance(r.details, str) else (r.details or {})
+        if vendor and inv_no and d.get("vendor_name") == vendor and d.get("invoice_number") == inv_no and Decimal(str(d.get("total_amount") or "0")) == total_amt:
+            raise HTTPException(status_code=422, detail="Duplicate bill detected for same vendor, invoice number, and amount")
+
+    draft_id = f"OCR-{_uuid.uuid4().hex[:8].upper()}"
+    record = {
+        **payload,
+        "draft_id": draft_id,
+        "total_amount": str(total_amt),
+        "approval_status": "Draft",
+        "created_by": current_user.email,
+    }
+    db.add(AuditLog(user_id=current_user.id, action="FINANCE_OCR_DRAFT_V2", entity_type="ocr_draft", entity_id=draft_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+# ---------------- 10. FOUNDER CAPITAL, LOAN & WITHDRAWAL MANAGEMENT ----------------
+FOUNDER_TX_TYPES = {
+    "Equity Capital Introduced", "Additional Capital", "Founder Loan to Company",
+    "Founder Loan Repayment", "Founder Salary / Remuneration",
+    "Approved Expense Reimbursement", "Personal Drawings / Withdrawals",
+}
+
+
+@router.post("/founder/transactions-v2", status_code=201)
+def create_founder_transaction_v2(
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from decimal import Decimal
+    from app.models.identity import AuditLog
+
+    tx_type = payload.get("classification") or ""
+    if tx_type not in FOUNDER_TX_TYPES:
+        raise HTTPException(status_code=422, detail="Invalid founder transaction classification")
+
+    tx_id = f"FND-{_uuid.uuid4().hex[:8].upper()}"
+    amt = Decimal(str(payload.get("amount") or "0.00"))
+    record = {**payload, "transaction_id": tx_id, "classification": tx_type, "amount": str(amt), "recorded_by": current_user.email}
+    db.add(AuditLog(user_id=current_user.id, action="FOUNDER_FINANCE_V2", entity_type="founder_finance", entity_id=tx_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+@router.get("/founder/dashboard-v2")
+def get_founder_finance_dashboard_v2(
+    current_user: User = Depends(require_roles(["Founder", "Super Admin"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from decimal import Decimal
+    from app.models.identity import AuditLog
+
+    rows = db.query(AuditLog).filter(AuditLog.action == "FOUNDER_FINANCE_V2").all()
+    totals = {k: Decimal("0.00") for k in FOUNDER_TX_TYPES}
+    items = []
+    for r in rows:
+        d = _json.loads(r.details) if isinstance(r.details, str) else (r.details or {})
+        items.append(d)
+        c = d.get("classification")
+        if c in totals:
+            totals[c] += Decimal(str(d.get("amount") or "0.00"))
+
+    return {
+        "total_capital_introduced": float(totals["Equity Capital Introduced"]),
+        "total_additional_capital": float(totals["Additional Capital"]),
+        "total_founder_loans": float(totals["Founder Loan to Company"]),
+        "total_loan_repayments": float(totals["Founder Loan Repayment"]),
+        "outstanding_founder_loan": float(max(Decimal("0.00"), totals["Founder Loan to Company"] - totals["Founder Loan Repayment"])),
+        "total_founder_withdrawals": float(totals["Personal Drawings / Withdrawals"]),
+        "founder_salary": float(totals["Founder Salary / Remuneration"]),
+        "reimbursements_pending": float(totals["Approved Expense Reimbursement"]),
+        "transactions": items,
+    }
+
+
+# ---------------- 11. CRM & INVOICE INTEGRATION V2 ----------------
+INVOICE_STATUSES_9 = {
+    "Draft", "Pending Approval", "Approved", "Sent",
+    "Partially Paid", "Paid", "Overdue", "Cancelled", "Credit Note Issued",
+}
+
+
+@router.post("/invoices-v2", status_code=201)
+def create_invoice_v2(
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Finance Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from decimal import Decimal
+    from app.models.identity import AuditLog
+
+    st = payload.get("status") or "Draft"
+    if st not in INVOICE_STATUSES_9:
+        raise HTTPException(status_code=422, detail="Invalid invoice status")
+
+    qty = Decimal(str(payload.get("quantity") or "1"))
+    unit_price = Decimal(str(payload.get("unit_price") or "0.00"))
+    disc = Decimal(str(payload.get("discount") or "0.00"))
+    taxable = max(Decimal("0.00"), (qty * unit_price) - disc)
+    cgst = Decimal(str(payload.get("cgst") or "0.00"))
+    sgst = Decimal(str(payload.get("sgst") or "0.00"))
+    igst = Decimal(str(payload.get("igst") or "0.00"))
+    total = taxable + cgst + sgst + igst
+    adv = Decimal(str(payload.get("advance_received") or "0.00"))
+    pending = max(Decimal("0.00"), total - adv)
+
+    inv_id = f"INV-{_uuid.uuid4().hex[:8].upper()}"
+    record = {
+        **payload,
+        "invoice_id": inv_id,
+        "taxable_amount": str(taxable),
+        "total_amount": str(total),
+        "pending_amount": str(pending),
+        "status": st,
+        "version": int(payload.get("version") or 1),
+        "created_by": current_user.email,
+    }
+    db.add(AuditLog(user_id=current_user.id, action="FINANCE_INVOICE_V2", entity_type="invoice", entity_id=inv_id, details=_json.dumps(record)))
+    db.commit()
+    return record
