@@ -513,3 +513,106 @@ def upload_project_document_v2(
     db.add(AuditLog(user_id=current_user.id, action="PROJECT_DOC_V2", entity_type="project", entity_id=project_id, details=_json.dumps(record)))
     db.commit()
     return record
+
+
+# ---------------- PORTAL 02 (22-25): COMM, REVIEW, PROFITABILITY, RESOURCES ----------------
+DELIVERABLE_REVIEW_STATUSES_7 = {
+    "Submitted", "Under Review", "Approved Internally", "Revision Required",
+    "Awaiting Client Approval", "Client Approved", "Rejected",
+}
+
+
+@router.post("/v2/{project_id}/communication", status_code=201)
+def add_project_communication_v2(
+    project_id: str,
+    payload: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from datetime import datetime, timezone
+    from app.models.identity import AuditLog
+
+    vis = payload.get("visibility") or "internal"
+    if vis not in {"internal", "client_visible"}:
+        raise HTTPException(status_code=422, detail="visibility must be internal or client_visible")
+    msg_id = f"PMSG-{_uuid.uuid4().hex[:8].upper()}"
+    record = {**payload, "message_id": msg_id, "project_id": project_id, "visibility": vis, "author": current_user.email, "created_at": datetime.now(timezone.utc).isoformat()}
+    db.add(AuditLog(user_id=current_user.id, action="PROJECT_COMM_V2", entity_type="project", entity_id=project_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+@router.post("/v2/{project_id}/deliverables/{deliverable_id}/review")
+def review_project_deliverable_v2(
+    project_id: str,
+    deliverable_id: str,
+    payload: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from datetime import datetime, timezone
+    from app.models.identity import AuditLog
+
+    st = payload.get("review_status") or "Under Review"
+    if st not in DELIVERABLE_REVIEW_STATUSES_7:
+        raise HTTPException(status_code=422, detail="Invalid deliverable review_status")
+    record = {
+        "project_id": project_id,
+        "deliverable_id": deliverable_id,
+        "review_status": st,
+        "reviewer": current_user.email,
+        "comments": payload.get("comments") or "",
+        "reviewed_at": datetime.now(timezone.utc).isoformat(),
+    }
+    db.add(AuditLog(user_id=current_user.id, action="DELIVERABLE_REVIEW_V2", entity_type="deliverable", entity_id=deliverable_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+@router.get("/v2/{project_id}/profitability")
+def get_project_profitability_v2(
+    project_id: str,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Project Manager", "Finance Manager"])),
+    db: Session = Depends(get_db),
+):
+    from app.models.project import Project
+    p = db.query(Project).filter(Project.id == project_id).first()
+    contract_val = float(p.budget or 0) if p else 0.0
+    return {
+        "project_id": project_id,
+        "contract_value": contract_val,
+        "invoices_generated": 0.0,
+        "amount_received": 0.0,
+        "pending_customer_payment": contract_val,
+        "employee_cost_allocation": 0.0,
+        "vendor_expenses": 0.0,
+        "total_project_cost": 0.0,
+        "gross_project_profit": contract_val,
+        "profit_margin_pct": 100.0 if contract_val > 0 else 0.0,
+    }
+
+
+@router.get("/v2/resources/workload")
+def get_project_resource_workload_v2(
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Project Manager", "HR Manager", "Branch Manager"])),
+    db: Session = Depends(get_db),
+):
+    from app.models.employee import Employee
+    emps = db.query(Employee).filter(Employee.status == "Active").all()
+    return {
+        "items": [
+            {
+                "employee_id": e.id,
+                "employee_code": e.employee_code,
+                "name": f"{e.first_name} {e.last_name}".strip(),
+                "department_id": e.department_id,
+                "assigned_projects": 0,
+                "active_tasks": 0,
+                "workload": "Available",
+                "available_capacity_pct": 100,
+            }
+            for e in emps
+        ]
+    }
