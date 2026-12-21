@@ -1630,3 +1630,62 @@ def submit_task_work_proof_v2(
     db.add(AuditLog(user_id=current_user.id, action="TASK_WORK_PROOF_V2", entity_type="task", entity_id=task_id, details=_json.dumps(record)))
     db.commit()
     return record
+
+
+# ---------------- PORTAL 01 (7-12): CALENDAR, WORKSPACE, PERFORMANCE, NOTIFICATIONS ----------------
+@router.get("/portal/calendar-v2")
+def get_employee_calendar_v2(
+    view: str = "monthly",
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from app.models.identity import AuditLog
+
+    events = []
+    leaves = db.query(AuditLog).filter(AuditLog.action == "LEAVE_V2", AuditLog.user_id == current_user.id).all()
+    for r in leaves:
+        d = _json.loads(r.details) if isinstance(r.details, str) else (r.details or {})
+        if d.get("approval_status") == "Approved":
+            events.append({"type": "Leave Day", "title": d.get("leave_type"), "start": d.get("from_date"), "end": d.get("to_date")})
+
+    return {"view": view, "user_id": current_user.id, "events": events}
+
+
+@router.get("/portal/departments-v2")
+def list_dynamic_departments_v2(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    from app.models.core import Department
+    depts = db.query(Department).all()
+    return {"items": [{"id": d.id, "name": d.name, "code": d.code} for d in depts]}
+
+
+@router.get("/portal/performance-v2")
+def get_employee_portal_performance_v2(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    import json as _json
+    from app.models.identity import AuditLog
+
+    rows = db.query(AuditLog).filter(AuditLog.action == "PERFORMANCE_V2").order_by(AuditLog.created_at.desc()).all()
+    reviews = [_json.loads(r.details) if isinstance(r.details, str) else (r.details or {}) for r in rows]
+    return {
+        "user_id": current_user.id,
+        "tasks_assigned": 0,
+        "tasks_completed": 0,
+        "tasks_pending": 0,
+        "tasks_overdue": 0,
+        "on_time_completion_rate": 0.0,
+        "attendance_percentage": 100.0,
+        "reviews": reviews[:5],
+    }
+
+
+@router.get("/portal/notifications-v2")
+def get_employee_portal_notifications_v2(current_user: User = Depends(get_current_user)):
+    return {
+        "supported_events": [
+            "New Task Assignment", "Task Deadline", "Task Reassignment",
+            "Meeting Schedule", "Project Update", "Review Feedback",
+            "Revision Request", "Leave Approval", "Leave Rejection",
+            "Attendance Reminder", "Payroll Update", "Company Announcement",
+        ],
+        "items": [],
+    }
