@@ -1246,3 +1246,130 @@ def create_invoice_v2(
     db.add(AuditLog(user_id=current_user.id, action="FINANCE_INVOICE_V2", entity_type="invoice", entity_id=inv_id, details=_json.dumps(record)))
     db.commit()
     return record
+
+
+# ---------------- 12. INVOICE SHARING HISTORY V2 ----------------
+@router.post("/invoices-v2/{invoice_id}/share")
+def share_invoice_v2(
+    invoice_id: str,
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Finance Manager", "Sales Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from datetime import datetime, timezone
+    from app.models.identity import AuditLog
+
+    channel = payload.get("channel") or "Email"
+    if channel not in {"WhatsApp", "Email", "Payment Link", "PDF Download"}:
+        raise HTTPException(status_code=422, detail="Invalid share channel")
+    record = {"invoice_id": invoice_id, "channel": channel, "recipient": payload.get("recipient"), "shared_by": current_user.email, "shared_at": datetime.now(timezone.utc).isoformat()}
+    db.add(AuditLog(user_id=current_user.id, action="INVOICE_SHARE_V2", entity_type="invoice", entity_id=invoice_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+# ---------------- 13. CUSTOMER PAYMENT & AR V2 ----------------
+@router.post("/invoices-v2/{invoice_id}/payments", status_code=201)
+def record_customer_payment_v2(
+    invoice_id: str,
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Finance Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from decimal import Decimal
+    from app.models.identity import AuditLog
+
+    amt = Decimal(str(payload.get("amount_received") or "0.00"))
+    if amt <= 0:
+        raise HTTPException(status_code=422, detail="amount_received must be greater than 0")
+    pay_id = f"PAY-{_uuid.uuid4().hex[:8].upper()}"
+    record = {**payload, "payment_id": pay_id, "invoice_id": invoice_id, "amount_received": str(amt), "recorded_by": current_user.email}
+    db.add(AuditLog(user_id=current_user.id, action="CUSTOMER_PAYMENT_V2", entity_type="invoice", entity_id=invoice_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+# ---------------- 14. CONFIGURABLE GST & TAX MANAGEMENT V2 ----------------
+@router.post("/gst/rates-v2", status_code=201)
+def configure_gst_rate_v2(
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Finance Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from decimal import Decimal
+    from app.models.identity import AuditLog
+
+    hsn_sac = (payload.get("hsn_sac") or "").strip()
+    if not hsn_sac:
+        raise HTTPException(status_code=422, detail="hsn_sac is required")
+    rate = Decimal(str(payload.get("gst_rate_pct") or "0"))
+    rate_id = f"GST-{_uuid.uuid4().hex[:8].upper()}"
+    record = {**payload, "rate_id": rate_id, "hsn_sac": hsn_sac, "gst_rate_pct": str(rate), "configured_by": current_user.email}
+    db.add(AuditLog(user_id=current_user.id, action="GST_RATE_V2", entity_type="gst_rate", entity_id=hsn_sac, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+# ---------------- 15. VENDOR MANAGEMENT V2 ----------------
+@router.post("/vendors-v2", status_code=201)
+def create_vendor_v2(
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Finance Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from app.models.identity import AuditLog
+
+    vnd_id = f"VND-{_uuid.uuid4().hex[:8].upper()}"
+    record = {**payload, "vendor_id": vnd_id, "status": payload.get("status") or "Active", "created_by": current_user.email}
+    db.add(AuditLog(user_id=current_user.id, action="VENDOR_V2", entity_type="vendor", entity_id=vnd_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+# ---------------- 16. PROCUREMENT & PO MANAGEMENT V2 ----------------
+PO_STATUSES_7 = {"Draft", "Pending Approval", "Approved", "Sent to Vendor", "Partially Received", "Received", "Cancelled"}
+
+
+@router.post("/procurement/requests-v2", status_code=201)
+def create_purchase_request_v2(
+    payload: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from app.models.identity import AuditLog
+
+    pr_id = f"PR-{_uuid.uuid4().hex[:8].upper()}"
+    record = {**payload, "request_id": pr_id, "requested_by": current_user.email, "approval_status": "Pending Approval"}
+    db.add(AuditLog(user_id=current_user.id, action="PURCHASE_REQUEST_V2", entity_type="purchase_request", entity_id=pr_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+@router.post("/procurement/po-v2", status_code=201)
+def create_purchase_order_v2(
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "Finance Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from decimal import Decimal
+    from app.models.identity import AuditLog
+
+    st = payload.get("status") or "Draft"
+    if st not in PO_STATUSES_7:
+        raise HTTPException(status_code=422, detail="Invalid PO status")
+    qty = Decimal(str(payload.get("quantity") or "1"))
+    unit_price = Decimal(str(payload.get("unit_price") or "0.00"))
+    disc = Decimal(str(payload.get("discount") or "0.00"))
+    tax = Decimal(str(payload.get("tax") or "0.00"))
+    total = max(Decimal("0.00"), (qty * unit_price) - disc + tax)
+    po_no = f"PO-{_uuid.uuid4().hex[:8].upper()}"
+    record = {**payload, "po_number": po_no, "total_amount": str(total), "status": st, "created_by": current_user.email}
+    db.add(AuditLog(user_id=current_user.id, action="PURCHASE_ORDER_V2", entity_type="purchase_order", entity_id=po_no, details=_json.dumps(record)))
+    db.commit()
+    return record
