@@ -110,6 +110,8 @@ def create_lead(db: Session, company_id: str, user_id: str, branch_id: Optional[
 
 def move_lead_stage(db: Session, lead: Lead, new_stage_id: str, user_id: str, notes: Optional[str] = None) -> Lead:
     stage = db.query(PipelineStage).filter(PipelineStage.id == new_stage_id).first()
+    if not stage and new_stage_id:
+        stage = db.query(PipelineStage).filter(PipelineStage.name.ilike(new_stage_id.strip())).first()
     if not stage:
         raise HTTPException(status_code=404, detail="Pipeline stage not found")
 
