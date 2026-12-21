@@ -128,7 +128,32 @@ def create_lead(
     target_branch = payload.branch_id
     if branch_scope and target_branch and target_branch != branch_scope:
         raise HTTPException(status_code=403, detail="Cannot create lead for another branch")
-    return crm_service.create_lead(db, company_id, current_user.id, branch_scope or current_user.default_branch_id, payload)
+    lead = crm_service.create_lead(db, company_id, current_user.id, branch_scope or current_user.default_branch_id, payload)
+    if not getattr(lead, "lead_code", None):
+        import uuid as _uuid
+        lead.lead_code = f"LD-{_uuid.uuid4().hex[:8].upper()}"
+        db.commit()
+        db.refresh(lead)
+    return lead
+
+
+@router.patch("/leads/{lead_id}/profile", dependencies=[Depends(require_roles(["Founder", "Super Admin", "Sales Manager", "Sales Executive", "Branch Manager"]))])
+def update_lead_profile(
+    lead_id: str,
+    payload: dict,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    lead = db.query(Lead).filter(Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    _check_branch_access(lead.branch_id, branch_scope)
+    existing = _json.loads(lead.profile_details) if lead.profile_details else {}
+    existing.update(payload or {})
+    lead.profile_details = _json.dumps(existing)
+    db.commit()
+    return {"id": lead.id, "lead_code": lead.lead_code, "profile_details": existing}
 
 @router.patch("/leads/{lead_id}", response_model=LeadResponse, dependencies=[Depends(require_roles(["Founder", "Super Admin", "Sales Manager", "Sales Executive", "Branch Manager"]))])
 def update_lead(

@@ -40,6 +40,8 @@ class Lead(Base):
     __tablename__ = "leads"
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
+    lead_code = Column(String(30), unique=True, nullable=True, index=True)
+    profile_details = Column(Text, nullable=True)
     company_id = Column(String(36), ForeignKey("companies.id", ondelete="CASCADE"), nullable=False)
     branch_id = Column(String(36), ForeignKey("branches.id", ondelete="SET NULL"), nullable=True, index=True)
     source_id = Column(String(36), ForeignKey("lead_sources.id", ondelete="SET NULL"), nullable=True)
