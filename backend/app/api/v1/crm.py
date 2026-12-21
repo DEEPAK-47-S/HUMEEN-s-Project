@@ -439,7 +439,7 @@ def get_crm_summary(
         lead_q = lead_q.filter(Lead.original_source == lead_source)
     if status:
         lead_q = lead_q.filter(Lead.status == status)
-    if location:
+    if location and hasattr(Lead, "location"):
         lead_q = lead_q.filter(Lead.location == location)
     if assigned_to:
         lead_q = lead_q.filter(Lead.assigned_to == assigned_to)
@@ -449,13 +449,13 @@ def get_crm_summary(
     total_leads = len(leads)
     new_leads_today = sum(1 for l in leads if l.created_at and l.created_at.date() == today)
 
-    qualified_leads = sum(1 for l in leads if (getattr(l, "qualification_status", None) or "").lower() == "qualified" or (l.score or 0) >= 60)
+    qualified_leads = sum(1 for l in leads if (getattr(l, "qualification_status", None) or "").lower() == "qualified" or (getattr(l, "score", None) or 0) >= 60)
     unqualified_leads = sum(1 for l in leads if (getattr(l, "qualification_status", None) or "").lower() == "unqualified")
     pending_qualification = max(0, total_leads - qualified_leads - unqualified_leads)
 
-    hot_leads = sum(1 for l in leads if (getattr(l, "temperature", None) or "").lower() == "hot" or (l.score or 0) >= 75)
-    warm_leads = sum(1 for l in leads if (getattr(l, "temperature", None) or "").lower() == "warm" or (40 <= (l.score or 0) < 75))
-    cold_leads = sum(1 for l in leads if (getattr(l, "temperature", None) or "").lower() == "cold" or (l.score or 0) < 40)
+    hot_leads = sum(1 for l in leads if (getattr(l, "temperature", None) or "").lower() == "hot" or (getattr(l, "score", None) or 0) >= 75)
+    warm_leads = sum(1 for l in leads if (getattr(l, "temperature", None) or "").lower() == "warm" or (40 <= (getattr(l, "score", None) or 0) < 75))
+    cold_leads = sum(1 for l in leads if (getattr(l, "temperature", None) or "").lower() == "cold" or (getattr(l, "score", None) or 0) < 40)
 
     contacted_leads = sum(1 for l in leads if getattr(l, "last_contacted_at", None) is not None or (l.status or "").lower() not in {"new", "uncontacted"})
     uncontacted_leads = max(0, total_leads - contacted_leads)
@@ -463,10 +463,17 @@ def get_crm_summary(
     followups_due_today = sum(1 for l in leads if getattr(l, "next_followup_at", None) and l.next_followup_at.date() == today)
     overdue_followups = sum(1 for l in leads if getattr(l, "next_followup_at", None) and l.next_followup_at.date() < today and l.status not in {"Converted", "Lost"})
 
-    meetings_q = db.query(LeadMeeting)
-    meetings_scheduled = meetings_q.filter(LeadMeeting.status == "Scheduled").count()
-    meetings_completed = meetings_q.filter(LeadMeeting.status == "Completed").count()
-    proposals_sent = db.query(Proposal).filter(Proposal.status.in_(["Sent", "Approved", "Accepted"])).count()
+    try:
+        meetings_q = db.query(LeadMeeting)
+        meetings_scheduled = meetings_q.filter(LeadMeeting.status == "Scheduled").count()
+        meetings_completed = meetings_q.filter(LeadMeeting.status == "Completed").count()
+    except Exception:
+        meetings_scheduled = 0
+        meetings_completed = 0
+    try:
+        proposals_sent = db.query(Proposal).filter(Proposal.status.in_(["Sent", "Approved", "Accepted"])).count()
+    except Exception:
+        proposals_sent = 0
     leads_under_negotiation = sum(1 for l in leads if "negotiat" in ((getattr(l, "stage_name", None) or l.status or "").lower()))
 
     converted = sum(1 for l in leads if l.status == "Converted")
