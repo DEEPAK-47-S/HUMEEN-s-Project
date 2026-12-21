@@ -798,3 +798,201 @@ def save_employee_360_profile(
     db.add(AuditLog(user_id=current_user.id, action="EMPLOYEE_360_PROFILE", entity_type="employee", entity_id=employee_id, details=_json.dumps(record)))
     db.commit()
     return {"employee_id": emp.id, "employee_code": emp.employee_code, "employment_status": emp.status, "saved": True}
+
+
+# ---------------- 4. BANK ACCOUNT & CONFIDENTIAL PAYROLL INFO ----------------
+@router.post("/employees/{employee_id}/bank-info")
+def save_employee_bank_info(
+    employee_id: str,
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "HR Manager", "Finance Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from app.models.employee import Employee
+    from app.models.identity import AuditLog
+
+    emp = db.query(Employee).filter(Employee.id == employee_id).first()
+    if not emp:
+        raise HTTPException(status_code=404, detail="Employee not found")
+    acct = (payload.get("account_number") or "").strip()
+    confirm = (payload.get("confirm_account_number") or "").strip()
+    if acct and confirm and acct != confirm:
+        raise HTTPException(status_code=422, detail="Account number and confirm account number do not match")
+
+    record = {
+        "bank_holder_name": payload.get("bank_holder_name") or "",
+        "bank_name": payload.get("bank_name") or "",
+        "branch_name": payload.get("branch_name") or "",
+        "account_number": acct,
+        "ifsc_code": payload.get("ifsc_code") or "",
+        "account_type": payload.get("account_type") or "Savings",
+        "upi_id": payload.get("upi_id") or "",
+        "payment_method": payload.get("payment_method") or "Bank Transfer",
+        "pf_applicable": bool(payload.get("pf_applicable", True)),
+        "esi_applicable": bool(payload.get("esi_applicable", False)),
+        "pt_applicable": bool(payload.get("pt_applicable", True)),
+        "tds_applicable": bool(payload.get("tds_applicable", True)),
+        "updated_by": current_user.email,
+    }
+    db.add(AuditLog(user_id=current_user.id, action="EMPLOYEE_BANK_INFO", entity_type="employee", entity_id=employee_id, details=_json.dumps(record)))
+    db.commit()
+    return {"employee_id": employee_id, "saved": True, "masked_account": _mask_id_value(acct)}
+
+
+@router.get("/employees/{employee_id}/bank-info")
+def get_employee_bank_info(
+    employee_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from app.models.employee import Employee
+    from app.models.identity import AuditLog
+
+    emp = db.query(Employee).filter(Employee.id == employee_id).first()
+    if not emp:
+        raise HTTPException(status_code=404, detail="Employee not found")
+    roles = _get_user_roles(current_user)
+    is_payroll_auth = bool(roles & {"Founder", "Super Admin", "HR Manager", "Finance Manager"})
+    is_self = str(emp.user_id) == str(current_user.id)
+    if not (is_payroll_auth or is_self):
+        raise HTTPException(status_code=403, detail="Not authorized to view bank information")
+
+    row = db.query(AuditLog).filter(AuditLog.action == "EMPLOYEE_BANK_INFO", AuditLog.entity_id == employee_id).order_by(AuditLog.created_at.desc()).first()
+    data = _json.loads(row.details) if (row and isinstance(row.details, str)) else (row.details if row else {})
+    if isinstance(data, dict) and data.get("account_number") and not is_payroll_auth:
+        data = dict(data)
+        data["account_number"] = _mask_id_value(data["account_number"])
+    return {"employee_id": employee_id, "bank_info": data}
+
+
+# ---------------- 5. 16-CATEGORY EMPLOYEE DOCUMENT CHECKLIST ----------------
+EMPLOYEE_16_DOC_CATEGORIES = [
+    "Passport-size Photograph", "Aadhaar Card", "PAN Card", "Community Certificate",
+    "Date of Birth Certificate", "Degree Certificate", "10th Certificate", "12th Certificate",
+    "Experience Certificate", "Previous Company Relieving Letter", "Bank Passbook",
+    "Cancelled Cheque", "Appointment Letter", "Employment Agreement", "Resume", "Other Documents",
+]
+
+
+@router.get("/employees/{employee_id}/documents-checklist")
+def get_employee_16_doc_checklist(
+    employee_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from app.models.employee import Employee
+    from app.models.identity import AuditLog
+
+    emp = db.query(Employee).filter(Employee.id == employee_id).first()
+    if not emp:
+        raise HTTPException(status_code=404, detail="Employee not found")
+    roles = _get_user_roles(current_user)
+    if not (bool(roles & {"Founder", "Super Admin", "HR Manager"}) or str(emp.user_id) == str(current_user.id)):
+        raise HTTPException(status_code=403, detail="Not authorized to view employee documents")
+
+    rows = db.query(AuditLog).filter(AuditLog.action == "EMPLOYEE_DOC_16", AuditLog.entity_id == employee_id).order_by(AuditLog.created_at.desc()).all()
+    by_cat = {}
+    for r in rows:
+        d = _json.loads(r.details) if isinstance(r.details, str) else (r.details or {})
+        cat = d.get("category")
+        if cat and cat not in by_cat:
+            by_cat[cat] = d
+
+    checklist = []
+    for cat in EMPLOYEE_16_DOC_CATEGORIES:
+        item = by_cat.get(cat)
+        checklist.append({
+            "category": cat,
+            "status": item.get("status", "Uploaded") if item else "Missing",
+            "file_name": item.get("file_name") if item else None,
+            "upload_date": item.get("upload_date") if item else None,
+            "uploaded_by": item.get("uploaded_by") if item else None,
+            "expiry_date": item.get("expiry_date") if item else None,
+        })
+    return {"employee_id": employee_id, "checklist": checklist}
+
+
+@router.post("/employees/{employee_id}/documents-checklist", status_code=201)
+def upload_employee_16_doc(
+    employee_id: str,
+    payload: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from datetime import datetime, timezone
+    from app.models.employee import Employee
+    from app.models.identity import AuditLog
+
+    emp = db.query(Employee).filter(Employee.id == employee_id).first()
+    if not emp:
+        raise HTTPException(status_code=404, detail="Employee not found")
+    roles = _get_user_roles(current_user)
+    if not (bool(roles & {"Founder", "Super Admin", "HR Manager"}) or str(emp.user_id) == str(current_user.id)):
+        raise HTTPException(status_code=403, detail="Not authorized to upload employee documents")
+
+    cat = payload.get("category") or "Other Documents"
+    if cat not in EMPLOYEE_16_DOC_CATEGORIES:
+        raise HTTPException(status_code=422, detail="Invalid 16-category document name")
+    status_val = payload.get("status") or "Uploaded"
+    if status_val not in {"Uploaded", "Verified", "Rejected"}:
+        raise HTTPException(status_code=422, detail="Invalid document status")
+
+    doc = {
+        "category": cat,
+        "file_name": payload.get("file_name") or "document.pdf",
+        "file_url": payload.get("file_url") or "",
+        "status": status_val,
+        "expiry_date": payload.get("expiry_date"),
+        "uploaded_by": current_user.email,
+        "upload_date": datetime.now(timezone.utc).isoformat(),
+    }
+    db.add(AuditLog(user_id=current_user.id, action="EMPLOYEE_DOC_16", entity_type="employee", entity_id=employee_id, details=_json.dumps(doc)))
+    db.commit()
+    return doc
+
+
+# ---------------- 6. CENTRALIZED EMPLOYEE DIRECTORY ----------------
+@router.get("/employees/directory")
+def get_employee_directory(
+    q: Optional[str] = None,
+    department_id: Optional[str] = None,
+    branch_id: Optional[str] = None,
+    status: Optional[str] = None,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    from app.models.employee import Employee
+
+    emp_q = db.query(Employee)
+    effective_branch = branch_scope or branch_id
+    if effective_branch:
+        emp_q = emp_q.filter(Employee.branch_id == effective_branch)
+    if department_id:
+        emp_q = emp_q.filter(Employee.department_id == department_id)
+    if status:
+        emp_q = emp_q.filter(Employee.status == status)
+
+    items = []
+    search = (q or "").strip().lower()
+    for e in emp_q.all():
+        full_name = f"{e.first_name} {e.last_name}".strip()
+        if search and search not in full_name.lower() and search not in (e.employee_code or "").lower():
+            continue
+        items.append({
+            "id": e.id,
+            "employee_code": e.employee_code,
+            "name": full_name,
+            "department_id": e.department_id,
+            "branch_id": e.branch_id,
+            "phone": e.phone,
+            "email": e.email,
+            "date_of_joining": str(e.date_of_joining) if e.date_of_joining else None,
+            "status": e.status,
+            "work_mode": getattr(e, "work_mode", None),
+        })
+    return {"count": len(items), "items": items}
