@@ -1303,3 +1303,146 @@ def evaluate_performance_v2(
     db.add(AuditLog(user_id=current_user.id, action="PERFORMANCE_V2", entity_type="performance", entity_id=eval_id, details=_json.dumps(record)))
     db.commit()
     return record
+
+
+# ---------------- 11. EMPLOYEE APPRAISAL & REVIEW ----------------
+@router.post("/appraisals-v2", status_code=201)
+def create_appraisal_v2(
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "HR Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from datetime import date
+    from app.models.identity import AuditLog
+
+    app_id = f"APR-{_uuid.uuid4().hex[:8].upper()}"
+    record = {
+        "appraisal_id": app_id,
+        "employee_id": payload.get("employee_id"),
+        "review_period": payload.get("review_period") or "Annual",
+        "previous_salary": payload.get("previous_salary"),
+        "current_salary": payload.get("current_salary"),
+        "current_performance_score": payload.get("current_performance_score"),
+        "previous_performance_score": payload.get("previous_performance_score"),
+        "manager_feedback": payload.get("manager_feedback") or "",
+        "employee_feedback": payload.get("employee_feedback") or "",
+        "strengths": payload.get("strengths") or "",
+        "improvement_areas": payload.get("improvement_areas") or "",
+        "recommended_salary_revision": payload.get("recommended_salary_revision"),
+        "promotion_recommendation": bool(payload.get("promotion_recommendation", False)),
+        "appraisal_status": payload.get("appraisal_status") or "Draft",
+        "approved_by": payload.get("approved_by"),
+        "appraisal_date": payload.get("appraisal_date") or date.today().isoformat(),
+        "created_by": current_user.email,
+    }
+    db.add(AuditLog(user_id=current_user.id, action="APPRAISAL_V2", entity_type="employee", entity_id=str(record["employee_id"] or app_id), details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+# ---------------- 13. EMPLOYEE ACTIVITY & PRODUCTIVITY ----------------
+@router.get("/employees/{employee_id}/productivity-v2")
+def get_employee_productivity_v2(
+    employee_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    from app.models.employee import Employee
+
+    emp = db.query(Employee).filter(Employee.id == employee_id).first()
+    if not emp:
+        raise HTTPException(status_code=404, detail="Employee not found")
+    return {
+        "employee_id": employee_id,
+        "employee_code": emp.employee_code,
+        "tasks_assigned": 0,
+        "tasks_completed": 0,
+        "tasks_pending": 0,
+        "tasks_overdue": 0,
+        "project_assignments": 0,
+        "project_completion_pct": 0.0,
+        "workload": "Normal",
+    }
+
+
+# ---------------- 14. EMPLOYEE ONBOARDING CHECKLIST ----------------
+ONBOARDING_17_ITEMS = [
+    "Employee Registration", "Passport-size Photograph", "Personal Details",
+    "Identity Verification", "Educational Documents", "Bank Information",
+    "Appointment Letter", "Employment Agreement", "Department Allocation",
+    "Designation Assignment", "Official Email Creation", "Employee ID Generation",
+    "Attendance Configuration", "Salary Structure Creation", "Reporting Manager Assignment",
+    "Probation Setup", "ERP Account Creation",
+]
+
+
+@router.get("/onboarding-v2/{employee_id}")
+def get_onboarding_v2(employee_id: str, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    import json as _json
+    from app.models.identity import AuditLog
+
+    row = db.query(AuditLog).filter(AuditLog.action == "ONBOARDING_V2", AuditLog.entity_id == employee_id).order_by(AuditLog.created_at.desc()).first()
+    completed = _json.loads(row.details).get("completed_items", []) if row else []
+    checklist = [{"item": item, "completed": item in completed} for item in ONBOARDING_17_ITEMS]
+    pct = round((len([c for c in checklist if c["completed"]]) / len(ONBOARDING_17_ITEMS)) * 100, 1)
+    return {"employee_id": employee_id, "progress_pct": pct, "checklist": checklist}
+
+
+@router.post("/onboarding-v2/{employee_id}")
+def update_onboarding_v2(
+    employee_id: str,
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "HR Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from app.models.identity import AuditLog
+
+    completed = [i for i in (payload.get("completed_items") or []) if i in ONBOARDING_17_ITEMS]
+    record = {"employee_id": employee_id, "completed_items": completed, "updated_by": current_user.email}
+    db.add(AuditLog(user_id=current_user.id, action="ONBOARDING_V2", entity_type="employee", entity_id=employee_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+# ---------------- 15. RESIGNATION & EXIT MANAGEMENT ----------------
+@router.post("/exit-v2", status_code=201)
+def process_resignation_exit_v2(
+    payload: dict,
+    current_user: User = Depends(require_roles(["Founder", "Super Admin", "HR Manager"])),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from datetime import date
+    from app.models.employee import Employee
+    from app.models.identity import AuditLog
+
+    emp_id = payload.get("employee_id")
+    emp = db.query(Employee).filter(Employee.id == emp_id).first()
+    if not emp:
+        raise HTTPException(status_code=404, detail="Employee not found")
+
+    if payload.get("manager_approval") and payload.get("hr_approval"):
+        emp.status = "Relieved" if payload.get("full_and_final_settled") else "Resigned"
+
+    exit_id = f"EXT-{_uuid.uuid4().hex[:8].upper()}"
+    record = {
+        "exit_id": exit_id,
+        "employee_id": emp_id,
+        "resignation_date": payload.get("resignation_date") or date.today().isoformat(),
+        "resignation_reason": payload.get("resignation_reason") or "",
+        "notice_period_days": int(payload.get("notice_period_days") or 30),
+        "last_working_date": payload.get("last_working_date"),
+        "manager_approval": bool(payload.get("manager_approval", False)),
+        "hr_approval": bool(payload.get("hr_approval", False)),
+        "asset_return": bool(payload.get("asset_return", False)),
+        "access_revocation": bool(payload.get("access_revocation", False)),
+        "full_and_final_settlement": payload.get("full_and_final_settlement"),
+        "exit_interview_notes": payload.get("exit_interview_notes") or "",
+        "new_employee_status": emp.status,
+        "processed_by": current_user.email,
+    }
+    db.add(AuditLog(user_id=current_user.id, action="EXIT_V2", entity_type="employee", entity_id=emp_id, details=_json.dumps(record)))
+    db.commit()
+    return record
