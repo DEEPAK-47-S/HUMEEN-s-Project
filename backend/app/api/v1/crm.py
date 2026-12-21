@@ -1290,3 +1290,178 @@ def create_client_with_portal(
         "email": client.email,
         "portal_login_created": portal_created,
     }
+
+
+# ---------------- 6. LEAD COMMUNICATION HISTORY ----------------
+COMM_ACTIVITY_TYPES = [
+    "First Call", "Follow-up Call", "Incoming Call", "Outgoing Call",
+    "WhatsApp Message", "WhatsApp Voice Message", "Email Sent", "Email Received",
+    "In-person Meeting", "Phone Meeting", "Online Meeting", "Video Conference",
+    "Proposal Discussion", "Price Negotiation", "Payment Discussion", "Other",
+]
+
+
+@router.get("/leads/{lead_id}/communication-history")
+def list_lead_communication_history(
+    lead_id: str,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from app.models.identity import AuditLog
+
+    lead = db.query(Lead).filter(Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    _check_branch_access(lead.branch_id, branch_scope)
+    rows = (
+        db.query(AuditLog)
+        .filter(AuditLog.action == "LEAD_COMM_HISTORY", AuditLog.entity_id == lead_id)
+        .order_by(AuditLog.created_at.desc())
+        .all()
+    )
+    return {
+        "activity_types": COMM_ACTIVITY_TYPES,
+        "items": [_json.loads(r.details) if isinstance(r.details, str) else (r.details or {}) for r in rows],
+    }
+
+
+@router.post("/leads/{lead_id}/communication-history", status_code=201)
+def add_lead_communication_history(
+    lead_id: str,
+    payload: dict,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from datetime import datetime, timezone
+    from app.models.identity import AuditLog
+
+    lead = db.query(Lead).filter(Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    _check_branch_access(lead.branch_id, branch_scope)
+
+    act_type = payload.get("activity_type") or "Other"
+    if act_type not in COMM_ACTIVITY_TYPES:
+        raise HTTPException(status_code=422, detail=f"Invalid activity_type. Must be one of: {', '.join(COMM_ACTIVITY_TYPES)}")
+
+    now = datetime.now(timezone.utc)
+    record = {
+        "activity_id": f"ACT-{_uuid.uuid4().hex[:8].upper()}",
+        "lead_id": lead_id,
+        "activity_date": payload.get("activity_date") or now.date().isoformat(),
+        "activity_time": payload.get("activity_time") or now.strftime("%H:%M"),
+        "activity_type": act_type,
+        "direction": payload.get("direction") or "Outgoing",
+        "contact_person": payload.get("contact_person") or getattr(lead, "contact_person", None),
+        "contact_number": payload.get("contact_number") or getattr(lead, "phone", None),
+        "communication_summary": payload.get("communication_summary") or "",
+        "customer_response": payload.get("customer_response") or "",
+        "customer_interest_level": payload.get("customer_interest_level") or "",
+        "customer_objections": payload.get("customer_objections") or "",
+        "requirements_discussed": payload.get("requirements_discussed") or "",
+        "customer_expectations": payload.get("customer_expectations") or "",
+        "next_action": payload.get("next_action") or "",
+        "next_followup_date": payload.get("next_followup_date"),
+        "attachments": payload.get("attachments") or [],
+        "recorded_by": current_user.email,
+    }
+    db.add(AuditLog(user_id=current_user.id, action="LEAD_COMM_HISTORY", entity_type="lead", entity_id=lead_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+# ---------------- 7. MEETING MANAGEMENT ----------------
+MEETING_STATUSES = {"Scheduled", "Completed", "Cancelled", "Rescheduled", "No-show"}
+MEETING_OUTCOMES = {
+    "Interested", "Highly Interested", "Requested Proposal", "Requested More Information",
+    "Budget Issue", "Management Approval Required", "Wants to Discuss Later",
+    "Not Interested", "Rescheduled", "No Response", "Deal Confirmed",
+}
+
+
+@router.get("/leads/{lead_id}/meetings-v2")
+def list_lead_meetings_v2(
+    lead_id: str,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from app.models.identity import AuditLog
+
+    lead = db.query(Lead).filter(Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    _check_branch_access(lead.branch_id, branch_scope)
+    rows = (
+        db.query(AuditLog)
+        .filter(AuditLog.action == "LEAD_MEETING_V2", AuditLog.entity_id == lead_id)
+        .order_by(AuditLog.created_at.desc())
+        .all()
+    )
+    return {
+        "statuses": sorted(MEETING_STATUSES),
+        "outcomes": sorted(MEETING_OUTCOMES),
+        "items": [_json.loads(r.details) if isinstance(r.details, str) else (r.details or {}) for r in rows],
+    }
+
+
+@router.post("/leads/{lead_id}/meetings-v2", status_code=201)
+def create_lead_meeting_v2(
+    lead_id: str,
+    payload: dict,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from app.models.identity import AuditLog
+
+    lead = db.query(Lead).filter(Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    _check_branch_access(lead.branch_id, branch_scope)
+
+    status_val = payload.get("meeting_status") or "Scheduled"
+    if status_val not in MEETING_STATUSES:
+        raise HTTPException(status_code=422, detail="Invalid meeting_status")
+    outcome_val = payload.get("meeting_outcome")
+    if outcome_val and outcome_val not in MEETING_OUTCOMES:
+        raise HTTPException(status_code=422, detail="Invalid meeting_outcome")
+    if status_val == "Completed":
+        if not (payload.get("discussion_notes") and outcome_val and payload.get("next_action")):
+            raise HTTPException(status_code=422, detail="Completed meetings require discussion_notes, meeting_outcome, and next_action")
+
+    record = {
+        "meeting_id": f"MTG-{_uuid.uuid4().hex[:8].upper()}",
+        "lead_id": lead_id,
+        "meeting_title": payload.get("meeting_title") or "Lead Meeting",
+        "meeting_type": payload.get("meeting_type") or "Discovery",
+        "meeting_mode": payload.get("meeting_mode") or "Video",
+        "meeting_date": payload.get("meeting_date"),
+        "start_time": payload.get("start_time"),
+        "end_time": payload.get("end_time"),
+        "meeting_location": payload.get("meeting_location"),
+        "full_meeting_address": payload.get("full_meeting_address"),
+        "online_meeting_link": payload.get("online_meeting_link"),
+        "customer_participants": payload.get("customer_participants") or [],
+        "internal_participants": payload.get("internal_participants") or [current_user.email],
+        "meeting_agenda": payload.get("meeting_agenda") or "",
+        "customer_requirements": payload.get("customer_requirements") or "",
+        "discussion_notes": payload.get("discussion_notes") or "",
+        "customer_expectations": payload.get("customer_expectations") or "",
+        "budget_discussed": payload.get("budget_discussed"),
+        "customer_objections": payload.get("customer_objections") or "",
+        "competitor_details": payload.get("competitor_details") or "",
+        "meeting_outcome": outcome_val,
+        "next_action": payload.get("next_action") or "",
+        "next_followup_date": payload.get("next_followup_date"),
+        "meeting_status": status_val,
+        "attachments": payload.get("attachments") or [],
+        "created_by": current_user.email,
+    }
+    db.add(AuditLog(user_id=current_user.id, action="LEAD_MEETING_V2", entity_type="lead", entity_id=lead_id, details=_json.dumps(record)))
+    db.commit()
+    return record
