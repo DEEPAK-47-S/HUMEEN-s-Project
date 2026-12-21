@@ -1465,3 +1465,182 @@ def create_lead_meeting_v2(
     db.add(AuditLog(user_id=current_user.id, action="LEAD_MEETING_V2", entity_type="lead", entity_id=lead_id, details=_json.dumps(record)))
     db.commit()
     return record
+
+
+# ---------------- 8. FOLLOW-UP MANAGEMENT ----------------
+FOLLOWUP_STATUSES = {"Pending", "Due Today", "Completed", "Overdue", "Rescheduled", "Cancelled"}
+
+
+@router.get("/leads/{lead_id}/followups-v2")
+def list_lead_followups_v2(
+    lead_id: str,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from datetime import date
+    from app.models.identity import AuditLog
+
+    lead = db.query(Lead).filter(Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    _check_branch_access(lead.branch_id, branch_scope)
+    rows = (
+        db.query(AuditLog)
+        .filter(AuditLog.action == "LEAD_FOLLOWUP_V2", AuditLog.entity_id == lead_id)
+        .order_by(AuditLog.created_at.desc())
+        .all()
+    )
+    today_iso = date.today().isoformat()
+    items = []
+    for r in rows:
+        d = _json.loads(r.details) if isinstance(r.details, str) else (r.details or {})
+        fdate = d.get("followup_date")
+        if d.get("followup_status") in {"Pending", "Rescheduled"} and fdate:
+            if fdate < today_iso:
+                d["followup_status"] = "Overdue"
+            elif fdate == today_iso:
+                d["followup_status"] = "Due Today"
+        items.append(d)
+    return {"statuses": sorted(FOLLOWUP_STATUSES), "items": items}
+
+
+@router.post("/leads/{lead_id}/followups-v2", status_code=201)
+def create_lead_followup_v2(
+    lead_id: str,
+    payload: dict,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from app.models.identity import AuditLog
+
+    lead = db.query(Lead).filter(Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    _check_branch_access(lead.branch_id, branch_scope)
+
+    status_val = payload.get("followup_status") or "Pending"
+    if status_val not in FOLLOWUP_STATUSES:
+        raise HTTPException(status_code=422, detail="Invalid followup_status")
+
+    record = {
+        "followup_id": f"FUP-{_uuid.uuid4().hex[:8].upper()}",
+        "lead_id": lead_id,
+        "followup_date": payload.get("followup_date"),
+        "followup_time": payload.get("followup_time"),
+        "followup_type": payload.get("followup_type") or "Call",
+        "followup_purpose": payload.get("followup_purpose") or "",
+        "previous_discussion": payload.get("previous_discussion") or "",
+        "expected_customer_response": payload.get("expected_customer_response") or "",
+        "priority": payload.get("priority") or "Medium",
+        "assigned_employee": payload.get("assigned_employee") or current_user.email,
+        "followup_status": status_val,
+        "completion_notes": payload.get("completion_notes") or "",
+        "next_followup_date": payload.get("next_followup_date"),
+        "created_by": current_user.email,
+    }
+    db.add(AuditLog(user_id=current_user.id, action="LEAD_FOLLOWUP_V2", entity_type="lead", entity_id=lead_id, details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+# ---------------- 9. 15-STAGE PIPELINE TIMING ----------------
+@router.post("/leads/{lead_id}/stage-transition")
+def record_stage_transition(
+    lead_id: str,
+    payload: dict,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from datetime import datetime, timezone
+    from app.models.identity import AuditLog
+
+    lead = db.query(Lead).filter(Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    _check_branch_access(lead.branch_id, branch_scope)
+
+    new_stage = (payload.get("new_stage") or "").strip()
+    if not new_stage:
+        raise HTTPException(status_code=422, detail="new_stage is required")
+
+    now = datetime.now(timezone.utc)
+    existing = _json.loads(lead.profile_details) if lead.profile_details else {}
+    history = existing.get("stage_history") or []
+    prev_stage = existing.get("current_stage_name") or "New Lead"
+    seconds_spent = 0
+    if history and history[-1].get("entry_date"):
+        try:
+            prev_dt = datetime.fromisoformat(history[-1]["entry_date"])
+            seconds_spent = int((now - prev_dt).total_seconds())
+            history[-1]["exit_date"] = now.isoformat()
+            history[-1]["seconds_spent"] = seconds_spent
+        except ValueError:
+            pass
+    entry = {
+        "previous_stage": prev_stage,
+        "stage": new_stage,
+        "entry_date": now.isoformat(),
+        "exit_date": None,
+        "seconds_spent": 0,
+        "actor": current_user.email,
+    }
+    history.append(entry)
+    existing["current_stage_name"] = new_stage
+    existing["stage_history"] = history
+    lead.profile_details = _json.dumps(existing)
+    db.add(AuditLog(user_id=current_user.id, action="LEAD_STAGE_TRANSITION", entity_type="lead", entity_id=lead_id, details=_json.dumps(entry)))
+    db.commit()
+    return {"lead_id": lead_id, "current_stage": new_stage, "history": history}
+
+
+# ---------------- 10. LOST LEAD MANAGEMENT ----------------
+LOST_REASONS = {
+    "Budget Too High", "Competitor Selected", "Already Working with Another Agency",
+    "No Current Requirement", "Not Interested", "No Response", "Unable to Contact",
+    "Business Closed", "Project Cancelled", "Service Not Available",
+    "Wrong Contact Details", "Delayed Decision", "Other",
+}
+
+
+@router.post("/leads/{lead_id}/lost-v2")
+def mark_lead_lost_v2(
+    lead_id: str,
+    payload: dict,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from datetime import date
+    from app.models.identity import AuditLog
+
+    lead = db.query(Lead).filter(Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    _check_branch_access(lead.branch_id, branch_scope)
+
+    reason = (payload.get("lost_reason") or "").strip()
+    if reason not in LOST_REASONS:
+        raise HTTPException(status_code=422, detail=f"Invalid lost_reason. Must be one of: {', '.join(sorted(LOST_REASONS))}")
+
+    lead.status = "Lost"
+    record = {
+        "lead_id": lead_id,
+        "lost_date": payload.get("lost_date") or date.today().isoformat(),
+        "lost_reason": reason,
+        "competitor_name": payload.get("competitor_name") or "",
+        "final_discussion": payload.get("final_discussion") or "",
+        "lost_deal_value": payload.get("lost_deal_value"),
+        "can_be_approached_again": bool(payload.get("can_be_approached_again", True)),
+        "expected_reapproach_date": payload.get("expected_reapproach_date"),
+        "future_opportunity_notes": payload.get("future_opportunity_notes") or "",
+        "recorded_by": current_user.email,
+    }
+    db.add(AuditLog(user_id=current_user.id, action="LEAD_LOST_V2", entity_type="lead", entity_id=lead_id, details=_json.dumps(record)))
+    db.commit()
+    return record
