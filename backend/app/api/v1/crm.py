@@ -1644,3 +1644,202 @@ def mark_lead_lost_v2(
     db.add(AuditLog(user_id=current_user.id, action="LEAD_LOST_V2", entity_type="lead", entity_id=lead_id, details=_json.dumps(record)))
     db.commit()
     return record
+
+
+# ---------------- 11. FUTURE TARGETING & LEAD NURTURING ----------------
+TARGETING_CATEGORIES = {
+    "Interested but No Budget", "Existing Agency Contract", "Wants to Start Later",
+    "No Response", "Proposal Pending", "Competitor Selected", "Budget Rejected",
+    "Business Expansion", "Additional Service Opportunity", "Previous Customer",
+    "Contract Renewal Opportunity",
+}
+
+
+@router.get("/future-opportunities-v2")
+def list_future_opportunities_v2(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from datetime import date
+    from app.models.identity import AuditLog
+
+    today_iso = date.today().isoformat()
+    rows = db.query(AuditLog).filter(AuditLog.action == "FUTURE_TARGETING_V2").order_by(AuditLog.created_at.desc()).all()
+    items = []
+    for r in rows:
+        d = _json.loads(r.details) if isinstance(r.details, str) else (r.details or {})
+        d["due_for_reminder"] = bool(d.get("next_targeting_date") and d["next_targeting_date"] <= today_iso and d.get("targeting_status") != "Completed")
+        items.append(d)
+    return {"categories": sorted(TARGETING_CATEGORIES), "items": items}
+
+
+@router.post("/future-opportunities-v2", status_code=201)
+def create_future_opportunity_v2(
+    payload: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from app.models.identity import AuditLog
+
+    cat = (payload.get("targeting_category") or "").strip()
+    if cat not in TARGETING_CATEGORIES:
+        raise HTTPException(status_code=422, detail=f"Invalid targeting_category. Must be one of: {', '.join(sorted(TARGETING_CATEGORIES))}")
+
+    record = {
+        "targeting_id": f"FUT-{_uuid.uuid4().hex[:8].upper()}",
+        "lead_id": payload.get("lead_id"),
+        "customer_id": payload.get("customer_id"),
+        "next_targeting_date": payload.get("next_targeting_date"),
+        "targeting_category": cat,
+        "reason": payload.get("reason") or "",
+        "previous_requirements": payload.get("previous_requirements") or "",
+        "potential_service": payload.get("potential_service") or "",
+        "expected_budget": payload.get("expected_budget"),
+        "last_contacted_date": payload.get("last_contacted_date"),
+        "recommended_next_action": payload.get("recommended_next_action") or "",
+        "targeting_status": payload.get("targeting_status") or "Scheduled",
+        "future_campaign_notes": payload.get("future_campaign_notes") or "",
+        "interval_days": int(payload.get("interval_days") or 30),
+        "created_by": current_user.email,
+    }
+    db.add(AuditLog(user_id=current_user.id, action="FUTURE_TARGETING_V2", entity_type="lead", entity_id=str(record["lead_id"] or record["customer_id"] or record["targeting_id"]), details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+# ---------------- 12. PROPOSAL & QUOTATION MANAGEMENT ----------------
+PROPOSAL_STATUSES = {"Draft", "Sent", "Viewed", "Under Discussion", "Accepted", "Rejected", "Expired"}
+
+
+@router.get("/proposals-v2")
+def list_proposals_v2(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from app.models.identity import AuditLog
+
+    rows = db.query(AuditLog).filter(AuditLog.action == "PROPOSAL_V2").order_by(AuditLog.created_at.desc()).all()
+    return {
+        "statuses": sorted(PROPOSAL_STATUSES),
+        "items": [_json.loads(r.details) if isinstance(r.details, str) else (r.details or {}) for r in rows],
+    }
+
+
+@router.post("/proposals-v2", status_code=201)
+def create_proposal_v2(
+    payload: dict,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json, uuid as _uuid
+    from datetime import date
+    from app.models.identity import AuditLog
+
+    status_val = payload.get("proposal_status") or "Draft"
+    if status_val not in PROPOSAL_STATUSES:
+        raise HTTPException(status_code=422, detail="Invalid proposal_status")
+
+    q_amt = Decimal(str(payload.get("quotation_amount") or "0.00"))
+    disc = Decimal(str(payload.get("discount") or "0.00"))
+    tax = Decimal(str(payload.get("tax") or "0.00"))
+    final_amt = max(Decimal("0.00"), q_amt - disc + tax)
+
+    record = {
+        "proposal_id": f"PRP-{_uuid.uuid4().hex[:8].upper()}",
+        "lead_id": payload.get("lead_id"),
+        "service_name": payload.get("service_name") or "",
+        "package_name": payload.get("package_name") or "",
+        "quotation_amount": str(q_amt),
+        "discount": str(disc),
+        "tax": str(tax),
+        "final_amount": str(final_amt),
+        "proposal_creation_date": payload.get("proposal_creation_date") or date.today().isoformat(),
+        "proposal_sent_date": payload.get("proposal_sent_date"),
+        "valid_until": payload.get("valid_until"),
+        "proposal_status": status_val,
+        "customer_feedback": payload.get("customer_feedback") or "",
+        "negotiated_amount": str(payload["negotiated_amount"]) if payload.get("negotiated_amount") is not None else None,
+        "proposal_pdf_url": payload.get("proposal_pdf_url"),
+        "approval_status": payload.get("approval_status") or "Pending",
+        "created_by": current_user.email,
+    }
+    db.add(AuditLog(user_id=current_user.id, action="PROPOSAL_V2", entity_type="proposal", entity_id=record["proposal_id"], details=_json.dumps(record)))
+    db.commit()
+    return record
+
+
+# ---------------- 13. CUSTOMER CONVERSION & MANAGEMENT ----------------
+CUSTOMER_STATUSES = {
+    "Active", "Onboarding", "Service in Progress", "On Hold",
+    "Renewal Due", "Completed", "Inactive", "Churned",
+}
+
+
+@router.post("/leads/{lead_id}/convert-v2", status_code=201)
+def convert_lead_to_customer_v2(
+    lead_id: str,
+    payload: dict,
+    branch_scope: Optional[str] = Depends(get_branch_scope),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import json as _json
+    from app.models.identity import AuditLog
+
+    lead = db.query(Lead).filter(Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    _check_branch_access(lead.branch_id, branch_scope)
+
+    cust_status = payload.get("customer_status") or "Onboarding"
+    if cust_status not in CUSTOMER_STATUSES:
+        raise HTTPException(status_code=422, detail="Invalid customer_status")
+
+    # Prevent duplicate customer records by email or existing conversion
+    existing_client = None
+    if getattr(lead, "email", None):
+        existing_client = db.query(Client).filter(Client.email == lead.email).first()
+    if not existing_client:
+        company_id = _get_default_company_id(db)
+        existing_client = Client(
+            company_id=company_id,
+            branch_id=lead.branch_id,
+            company_name=payload.get("company_name") or lead.business_name,
+            contact_person=payload.get("customer_name") or lead.contact_person,
+            email=lead.email,
+            phone=lead.phone,
+            industry=lead.industry,
+            total_deal_value=Decimal(str(payload.get("total_deal_value") or lead.estimated_value or "0.00")),
+            status=cust_status,
+        )
+        db.add(existing_client)
+        db.flush()
+
+    lead.status = "Converted"
+    profile = {
+        "customer_id": existing_client.id,
+        "original_lead_id": lead.id,
+        "customer_name": existing_client.contact_person,
+        "company_name": existing_client.company_name,
+        "contact_information": {"email": existing_client.email, "phone": existing_client.phone},
+        "purchased_services": payload.get("purchased_services") or [],
+        "package_details": payload.get("package_details") or "",
+        "contract_start_date": payload.get("contract_start_date"),
+        "contract_end_date": payload.get("contract_end_date"),
+        "total_deal_value": str(existing_client.total_deal_value or "0.00"),
+        "payment_status": payload.get("payment_status") or "Pending",
+        "invoice_history": payload.get("invoice_history") or [],
+        "assigned_account_manager": payload.get("assigned_account_manager") or current_user.email,
+        "communication_history": payload.get("communication_history") or [],
+        "customer_satisfaction": payload.get("customer_satisfaction"),
+        "renewal_date": payload.get("renewal_date"),
+        "additional_requirements": payload.get("additional_requirements") or "",
+        "upselling_opportunities": payload.get("upselling_opportunities") or "",
+        "customer_status": cust_status,
+    }
+    db.add(AuditLog(user_id=current_user.id, action="CUSTOMER_PROFILE_V2", entity_type="client", entity_id=existing_client.id, details=_json.dumps(profile)))
+    db.commit()
+    return profile
