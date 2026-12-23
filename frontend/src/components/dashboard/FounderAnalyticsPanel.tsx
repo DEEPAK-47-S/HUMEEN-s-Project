@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import api from '../../services/api';
 import { Calendar, Clock, PieChart, History, RotateCcw, Building2, Download, Printer } from 'lucide-react';
 
@@ -59,18 +60,22 @@ const DonutCard: React.FC<{ title: string; slices: PieSlice[]; isCurrency?: bool
         <h4 className="text-xs font-bold text-navy dark:text-slate-100">{title}</h4>
         <PieChart className="w-3.5 h-3.5 text-primary" />
       </div>
-      {hoveredIdx !== null && slices[hoveredIdx] && total > 0 && (
-        <div
-          className="fixed z-50 bg-slate-900/95 dark:bg-slate-800/95 text-white text-[11px] rounded-lg px-2.5 py-1.5 shadow-xl border border-white/15 pointer-events-none backdrop-blur-md"
-          style={{ left: donutPos.x, top: donutPos.y - 12, transform: 'translate(-50%, -100%)' }}
-        >
-          <div className="font-bold">{slices[hoveredIdx].name}</div>
-          <div className="text-slate-200">
-            {isCurrency ? `₹${slices[hoveredIdx].value.toLocaleString('en-IN')}` : slices[hoveredIdx].value} (
-            {((slices[hoveredIdx].value / total) * 100).toFixed(1)}%)
-          </div>
-        </div>
-      )}
+      {hoveredIdx !== null &&
+        slices[hoveredIdx] &&
+        total > 0 &&
+        createPortal(
+          <div
+            className="fixed z-[9999] bg-slate-900/95 dark:bg-slate-800/95 text-white text-[11px] rounded-lg px-2.5 py-1.5 shadow-2xl border border-white/20 pointer-events-none backdrop-blur-md"
+            style={{ left: donutPos.x, top: donutPos.y - 14, transform: 'translate(-50%, -100%)' }}
+          >
+            <div className="font-bold">{slices[hoveredIdx].name}</div>
+            <div className="text-slate-200">
+              {isCurrency ? `₹${slices[hoveredIdx].value.toLocaleString('en-IN')}` : slices[hoveredIdx].value} (
+              {((slices[hoveredIdx].value / total) * 100).toFixed(1)}%)
+            </div>
+          </div>,
+          document.body
+        )}
 
       {total === 0 ? (
         <div className="py-6 text-center text-[11px] text-text-muted bg-surface-secondary rounded-lg">
@@ -299,15 +304,17 @@ export const FounderAnalyticsPanel: React.FC = () => {
         </div>
       )}
 
-      {chartTip && (
-        <div
-          className="fixed z-50 bg-slate-900/95 dark:bg-slate-800/95 text-white text-[11px] rounded-lg px-2.5 py-1.5 shadow-xl border border-white/15 pointer-events-none backdrop-blur-md"
-          style={{ left: mousePos.x, top: mousePos.y - 12, transform: 'translate(-50%, -100%)' }}
-        >
-          <div className="font-bold">{chartTip.label}</div>
-          <div className="text-slate-200">{chartTip.value}</div>
-        </div>
-      )}
+      {chartTip &&
+        createPortal(
+          <div
+            className="fixed z-[9999] bg-slate-900/95 dark:bg-slate-800/95 text-white text-[11px] rounded-lg px-2.5 py-1.5 shadow-2xl border border-white/20 pointer-events-none backdrop-blur-md"
+            style={{ left: mousePos.x, top: mousePos.y - 14, transform: 'translate(-50%, -100%)' }}
+          >
+            <div className="font-bold">{chartTip.label}</div>
+            <div className="text-slate-200">{chartTip.value}</div>
+          </div>,
+          document.body
+        )}
       {loading && !analytics ? (
         <div className="p-8 text-center text-xs text-text-muted dark:text-slate-400">Loading MySQL analytics...</div>
       ) : analytics ? (
