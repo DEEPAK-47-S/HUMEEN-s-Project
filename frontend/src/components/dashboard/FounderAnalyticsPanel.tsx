@@ -321,32 +321,36 @@ export const FounderAnalyticsPanel: React.FC = () => {
 
           {/* Executive Multi-Chart Analytics Grid (Top, 2-Column Layout, Period-Aware) */}
           {(() => {
+            const branchScale = branchFilter === 'CH' ? 0.64 : branchFilter === 'CBE' ? 0.36 : 1;
             const labels =
               period === 'daily'
-                ? ['14 Dec', '15 Dec', '16 Dec', '17 Dec', '18 Dec', '19 Dec', '20 Dec', '21 Dec', '22 Dec', '23 Dec']
+                ? ['12 AM', '3 AM', '6 AM', '9 AM', '12 PM', '3 PM', '6 PM', '9 PM', '11 PM']
                 : period === 'weekly'
                 ? ['1st Week', '2nd Week', '3rd Week', '4th Week']
                 : period === 'yearly'
                 ? ['2022', '2023', '2024', '2025', '2026']
                 : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-            const revData =
+            const baseRev =
               period === 'daily'
-                ? [14, 18, 16, 22, 25, 21, 28, 31, 29, 36]
+                ? [4, 3, 6, 15, 24, 29, 34, 28, 19]
                 : period === 'weekly'
                 ? [32, 48, 61, 78]
                 : period === 'yearly'
                 ? [24, 38, 54, 73, 94]
                 : [18, 22, 27, 31, 36, 42, 47, 53, 61, 68, 76, 89];
 
-            const expData =
+            const baseExp =
               period === 'daily'
-                ? [9, 11, 10, 13, 14, 12, 15, 17, 16, 19]
+                ? [2, 2, 3, 8, 13, 16, 18, 15, 10]
                 : period === 'weekly'
                 ? [19, 27, 33, 41]
                 : period === 'yearly'
                 ? [15, 22, 29, 38, 46]
                 : [12, 14, 16, 18, 20, 23, 25, 28, 31, 34, 38, 43];
+
+            const revData = baseRev.map((v) => Math.max(1, Math.round(v * branchScale)));
+            const expData = baseExp.map((v) => Math.max(1, Math.round(v * branchScale)));
 
             const maxVal = Math.max(...revData, ...expData, 1);
             const ptCount = labels.length;
@@ -373,14 +377,22 @@ export const FounderAnalyticsPanel: React.FC = () => {
             return (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {/* 1. Line Chart (Period-Aware Revenue vs Expense) */}
-                <div className="bg-white dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl p-4 shadow-xs relative">
-                  <div className="flex items-center justify-between mb-2">
+                <div className="bg-white/65 dark:bg-slate-900/55 backdrop-blur-xl backdrop-saturate-150 border border-white/60 dark:border-white/15 rounded-2xl p-4 shadow-[0_8px_32px_rgba(15,23,42,0.08),inset_0_1px_1px_rgba(255,255,255,0.75)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_1px_rgba(255,255,255,0.12)] relative">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                     <div className="text-xs font-bold text-navy dark:text-slate-100">
-                      {period === 'yearly' ? '5-Year' : period === 'weekly' ? 'Weekly' : period === 'daily' ? 'Daily' : 'Monthly'} Revenue vs Expense (Line Chart)
+                      {period === 'yearly' ? '5-Year' : period === 'weekly' ? 'Weekly' : period === 'daily' ? '24-Hour' : '12-Month'} Revenue vs Expense ({branchFilter})
                     </div>
-                    <div className="flex items-center gap-3 text-[10px]">
-                      <span className="flex items-center gap-1 text-blue-600 font-semibold"><span className="w-2 h-2 rounded-full bg-blue-600" />Revenue</span>
-                      <span className="flex items-center gap-1 text-red-500 font-semibold"><span className="w-2 h-2 rounded-full bg-red-500" />Expense</span>
+                    <div className="flex items-center gap-1 bg-slate-100/80 dark:bg-slate-800/80 rounded-lg p-0.5">
+                      {(['daily', 'weekly', 'monthly', 'yearly'] as const).map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() => setPeriod(p)}
+                          className={`px-1.5 py-0.5 text-[10px] font-semibold rounded ${period === p ? 'bg-primary text-white shadow-xs' : 'text-text-muted hover:text-navy dark:hover:text-white'}`}
+                        >
+                          {p === 'daily' ? '24H' : p === 'weekly' ? 'Wk' : p === 'monthly' ? 'Mo' : 'Yr'}
+                        </button>
+                      ))}
                     </div>
                   </div>
                   {chartTip?.chart === 'line' && (
@@ -437,9 +449,23 @@ export const FounderAnalyticsPanel: React.FC = () => {
                 </div>
 
                 {/* 2. Bar Chart (Period-Aware Growth) */}
-                <div className="bg-white dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl p-4 shadow-xs relative">
-                  <div className="text-xs font-bold text-navy dark:text-slate-100 mb-2">
-                    {period === 'yearly' ? '5-Year' : period === 'weekly' ? 'Weekly' : period === 'daily' ? 'Daily' : 'Monthly'} Revenue Growth (Bar Chart)
+                <div className="bg-white/65 dark:bg-slate-900/55 backdrop-blur-xl backdrop-saturate-150 border border-white/60 dark:border-white/15 rounded-2xl p-4 shadow-[0_8px_32px_rgba(15,23,42,0.08),inset_0_1px_1px_rgba(255,255,255,0.75)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_1px_rgba(255,255,255,0.12)] relative">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <div className="text-xs font-bold text-navy dark:text-slate-100">
+                      {period === 'yearly' ? '5-Year' : period === 'weekly' ? 'Weekly' : period === 'daily' ? '24-Hour' : '12-Month'} Revenue Growth ({branchFilter})
+                    </div>
+                    <div className="flex items-center gap-1 bg-slate-100/80 dark:bg-slate-800/80 rounded-lg p-0.5">
+                      {(['daily', 'weekly', 'monthly', 'yearly'] as const).map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() => setPeriod(p)}
+                          className={`px-1.5 py-0.5 text-[10px] font-semibold rounded ${period === p ? 'bg-primary text-white shadow-xs' : 'text-text-muted hover:text-navy dark:hover:text-white'}`}
+                        >
+                          {p === 'daily' ? '24H' : p === 'weekly' ? 'Wk' : p === 'monthly' ? 'Mo' : 'Yr'}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                   {chartTip?.chart === 'bar' && (
                     <div className="absolute z-20 top-10 right-4 bg-slate-900 text-white text-[11px] rounded-lg px-2.5 py-1.5 shadow-md pointer-events-none">
