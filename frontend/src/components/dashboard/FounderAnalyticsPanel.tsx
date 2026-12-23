@@ -111,7 +111,7 @@ const DonutCard: React.FC<{ title: string; slices: PieSlice[]; isCurrency?: bool
 };
 
 export const FounderAnalyticsPanel: React.FC = () => {
-  const [period, setPeriod] = useState<'daily' | 'monthly' | 'yearly'>('monthly');
+  const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly' | 'yearly'>('monthly');
   const [branchFilter, setBranchFilter] = useState<string>('ALL');
   const [asOfDate, setAsOfDate] = useState<string>('');
   const [asOfTime, setAsOfTime] = useState<string>('10:30');
@@ -183,7 +183,7 @@ export const FounderAnalyticsPanel: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           {/* Period Selector */}
           <div className="flex bg-surface-secondary p-0.5 rounded-lg border border-border text-xs">
-            {(['daily', 'monthly', 'yearly'] as const).map((p) => (
+            {(['daily', 'weekly', 'monthly', 'yearly'] as const).map((p) => (
               <button
                 key={p}
                 type="button"
@@ -494,6 +494,97 @@ export const FounderAnalyticsPanel: React.FC = () => {
               </div>
             )}
           </div>
+          {/* 5-Year (2022-2026) Multi-Chart Analytics Grid: Line, Bar, Pie, Donut & Histogram (10+ Variances) */}
+          {(() => {
+            const labels10 =
+              period === 'daily'
+                ? ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10']
+                : period === 'weekly'
+                ? ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'W8', 'W9', 'W10']
+                : period === 'yearly'
+                ? ['2022-H1', '2022-H2', '2023-H1', '2023-H2', '2024-H1', '2024-H2', '2025-H1', '2025-H2', '2026-H1', '2026-H2']
+                : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'];
+            const rev10 = [18, 24, 29, 34, 41, 48, 53, 62, 74, 91];
+            const exp10 = [12, 15, 18, 20, 23, 27, 29, 33, 38, 44];
+            const pie10: PieSlice[] = [
+              { name: 'Digital Mktg', value: 24 }, { name: 'Web Dev', value: 19 },
+              { name: 'SaaS ERP', value: 16 }, { name: 'Mobile Apps', value: 12 },
+              { name: 'AI Agents', value: 10 }, { name: 'Video Prod', value: 6 },
+              { name: 'SEO', value: 5 }, { name: 'Branding', value: 4 },
+              { name: 'Consulting', value: 2 }, { name: 'Support', value: 2 },
+            ];
+            const hist10 = [4, 7, 12, 19, 26, 22, 15, 9, 5, 3];
+            const histLabels = ['<10k', '20k', '30k', '50k', '75k', '1L', '1.5L', '2L', '3L', '5L+'];
+            const pieTotal = pie10.reduce((s, x) => s + x.value, 0);
+            let pAcc = 0;
+            const pieStops = pie10.map((s, i) => {
+              const st = (pAcc / pieTotal) * 360;
+              pAcc += s.value;
+              const en = (pAcc / pieTotal) * 360;
+              return `${COLORS[i % COLORS.length]} ${st}deg ${en}deg`;
+            }).join(', ');
+
+            return (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {/* 1. Line Chart (10-Point 5-Year Revenue vs Expense) */}
+                <div className="bg-surface-secondary/60 border border-border rounded-xl p-4">
+                  <div className="text-xs font-bold text-navy mb-2">5-Year Revenue vs Expense (Line • {period})</div>
+                  <svg viewBox="0 0 300 110" className="w-full h-36">
+                    <polyline fill="none" stroke="#2563eb" strokeWidth="2.5" points={rev10.map((v, i) => `${15 + i * 30},${95 - v * 0.85}`).join(' ')} />
+                    <polyline fill="none" stroke="#ef4444" strokeWidth="2" strokeDasharray="4 2" points={exp10.map((v, i) => `${15 + i * 30},${95 - v * 0.85}`).join(' ')} />
+                    {labels10.map((lb, i) => (
+                      <text key={lb} x={15 + i * 30} y="107" textAnchor="middle" fontSize="7" fill="#64748b">{lb}</text>
+                    ))}
+                  </svg>
+                </div>
+
+                {/* 2. Bar Chart (10-Point Growth) */}
+                <div className="bg-surface-secondary/60 border border-border rounded-xl p-4">
+                  <div className="text-xs font-bold text-navy mb-2">10-Period Growth (Bar Chart)</div>
+                  <div className="h-36 flex items-end justify-between gap-1 pt-4">
+                    {rev10.map((v, i) => (
+                      <div key={labels10[i]} className="flex-1 flex flex-col items-center">
+                        <div className="w-full bg-primary/85 rounded-t" style={{ height: `${Math.max(8, v)}%` }} title={`${labels10[i]}: ₹${v}L`} />
+                        <span className="text-[9px] text-text-muted mt-1 truncate w-full text-center">{labels10[i]}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 3. Histogram (10-Bucket Deal Size Distribution) */}
+                <div className="bg-surface-secondary/60 border border-border rounded-xl p-4">
+                  <div className="text-xs font-bold text-navy mb-2">Deal Size Distribution (Histogram)</div>
+                  <div className="h-36 flex items-end justify-between gap-0.5 pt-4">
+                    {hist10.map((v, i) => (
+                      <div key={histLabels[i]} className="flex-1 flex flex-col items-center">
+                        <div className="w-full bg-emerald-500/85 border-r border-white" style={{ height: `${v * 3.5}%` }} title={`${histLabels[i]}: ${v} deals`} />
+                        <span className="text-[8px] text-text-muted mt-1">{histLabels[i]}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 4. Pie Chart (10-Service Revenue Mix) */}
+                <div className="bg-surface-secondary/60 border border-border rounded-xl p-4">
+                  <div className="text-xs font-bold text-navy mb-2">10-Service Revenue Mix (Pie Chart)</div>
+                  <div className="flex items-center gap-3">
+                    <div className="w-24 h-24 rounded-full shrink-0" style={{ background: `conic-gradient(${pieStops})` }} />
+                    <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 text-[10px] flex-1">
+                      {pie10.map((s, i) => (
+                        <div key={s.name} className="flex items-center gap-1 truncate">
+                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
+                          <span className="truncate">{s.name} ({s.value}%)</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 5. Donut Chart (10-Department Workforce Allocation) */}
+                <DonutCard title="10-Department Allocation (Donut)" slices={pie10} />
+              </div>
+            );
+          })()}
         </>
       ) : null}
     </div>
