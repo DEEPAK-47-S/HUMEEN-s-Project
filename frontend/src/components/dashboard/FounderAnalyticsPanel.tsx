@@ -130,6 +130,7 @@ export const FounderAnalyticsPanel: React.FC = () => {
   const [asOfTime, setAsOfTime] = useState<string>('10:30');
   const [hoveredTrendIdx, setHoveredTrendIdx] = useState<number | null>(null);
   const [chartTip, setChartTip] = useState<{ chart: string; label: string; value: string } | null>(null);
+  const [mousePos, setMousePos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [analytics, setAnalytics] = useState<FounderAnalyticsData | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
 
@@ -291,6 +292,15 @@ export const FounderAnalyticsPanel: React.FC = () => {
         </div>
       )}
 
+      {chartTip && (
+        <div
+          className="fixed z-50 bg-slate-900/95 dark:bg-slate-800/95 text-white text-[11px] rounded-lg px-2.5 py-1.5 shadow-xl border border-white/15 pointer-events-none backdrop-blur-md"
+          style={{ left: mousePos.x, top: mousePos.y - 12, transform: 'translate(-50%, -100%)' }}
+        >
+          <div className="font-bold">{chartTip.label}</div>
+          <div className="text-slate-200">{chartTip.value}</div>
+        </div>
+      )}
       {loading && !analytics ? (
         <div className="p-8 text-center text-xs text-text-muted dark:text-slate-400">Loading MySQL analytics...</div>
       ) : analytics ? (
@@ -375,7 +385,10 @@ export const FounderAnalyticsPanel: React.FC = () => {
             const pieTotal = pie10.reduce((s, x) => s + x.value, 0);
 
             return (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div
+                className="grid grid-cols-1 lg:grid-cols-2 gap-4"
+                onMouseMove={(e) => setMousePos({ x: e.clientX, y: e.clientY })}
+              >
                 {/* 1. Line Chart (Period-Aware Revenue vs Expense) */}
                 <div className="bg-white/65 dark:bg-slate-900/55 backdrop-blur-xl backdrop-saturate-150 border border-white/60 dark:border-white/15 rounded-2xl p-4 shadow-[0_8px_32px_rgba(15,23,42,0.08),inset_0_1px_1px_rgba(255,255,255,0.75)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_1px_rgba(255,255,255,0.12)] relative">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -492,14 +505,11 @@ export const FounderAnalyticsPanel: React.FC = () => {
                 </div>
 
                 {/* 3. Histogram (Deal Size Distribution) */}
-                <div className="bg-white dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl p-4 shadow-xs relative">
-                  <div className="text-xs font-bold text-navy dark:text-slate-100 mb-2">Deal Size Distribution (Histogram)</div>
-                  {chartTip?.chart === 'hist' && (
-                    <div className="absolute z-20 top-10 right-4 bg-slate-900 text-white text-[11px] rounded-lg px-2.5 py-1.5 shadow-md pointer-events-none">
-                      <div className="font-bold">{chartTip.label}</div>
-                      <div>{chartTip.value}</div>
-                    </div>
-                  )}
+                <div className="bg-white/65 dark:bg-slate-900/55 backdrop-blur-xl backdrop-saturate-150 border border-white/60 dark:border-white/15 rounded-2xl p-4 shadow-[0_8px_32px_rgba(15,23,42,0.08),inset_0_1px_1px_rgba(255,255,255,0.75)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_1px_rgba(255,255,255,0.12)] relative">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="text-xs font-bold text-navy dark:text-slate-100">Deal Size Distribution (Histogram)</div>
+                    <span className="text-[10px] text-text-muted">Ticket Value: ₹10k – ₹5L+</span>
+                  </div>
                   <div className="h-40 flex items-end justify-between gap-0.5 pt-4">
                     {histData.map((v, i) => {
                       const barPx = Math.max(12, Math.round((v / maxHist) * 110));
@@ -573,6 +583,46 @@ export const FounderAnalyticsPanel: React.FC = () => {
 
                 {/* 5. Donut Chart (10-Department Workforce Allocation) */}
                 <DonutCard title="10-Department Allocation (Donut Chart)" slices={pie10} />
+
+                {/* 6. 14th Chart: Client Retention & Net Margin (%) */}
+                <div className="bg-white/65 dark:bg-slate-900/55 backdrop-blur-xl backdrop-saturate-150 border border-white/60 dark:border-white/15 rounded-2xl p-4 shadow-[0_8px_32px_rgba(15,23,42,0.08),inset_0_1px_1px_rgba(255,255,255,0.75)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_1px_rgba(255,255,255,0.12)] relative">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="text-xs font-bold text-navy dark:text-slate-100">Client Retention & Net Margin (%)</div>
+                    <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">Avg 91.4% Retention</span>
+                  </div>
+                  <div className="space-y-2 mt-3">
+                    {[
+                      { name: 'Enterprise Retainers', pct: 94, margin: '42%' },
+                      { name: 'SaaS & ERP Subscriptions', pct: 92, margin: '51%' },
+                      { name: 'Digital Marketing', pct: 88, margin: '36%' },
+                      { name: 'Web & Mobile Projects', pct: 85, margin: '33%' },
+                    ].map((row) => (
+                      <div
+                        key={row.name}
+                        className="cursor-pointer"
+                        onMouseEnter={() =>
+                          setChartTip({
+                            chart: 'retention',
+                            label: row.name,
+                            value: `Retention: ${row.pct}% · Net Margin: ${row.margin}`,
+                          })
+                        }
+                        onMouseLeave={() => setChartTip(null)}
+                      >
+                        <div className="flex justify-between text-[11px] mb-1">
+                          <span className="font-medium text-navy dark:text-slate-200">{row.name}</span>
+                          <span className="font-bold text-emerald-600 dark:text-emerald-400">{row.pct}%</span>
+                        </div>
+                        <div className="w-full h-2 bg-slate-200/70 dark:bg-slate-800 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full"
+                            style={{ width: `${row.pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
             );
           })()}
