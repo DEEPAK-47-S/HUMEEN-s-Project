@@ -463,37 +463,6 @@ export const FounderAnalyticsPanel: React.FC = () => {
             />
           </div>
 
-          {/* Chronological Historical Timeline */}
-          <div className="bg-white border border-border rounded-xl p-4 shadow-xs">
-            <h3 className="text-xs font-bold text-navy mb-3">
-              Chronological Company Timeline ({analytics.timeline_events.length} events)
-            </h3>
-            {analytics.timeline_events.length === 0 ? (
-              <div className="py-6 text-center text-xs text-text-muted bg-surface-secondary rounded-lg">
-                Historical data unavailable for this period
-              </div>
-            ) : (
-              <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-                {analytics.timeline_events.map((ev) => (
-                  <div
-                    key={ev.id}
-                    className="flex items-start justify-between p-2.5 rounded-lg bg-surface-secondary border border-border/60 text-xs"
-                  >
-                    <div>
-                      <span className="font-bold text-navy">{ev.action}</span>
-                      <span className="text-text-muted ml-2">
-                        ({ev.entity_type}
-                        {ev.entity_id ? ` • ${ev.entity_id.slice(0, 8)}` : ''})
-                      </span>
-                    </div>
-                    <span className="text-[11px] text-text-subtle whitespace-nowrap ml-3">
-                      {ev.timestamp ? new Date(ev.timestamp).toLocaleString('en-IN') : ''}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
           {/* 5-Year (2022-2026) Multi-Chart Analytics Grid: Line, Bar, Pie, Donut & Histogram (10+ Variances) */}
           {(() => {
             const labels10 =
@@ -532,6 +501,16 @@ export const FounderAnalyticsPanel: React.FC = () => {
                   <svg viewBox="0 0 300 110" className="w-full h-36">
                     <polyline fill="none" stroke="#2563eb" strokeWidth="2.5" points={rev10.map((v, i) => `${15 + i * 30},${95 - v * 0.85}`).join(' ')} />
                     <polyline fill="none" stroke="#ef4444" strokeWidth="2" strokeDasharray="4 2" points={exp10.map((v, i) => `${15 + i * 30},${95 - v * 0.85}`).join(' ')} />
+                    {rev10.map((v, i) => (
+                      <circle key={`rev-${labels10[i]}`} cx={15 + i * 30} cy={95 - v * 0.85} r="3.5" fill="#2563eb" className="cursor-pointer">
+                        <title>{`${labels10[i]} Revenue Index: ${v}`}</title>
+                      </circle>
+                    ))}
+                    {exp10.map((v, i) => (
+                      <circle key={`exp-${labels10[i]}`} cx={15 + i * 30} cy={95 - v * 0.85} r="3" fill="#ef4444" className="cursor-pointer">
+                        <title>{`${labels10[i]} Expense Index: ${v}`}</title>
+                      </circle>
+                    ))}
                     {labels10.map((lb, i) => (
                       <text key={lb} x={15 + i * 30} y="107" textAnchor="middle" fontSize="7" fill="#64748b">{lb}</text>
                     ))}
