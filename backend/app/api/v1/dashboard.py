@@ -116,10 +116,10 @@ def get_founder_analytics(
     from app.models.support import SupportTicket
     from app.models.identity import AuditLog
 
+    branch_ids: Optional[List[str]] = None
     if branch_id and branch_id.upper() != "ALL":
-        b_match = db.query(Branch).filter((Branch.id == branch_id) | (Branch.code == branch_id.upper())).first()
-        if b_match:
-            branch_id = b_match.id
+        b_matches = db.query(Branch).filter((Branch.id == branch_id) | (Branch.code == branch_id.upper())).all()
+        branch_ids = [b.id for b in b_matches] if b_matches else [branch_id]
 
     as_of_dt: Optional[datetime] = None
     if as_of:
@@ -156,13 +156,13 @@ def get_founder_analytics(
         ticket_q = ticket_q.filter(SupportTicket.created_at <= as_of_dt)
         audit_q = audit_q.filter(AuditLog.created_at <= as_of_dt)
 
-    if branch_id and branch_id.upper() != "ALL":
-        inv_q = inv_q.filter(Invoice.branch_id == branch_id)
-        pay_q = pay_q.filter(Payment.branch_id == branch_id)
-        lead_q = lead_q.filter(Lead.branch_id == branch_id)
-        emp_q = emp_q.filter(Employee.branch_id == branch_id)
-        proj_q = proj_q.filter(Project.branch_id == branch_id)
-        ticket_q = ticket_q.filter(SupportTicket.branch_id == branch_id)
+    if branch_ids:
+        inv_q = inv_q.filter(Invoice.branch_id.in_(branch_ids))
+        pay_q = pay_q.filter(Payment.branch_id.in_(branch_ids))
+        lead_q = lead_q.filter(Lead.branch_id.in_(branch_ids))
+        emp_q = emp_q.filter(Employee.branch_id.in_(branch_ids))
+        proj_q = proj_q.filter(Project.branch_id.in_(branch_ids))
+        ticket_q = ticket_q.filter(SupportTicket.branch_id.in_(branch_ids))
 
     invoices = inv_q.all()
     payments = pay_q.all()
