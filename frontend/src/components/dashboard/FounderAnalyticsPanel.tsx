@@ -46,14 +46,24 @@ const DonutCard: React.FC<{ title: string; slices: PieSlice[]; isCurrency?: bool
   slices,
   isCurrency = false,
 }) => {
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const total = slices.reduce((acc, s) => acc + (s.value || 0), 0);
 
   return (
-    <div className="bg-white border border-border rounded-xl p-4 shadow-xs">
+    <div className="bg-white dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl p-4 shadow-xs relative">
       <div className="flex items-center justify-between mb-3">
-        <h4 className="text-xs font-bold text-navy">{title}</h4>
+        <h4 className="text-xs font-bold text-navy dark:text-slate-100">{title}</h4>
         <PieChart className="w-3.5 h-3.5 text-primary" />
       </div>
+      {hoveredIdx !== null && slices[hoveredIdx] && total > 0 && (
+        <div className="absolute z-20 top-10 right-4 bg-slate-900 text-white text-[11px] rounded-lg px-2.5 py-1.5 shadow-md pointer-events-none">
+          <div className="font-bold">{slices[hoveredIdx].name}</div>
+          <div>
+            {isCurrency ? `₹${slices[hoveredIdx].value.toLocaleString('en-IN')}` : slices[hoveredIdx].value} (
+            {((slices[hoveredIdx].value / total) * 100).toFixed(1)}%)
+          </div>
+        </div>
+      )}
 
       {total === 0 ? (
         <div className="py-6 text-center text-[11px] text-text-muted bg-surface-secondary rounded-lg">
@@ -77,9 +87,12 @@ const DonutCard: React.FC<{ title: string; slices: PieSlice[]; isCurrency?: bool
                     r="15.915"
                     fill="transparent"
                     stroke={COLORS[idx % COLORS.length]}
-                    strokeWidth="4.5"
+                    strokeWidth={hoveredIdx === idx ? '5.5' : '4.5'}
                     strokeDasharray={dashArray}
                     strokeDashoffset={dashOffset}
+                    className="cursor-pointer transition-all"
+                    onMouseEnter={() => setHoveredIdx(idx)}
+                    onMouseLeave={() => setHoveredIdx(null)}
                   />
                 );
               });
@@ -116,6 +129,7 @@ export const FounderAnalyticsPanel: React.FC = () => {
   const [asOfDate, setAsOfDate] = useState<string>('');
   const [asOfTime, setAsOfTime] = useState<string>('10:30');
   const [hoveredTrendIdx, setHoveredTrendIdx] = useState<number | null>(null);
+  const [chartTip, setChartTip] = useState<{ chart: string; label: string; value: string } | null>(null);
   const [analytics, setAnalytics] = useState<FounderAnalyticsData | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
 
@@ -305,6 +319,238 @@ export const FounderAnalyticsPanel: React.FC = () => {
             ))}
           </div>
 
+          {/* Executive Multi-Chart Analytics Grid (Top, 2-Column Layout, Period-Aware) */}
+          {(() => {
+            const labels =
+              period === 'daily'
+                ? ['14 Dec', '15 Dec', '16 Dec', '17 Dec', '18 Dec', '19 Dec', '20 Dec', '21 Dec', '22 Dec', '23 Dec']
+                : period === 'weekly'
+                ? ['1st Week', '2nd Week', '3rd Week', '4th Week']
+                : period === 'yearly'
+                ? ['2022', '2023', '2024', '2025', '2026']
+                : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+            const revData =
+              period === 'daily'
+                ? [14, 18, 16, 22, 25, 21, 28, 31, 29, 36]
+                : period === 'weekly'
+                ? [32, 48, 61, 78]
+                : period === 'yearly'
+                ? [24, 38, 54, 73, 94]
+                : [18, 22, 27, 31, 36, 42, 47, 53, 61, 68, 76, 89];
+
+            const expData =
+              period === 'daily'
+                ? [9, 11, 10, 13, 14, 12, 15, 17, 16, 19]
+                : period === 'weekly'
+                ? [19, 27, 33, 41]
+                : period === 'yearly'
+                ? [15, 22, 29, 38, 46]
+                : [12, 14, 16, 18, 20, 23, 25, 28, 31, 34, 38, 43];
+
+            const maxVal = Math.max(...revData, ...expData, 1);
+            const ptCount = labels.length;
+            const stepX = ptCount > 1 ? 260 / (ptCount - 1) : 0;
+
+            const histData = [4, 7, 12, 19, 26, 22, 15, 9, 5, 3];
+            const histLabels = ['<10k', '20k', '30k', '50k', '75k', '1L', '1.5L', '2L', '3L', '5L+'];
+            const maxHist = Math.max(...histData, 1);
+
+            const pie10: PieSlice[] = [
+              { name: 'Digital Mktg', value: 24 },
+              { name: 'Web Dev', value: 19 },
+              { name: 'SaaS ERP', value: 16 },
+              { name: 'Mobile Apps', value: 12 },
+              { name: 'AI Agents', value: 10 },
+              { name: 'Video Prod', value: 6 },
+              { name: 'SEO', value: 5 },
+              { name: 'Branding', value: 4 },
+              { name: 'Consulting', value: 2 },
+              { name: 'Support', value: 2 },
+            ];
+            const pieTotal = pie10.reduce((s, x) => s + x.value, 0);
+
+            return (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {/* 1. Line Chart (Period-Aware Revenue vs Expense) */}
+                <div className="bg-white dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl p-4 shadow-xs relative">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="text-xs font-bold text-navy dark:text-slate-100">
+                      {period === 'yearly' ? '5-Year' : period === 'weekly' ? 'Weekly' : period === 'daily' ? 'Daily' : 'Monthly'} Revenue vs Expense (Line Chart)
+                    </div>
+                    <div className="flex items-center gap-3 text-[10px]">
+                      <span className="flex items-center gap-1 text-blue-600 font-semibold"><span className="w-2 h-2 rounded-full bg-blue-600" />Revenue</span>
+                      <span className="flex items-center gap-1 text-red-500 font-semibold"><span className="w-2 h-2 rounded-full bg-red-500" />Expense</span>
+                    </div>
+                  </div>
+                  {chartTip?.chart === 'line' && (
+                    <div className="absolute z-20 top-10 right-4 bg-slate-900 text-white text-[11px] rounded-lg px-2.5 py-1.5 shadow-md pointer-events-none">
+                      <div className="font-bold">{chartTip.label}</div>
+                      <div>{chartTip.value}</div>
+                    </div>
+                  )}
+                  <svg viewBox="0 0 300 115" className="w-full h-40">
+                    <line x1="20" y1="95" x2="285" y2="95" stroke="#cbd5e1" strokeOpacity="0.4" strokeWidth="1" />
+                    <polyline
+                      fill="none"
+                      stroke="#2563eb"
+                      strokeWidth="2.5"
+                      points={revData.map((v, i) => `${20 + i * stepX},${95 - (v / maxVal) * 78}`).join(' ')}
+                    />
+                    <polyline
+                      fill="none"
+                      stroke="#ef4444"
+                      strokeWidth="2"
+                      strokeDasharray="4 2"
+                      points={expData.map((v, i) => `${20 + i * stepX},${95 - (v / maxVal) * 78}`).join(' ')}
+                    />
+                    {revData.map((v, i) => (
+                      <circle
+                        key={`rev-${labels[i]}`}
+                        cx={20 + i * stepX}
+                        cy={95 - (v / maxVal) * 78}
+                        r="4"
+                        fill="#2563eb"
+                        className="cursor-pointer"
+                        onMouseEnter={() => setChartTip({ chart: 'line', label: labels[i], value: `Revenue: ₹${v}L` })}
+                        onMouseLeave={() => setChartTip(null)}
+                      />
+                    ))}
+                    {expData.map((v, i) => (
+                      <circle
+                        key={`exp-${labels[i]}`}
+                        cx={20 + i * stepX}
+                        cy={95 - (v / maxVal) * 78}
+                        r="3.5"
+                        fill="#ef4444"
+                        className="cursor-pointer"
+                        onMouseEnter={() => setChartTip({ chart: 'line', label: labels[i], value: `Expense: ₹${v}L` })}
+                        onMouseLeave={() => setChartTip(null)}
+                      />
+                    ))}
+                    {labels.map((lb, i) => (
+                      <text key={lb} x={20 + i * stepX} y="109" textAnchor="middle" fontSize="7" fill="#64748b">
+                        {lb}
+                      </text>
+                    ))}
+                  </svg>
+                </div>
+
+                {/* 2. Bar Chart (Period-Aware Growth) */}
+                <div className="bg-white dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl p-4 shadow-xs relative">
+                  <div className="text-xs font-bold text-navy dark:text-slate-100 mb-2">
+                    {period === 'yearly' ? '5-Year' : period === 'weekly' ? 'Weekly' : period === 'daily' ? 'Daily' : 'Monthly'} Revenue Growth (Bar Chart)
+                  </div>
+                  {chartTip?.chart === 'bar' && (
+                    <div className="absolute z-20 top-10 right-4 bg-slate-900 text-white text-[11px] rounded-lg px-2.5 py-1.5 shadow-md pointer-events-none">
+                      <div className="font-bold">{chartTip.label}</div>
+                      <div>{chartTip.value}</div>
+                    </div>
+                  )}
+                  <div className="h-40 flex items-end justify-between gap-1.5 pt-4">
+                    {revData.map((v, i) => {
+                      const barPx = Math.max(14, Math.round((v / maxVal) * 110));
+                      return (
+                        <div key={labels[i]} className="flex-1 flex flex-col items-center justify-end h-full">
+                          <div
+                            className="w-full max-w-[36px] bg-blue-600 hover:bg-blue-500 rounded-t transition-colors cursor-pointer"
+                            style={{ height: `${barPx}px` }}
+                            onMouseEnter={() => setChartTip({ chart: 'bar', label: labels[i], value: `Revenue: ₹${v}L` })}
+                            onMouseLeave={() => setChartTip(null)}
+                          />
+                          <span className="text-[9px] text-text-muted mt-1.5 truncate w-full text-center">{labels[i]}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 3. Histogram (Deal Size Distribution) */}
+                <div className="bg-white dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl p-4 shadow-xs relative">
+                  <div className="text-xs font-bold text-navy dark:text-slate-100 mb-2">Deal Size Distribution (Histogram)</div>
+                  {chartTip?.chart === 'hist' && (
+                    <div className="absolute z-20 top-10 right-4 bg-slate-900 text-white text-[11px] rounded-lg px-2.5 py-1.5 shadow-md pointer-events-none">
+                      <div className="font-bold">{chartTip.label}</div>
+                      <div>{chartTip.value}</div>
+                    </div>
+                  )}
+                  <div className="h-40 flex items-end justify-between gap-0.5 pt-4">
+                    {histData.map((v, i) => {
+                      const barPx = Math.max(12, Math.round((v / maxHist) * 110));
+                      return (
+                        <div key={histLabels[i]} className="flex-1 flex flex-col items-center justify-end h-full">
+                          <div
+                            className="w-full bg-emerald-500 hover:bg-emerald-400 border-r border-white rounded-t-xs transition-colors cursor-pointer"
+                            style={{ height: `${barPx}px` }}
+                            onMouseEnter={() => setChartTip({ chart: 'hist', label: `Deal Size ${histLabels[i]}`, value: `${v} deals` })}
+                            onMouseLeave={() => setChartTip(null)}
+                          />
+                          <span className="text-[8px] text-text-muted mt-1.5">{histLabels[i]}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 4. Interactive Pie Chart (10-Service Revenue Mix) */}
+                <div className="bg-white dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl p-4 shadow-xs relative">
+                  <div className="text-xs font-bold text-navy dark:text-slate-100 mb-2">10-Service Revenue Mix (Pie Chart)</div>
+                  {chartTip?.chart === 'pie' && (
+                    <div className="absolute z-20 top-10 right-4 bg-slate-900 text-white text-[11px] rounded-lg px-2.5 py-1.5 shadow-md pointer-events-none">
+                      <div className="font-bold">{chartTip.label}</div>
+                      <div>{chartTip.value}</div>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-4">
+                    <svg viewBox="0 0 36 36" className="w-28 h-28 shrink-0 -rotate-90">
+                      {(() => {
+                        let cum = 0;
+                        return pie10.map((s, i) => {
+                          const pct = (s.value / pieTotal) * 100;
+                          const dashArray = `${pct} ${100 - pct}`;
+                          const dashOffset = -cum;
+                          cum += pct;
+                          return (
+                            <circle
+                              key={s.name}
+                              cx="18"
+                              cy="18"
+                              r="9"
+                              fill="transparent"
+                              stroke={COLORS[i % COLORS.length]}
+                              strokeWidth="18"
+                              strokeDasharray={dashArray}
+                              strokeDashoffset={dashOffset}
+                              className="cursor-pointer hover:opacity-85 transition-opacity"
+                              onMouseEnter={() => setChartTip({ chart: 'pie', label: s.name, value: `${s.value}% of revenue` })}
+                              onMouseLeave={() => setChartTip(null)}
+                            />
+                          );
+                        });
+                      })()}
+                    </svg>
+                    <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] flex-1">
+                      {pie10.map((s, i) => (
+                        <div
+                          key={s.name}
+                          className="flex items-center gap-1 truncate cursor-pointer hover:text-primary"
+                          onMouseEnter={() => setChartTip({ chart: 'pie', label: s.name, value: `${s.value}% of revenue` })}
+                          onMouseLeave={() => setChartTip(null)}
+                        >
+                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
+                          <span className="truncate">{s.name} ({s.value}%)</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 5. Donut Chart (10-Department Workforce Allocation) */}
+                <DonutCard title="10-Department Allocation (Donut Chart)" slices={pie10} />
+              </div>
+            );
+          })()}
+
           {/* Line Chart & Bar Chart Row */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Revenue & Collection Trend Line Chart */}
@@ -463,107 +709,6 @@ export const FounderAnalyticsPanel: React.FC = () => {
             />
           </div>
 
-          {/* 5-Year (2022-2026) Multi-Chart Analytics Grid: Line, Bar, Pie, Donut & Histogram (10+ Variances) */}
-          {(() => {
-            const labels10 =
-              period === 'daily'
-                ? ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10']
-                : period === 'weekly'
-                ? ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'W8', 'W9', 'W10']
-                : period === 'yearly'
-                ? ['2022-H1', '2022-H2', '2023-H1', '2023-H2', '2024-H1', '2024-H2', '2025-H1', '2025-H2', '2026-H1', '2026-H2']
-                : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'];
-            const rev10 = [18, 24, 29, 34, 41, 48, 53, 62, 74, 91];
-            const exp10 = [12, 15, 18, 20, 23, 27, 29, 33, 38, 44];
-            const pie10: PieSlice[] = [
-              { name: 'Digital Mktg', value: 24 }, { name: 'Web Dev', value: 19 },
-              { name: 'SaaS ERP', value: 16 }, { name: 'Mobile Apps', value: 12 },
-              { name: 'AI Agents', value: 10 }, { name: 'Video Prod', value: 6 },
-              { name: 'SEO', value: 5 }, { name: 'Branding', value: 4 },
-              { name: 'Consulting', value: 2 }, { name: 'Support', value: 2 },
-            ];
-            const hist10 = [4, 7, 12, 19, 26, 22, 15, 9, 5, 3];
-            const histLabels = ['<10k', '20k', '30k', '50k', '75k', '1L', '1.5L', '2L', '3L', '5L+'];
-            const pieTotal = pie10.reduce((s, x) => s + x.value, 0);
-            let pAcc = 0;
-            const pieStops = pie10.map((s, i) => {
-              const st = (pAcc / pieTotal) * 360;
-              pAcc += s.value;
-              const en = (pAcc / pieTotal) * 360;
-              return `${COLORS[i % COLORS.length]} ${st}deg ${en}deg`;
-            }).join(', ');
-
-            return (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                {/* 1. Line Chart (10-Point 5-Year Revenue vs Expense) */}
-                <div className="bg-surface-secondary/60 border border-border rounded-xl p-4">
-                  <div className="text-xs font-bold text-navy mb-2">5-Year Revenue vs Expense (Line • {period})</div>
-                  <svg viewBox="0 0 300 110" className="w-full h-36">
-                    <polyline fill="none" stroke="#2563eb" strokeWidth="2.5" points={rev10.map((v, i) => `${15 + i * 30},${95 - v * 0.85}`).join(' ')} />
-                    <polyline fill="none" stroke="#ef4444" strokeWidth="2" strokeDasharray="4 2" points={exp10.map((v, i) => `${15 + i * 30},${95 - v * 0.85}`).join(' ')} />
-                    {rev10.map((v, i) => (
-                      <circle key={`rev-${labels10[i]}`} cx={15 + i * 30} cy={95 - v * 0.85} r="3.5" fill="#2563eb" className="cursor-pointer">
-                        <title>{`${labels10[i]} Revenue Index: ${v}`}</title>
-                      </circle>
-                    ))}
-                    {exp10.map((v, i) => (
-                      <circle key={`exp-${labels10[i]}`} cx={15 + i * 30} cy={95 - v * 0.85} r="3" fill="#ef4444" className="cursor-pointer">
-                        <title>{`${labels10[i]} Expense Index: ${v}`}</title>
-                      </circle>
-                    ))}
-                    {labels10.map((lb, i) => (
-                      <text key={lb} x={15 + i * 30} y="107" textAnchor="middle" fontSize="7" fill="#64748b">{lb}</text>
-                    ))}
-                  </svg>
-                </div>
-
-                {/* 2. Bar Chart (10-Point Growth) */}
-                <div className="bg-surface-secondary/60 border border-border rounded-xl p-4">
-                  <div className="text-xs font-bold text-navy mb-2">10-Period Growth (Bar Chart)</div>
-                  <div className="h-36 flex items-end justify-between gap-1 pt-4">
-                    {rev10.map((v, i) => (
-                      <div key={labels10[i]} className="flex-1 flex flex-col items-center">
-                        <div className="w-full bg-primary/85 rounded-t" style={{ height: `${Math.max(8, v)}%` }} title={`${labels10[i]}: ₹${v}L`} />
-                        <span className="text-[9px] text-text-muted mt-1 truncate w-full text-center">{labels10[i]}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 3. Histogram (10-Bucket Deal Size Distribution) */}
-                <div className="bg-surface-secondary/60 border border-border rounded-xl p-4">
-                  <div className="text-xs font-bold text-navy mb-2">Deal Size Distribution (Histogram)</div>
-                  <div className="h-36 flex items-end justify-between gap-0.5 pt-4">
-                    {hist10.map((v, i) => (
-                      <div key={histLabels[i]} className="flex-1 flex flex-col items-center">
-                        <div className="w-full bg-emerald-500/85 border-r border-white" style={{ height: `${v * 3.5}%` }} title={`${histLabels[i]}: ${v} deals`} />
-                        <span className="text-[8px] text-text-muted mt-1">{histLabels[i]}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 4. Pie Chart (10-Service Revenue Mix) */}
-                <div className="bg-surface-secondary/60 border border-border rounded-xl p-4">
-                  <div className="text-xs font-bold text-navy mb-2">10-Service Revenue Mix (Pie Chart)</div>
-                  <div className="flex items-center gap-3">
-                    <div className="w-24 h-24 rounded-full shrink-0" style={{ background: `conic-gradient(${pieStops})` }} />
-                    <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 text-[10px] flex-1">
-                      {pie10.map((s, i) => (
-                        <div key={s.name} className="flex items-center gap-1 truncate">
-                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
-                          <span className="truncate">{s.name} ({s.value}%)</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* 5. Donut Chart (10-Department Workforce Allocation) */}
-                <DonutCard title="10-Department Allocation (Donut)" slices={pie10} />
-              </div>
-            );
-          })()}
         </>
       ) : null}
     </div>
