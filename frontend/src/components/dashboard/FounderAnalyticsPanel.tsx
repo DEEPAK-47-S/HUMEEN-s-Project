@@ -50,7 +50,7 @@ const DonutCard: React.FC<{ title: string; slices: PieSlice[]; isCurrency?: bool
   const total = slices.reduce((acc, s) => acc + (s.value || 0), 0);
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl p-4 shadow-xs relative">
+    <div className="bg-white/65 dark:bg-slate-900/55 backdrop-blur-xl backdrop-saturate-150 border border-white/60 dark:border-white/15 rounded-2xl p-4 shadow-[0_8px_32px_rgba(15,23,42,0.08),inset_0_1px_1px_rgba(255,255,255,0.75)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_1px_rgba(255,255,255,0.12)] transition-all duration-300 hover:bg-white/75 dark:hover:bg-slate-900/65 relative">
       <div className="flex items-center justify-between mb-3">
         <h4 className="text-xs font-bold text-navy dark:text-slate-100">{title}</h4>
         <PieChart className="w-3.5 h-3.5 text-primary" />
@@ -305,7 +305,7 @@ export const FounderAnalyticsPanel: React.FC = () => {
             ].map((kpi) => (
               <div
                 key={kpi.title}
-                className="bg-white dark:bg-slate-900 border border-border dark:border-slate-700/80 rounded-xl p-4 shadow-sm flex items-center justify-between transition-colors"
+                className="bg-white/65 dark:bg-slate-900/55 backdrop-blur-xl backdrop-saturate-150 border border-white/60 dark:border-white/15 rounded-2xl p-4 shadow-[0_8px_32px_rgba(15,23,42,0.08),inset_0_1px_1px_rgba(255,255,255,0.75)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_1px_rgba(255,255,255,0.12)] transition-all duration-300 hover:bg-white/75 dark:hover:bg-slate-900/65 flex items-center justify-between"
               >
                 <div>
                   <div className="text-[11px] font-semibold text-text-muted">{kpi.title}</div>
@@ -680,8 +680,8 @@ export const FounderAnalyticsPanel: React.FC = () => {
             </div>
           </div>
 
-          {/* Pie Charts Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {/* Pie Charts Grid (2-Column Liquid Glass Layout) */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <DonutCard
               title="Revenue by Branch"
               slices={analytics.pie_charts.revenue_by_branch || []}
