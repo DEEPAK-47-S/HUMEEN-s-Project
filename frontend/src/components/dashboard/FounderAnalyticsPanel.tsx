@@ -47,18 +47,25 @@ const DonutCard: React.FC<{ title: string; slices: PieSlice[]; isCurrency?: bool
   isCurrency = false,
 }) => {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [donutPos, setDonutPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const total = slices.reduce((acc, s) => acc + (s.value || 0), 0);
 
   return (
-    <div className="bg-white/65 dark:bg-slate-900/55 backdrop-blur-xl backdrop-saturate-150 border border-white/60 dark:border-white/15 rounded-2xl p-4 shadow-[0_8px_32px_rgba(15,23,42,0.08),inset_0_1px_1px_rgba(255,255,255,0.75)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_1px_rgba(255,255,255,0.12)] transition-all duration-300 hover:bg-white/75 dark:hover:bg-slate-900/65 relative">
+    <div
+      className="bg-white/65 dark:bg-slate-900/55 backdrop-blur-xl backdrop-saturate-150 border border-white/60 dark:border-white/15 rounded-2xl p-4 shadow-[0_8px_32px_rgba(15,23,42,0.08),inset_0_1px_1px_rgba(255,255,255,0.75)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_1px_rgba(255,255,255,0.12)] transition-all duration-300 hover:bg-white/75 dark:hover:bg-slate-900/65 relative"
+      onMouseMove={(e) => setDonutPos({ x: e.clientX, y: e.clientY })}
+    >
       <div className="flex items-center justify-between mb-3">
         <h4 className="text-xs font-bold text-navy dark:text-slate-100">{title}</h4>
         <PieChart className="w-3.5 h-3.5 text-primary" />
       </div>
       {hoveredIdx !== null && slices[hoveredIdx] && total > 0 && (
-        <div className="absolute z-20 top-10 right-4 bg-slate-900 text-white text-[11px] rounded-lg px-2.5 py-1.5 shadow-md pointer-events-none">
+        <div
+          className="fixed z-50 bg-slate-900/95 dark:bg-slate-800/95 text-white text-[11px] rounded-lg px-2.5 py-1.5 shadow-xl border border-white/15 pointer-events-none backdrop-blur-md"
+          style={{ left: donutPos.x, top: donutPos.y - 12, transform: 'translate(-50%, -100%)' }}
+        >
           <div className="font-bold">{slices[hoveredIdx].name}</div>
-          <div>
+          <div className="text-slate-200">
             {isCurrency ? `₹${slices[hoveredIdx].value.toLocaleString('en-IN')}` : slices[hoveredIdx].value} (
             {((slices[hoveredIdx].value / total) * 100).toFixed(1)}%)
           </div>
@@ -408,12 +415,6 @@ export const FounderAnalyticsPanel: React.FC = () => {
                       ))}
                     </div>
                   </div>
-                  {chartTip?.chart === 'line' && (
-                    <div className="absolute z-20 top-10 right-4 bg-slate-900 text-white text-[11px] rounded-lg px-2.5 py-1.5 shadow-md pointer-events-none">
-                      <div className="font-bold">{chartTip.label}</div>
-                      <div>{chartTip.value}</div>
-                    </div>
-                  )}
                   <svg viewBox="0 0 300 115" className="w-full h-40">
                     <line x1="20" y1="95" x2="285" y2="95" stroke="#cbd5e1" strokeOpacity="0.4" strokeWidth="1" />
                     <polyline
@@ -480,12 +481,6 @@ export const FounderAnalyticsPanel: React.FC = () => {
                       ))}
                     </div>
                   </div>
-                  {chartTip?.chart === 'bar' && (
-                    <div className="absolute z-20 top-10 right-4 bg-slate-900 text-white text-[11px] rounded-lg px-2.5 py-1.5 shadow-md pointer-events-none">
-                      <div className="font-bold">{chartTip.label}</div>
-                      <div>{chartTip.value}</div>
-                    </div>
-                  )}
                   <div className="h-40 flex items-end justify-between gap-1.5 pt-4">
                     {revData.map((v, i) => {
                       const barPx = Math.max(14, Math.round((v / maxVal) * 110));
@@ -531,12 +526,6 @@ export const FounderAnalyticsPanel: React.FC = () => {
                 {/* 4. Interactive Pie Chart (10-Service Revenue Mix) */}
                 <div className="bg-white dark:bg-slate-900 border border-border dark:border-slate-700 rounded-xl p-4 shadow-xs relative">
                   <div className="text-xs font-bold text-navy dark:text-slate-100 mb-2">10-Service Revenue Mix (Pie Chart)</div>
-                  {chartTip?.chart === 'pie' && (
-                    <div className="absolute z-20 top-10 right-4 bg-slate-900 text-white text-[11px] rounded-lg px-2.5 py-1.5 shadow-md pointer-events-none">
-                      <div className="font-bold">{chartTip.label}</div>
-                      <div>{chartTip.value}</div>
-                    </div>
-                  )}
                   <div className="flex items-center gap-4">
                     <svg viewBox="0 0 36 36" className="w-28 h-28 shrink-0 -rotate-90">
                       {(() => {

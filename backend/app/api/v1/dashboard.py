@@ -95,7 +95,7 @@ def get_dashboard_overview(
 
 @router.get("/founder-analytics", summary="Exclusive Founder Daily/Monthly/Yearly & Historical As-Of Analytics")
 def get_founder_analytics(
-    period: str = Query("monthly", pattern="^(daily|monthly|yearly)$"),
+    period: str = Query("monthly", pattern="^(daily|weekly|monthly|yearly)$"),
     branch_id: Optional[str] = Query(None),
     start_date: Optional[date] = Query(None),
     end_date: Optional[date] = Query(None),
@@ -116,6 +116,11 @@ def get_founder_analytics(
     from app.models.support import SupportTicket
     from app.models.identity import AuditLog
 
+    if branch_id and branch_id.upper() != "ALL":
+        b_match = db.query(Branch).filter((Branch.id == branch_id) | (Branch.code == branch_id.upper())).first()
+        if b_match:
+            branch_id = b_match.id
+
     as_of_dt: Optional[datetime] = None
     if as_of:
         try:
@@ -129,10 +134,12 @@ def get_founder_analytics(
     if not start_date:
         if period == "daily":
             start_date = end_date - timedelta(days=30)
+        elif period == "weekly":
+            start_date = end_date - timedelta(days=28)
         elif period == "monthly":
             start_date = end_date - timedelta(days=365)
         else:
-            start_date = end_date - timedelta(days=365 * 3)
+            start_date = end_date - timedelta(days=365 * 5)
 
     inv_q = db.query(Invoice).filter(Invoice.issue_date >= start_date, Invoice.issue_date <= end_date)
     pay_q = db.query(Payment).filter(Payment.payment_date >= start_date, Payment.payment_date <= end_date)
