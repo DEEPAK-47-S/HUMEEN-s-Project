@@ -85,17 +85,17 @@ const ProtectedLayout: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
   return (
     <div className="h-screen flex flex-col bg-surface-secondary text-text-main antialiased selection:bg-blue-100 selection:text-primary overflow-hidden relative">
-      {/* Realistic Slow Light-Black Wave Background (Edgeless Soft Blur) */}
+      {/* Realistic Slow Wave Background (Light-Black in Light Mode, Luminous Aurora in Dark Mode) */}
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden opacity-90 dark:opacity-100 blur-2xl">
         <svg viewBox="0 0 1440 320" preserveAspectRatio="none" className="humeen-wave-layer-1 absolute bottom-0 left-0 w-[200%] h-[58%]">
           <path
-            fill="rgba(15, 23, 42, 0.22)"
+            className="fill-slate-900/20 dark:fill-indigo-500/25"
             d="M0,160L60,176C120,192,240,224,360,213.3C480,203,600,149,720,138.7C840,128,960,160,1080,181.3C1200,203,1320,213,1380,218.7L1440,224L1440,320L0,320Z"
           />
         </svg>
         <svg viewBox="0 0 1440 320" preserveAspectRatio="none" className="humeen-wave-layer-2 absolute top-10 left-0 w-[200%] h-[48%]">
           <path
-            fill="rgba(30, 41, 59, 0.16)"
+            className="fill-slate-800/15 dark:fill-cyan-500/20"
             d="M0,96L80,117.3C160,139,320,181,480,186.7C640,192,800,160,960,133.3C1120,107,1280,85,1360,74.7L1440,64L1440,0L0,0Z"
           />
         </svg>
