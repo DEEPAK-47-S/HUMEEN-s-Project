@@ -91,7 +91,7 @@ export const Sidebar: React.FC = () => {
 
   return (
     <aside 
-      className={`hidden md:flex flex-col bg-white border-r border-border h-full transition-all duration-200 z-20 flex-shrink-0 select-none ${
+      className={`hidden md:flex flex-col bg-white/60 dark:bg-slate-900/55 backdrop-blur-xl backdrop-saturate-150 border-r border-white/50 dark:border-white/15 shadow-[4px_0_24px_rgba(15,23,42,0.04)] h-full transition-all duration-200 z-20 flex-shrink-0 select-none ${
         collapsed ? 'w-20' : 'w-64'
       }`}
     >
@@ -130,10 +130,10 @@ export const Sidebar: React.FC = () => {
                 end={item.path === '/' || item.path === '/founder'}
                 title={collapsed ? item.label : undefined}
                 className={({ isActive }) =>
-                  `flex items-center space-x-3 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                  `flex items-center space-x-3 px-3 py-2 rounded-xl text-xs font-medium transition-all ${
                     isActive
-                      ? 'bg-primary text-white shadow-xs font-semibold'
-                      : 'text-text-muted hover:text-text-main hover:bg-surface-secondary'
+                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/20 font-semibold'
+                      : 'text-text-muted hover:text-text-main hover:bg-white/70 dark:hover:bg-white/10'
                   } ${collapsed ? 'justify-center px-0' : ''}`
                 }
               >
