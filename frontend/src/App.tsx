@@ -84,7 +84,23 @@ const ProtectedLayout: React.FC<{ children: React.ReactNode }> = ({ children }) 
   }
 
   return (
-    <div className="h-screen flex flex-col bg-surface-secondary text-text-main antialiased selection:bg-blue-100 selection:text-primary overflow-hidden">
+    <div className="h-screen flex flex-col bg-surface-secondary text-text-main antialiased selection:bg-blue-100 selection:text-primary overflow-hidden relative">
+      {/* Realistic Slow Light-Black Wave Background */}
+      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden opacity-70 dark:opacity-90">
+        <svg viewBox="0 0 1440 320" preserveAspectRatio="none" className="humeen-wave-layer-1 absolute bottom-0 left-0 w-[200%] h-[55%]">
+          <path
+            fill="rgba(15, 23, 42, 0.08)"
+            d="M0,160L60,176C120,192,240,224,360,213.3C480,203,600,149,720,138.7C840,128,960,160,1080,181.3C1200,203,1320,213,1380,218.7L1440,224L1440,320L0,320Z"
+          />
+        </svg>
+        <svg viewBox="0 0 1440 320" preserveAspectRatio="none" className="humeen-wave-layer-2 absolute top-10 left-0 w-[200%] h-[45%]">
+          <path
+            fill="rgba(30, 41, 59, 0.06)"
+            d="M0,96L80,117.3C160,139,320,181,480,186.7C640,192,800,160,960,133.3C1120,107,1280,85,1360,74.7L1440,64L1440,0L0,0Z"
+          />
+        </svg>
+      </div>
+      <div className="relative z-10 flex flex-col flex-1 overflow-hidden">
       <Navbar />
       <div className="flex flex-1 overflow-hidden relative">
         <Sidebar />
@@ -93,6 +109,7 @@ const ProtectedLayout: React.FC<{ children: React.ReactNode }> = ({ children }) 
             {children}
           </ErrorBoundary>
         </main>
+      </div>
       </div>
       <MobileNav />
     </div>
