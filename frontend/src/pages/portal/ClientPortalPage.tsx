@@ -20,26 +20,29 @@ export const ClientPortalPage: React.FC = () => {
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const toArray = (v: any): any[] =>
+    Array.isArray(v) ? v : Array.isArray(v?.items) ? v.items : Array.isArray(v?.data) ? v.data : [];
+
   const loadPortalData = async () => {
     setLoading(true);
     try {
-      const projRes = await api.get<any[]>('/projects');
-      const list = projRes.data || [];
+      const projRes = await api.get<any>('/projects');
+      const list = toArray(projRes.data);
       setProjects(list);
       const taskMap: Record<string, any[]> = {};
       await Promise.all(
         list.slice(0, 5).map(async (p) => {
-          const tRes = await api.get<any[]>(`/projects/${p.id}/tasks`).catch(() => ({ data: [] }));
-          taskMap[p.id] = tRes.data || [];
+          const tRes = await api.get<any>(`/projects/${p.id}/tasks`).catch(() => ({ data: [] }));
+          taskMap[p.id] = toArray(tRes.data);
         })
       );
       setTasksByProj(taskMap);
       const [invRes, tickRes] = await Promise.all([
-        api.get<any[]>('/finance/portal/my-invoices').catch(() => ({ data: [] })),
-        api.get<any[]>('/support/tickets').catch(() => ({ data: [] })),
+        api.get<any>('/finance/portal/my-invoices').catch(() => ({ data: [] })),
+        api.get<any>('/support/tickets').catch(() => ({ data: [] })),
       ]);
-      setInvoices(invRes.data || []);
-      setTickets(tickRes.data || []);
+      setInvoices(toArray(invRes.data));
+      setTickets(toArray(tickRes.data));
     } catch (err: any) {
       setBanner({ type: 'error', msg: extractErrorMessage(err, 'Failed to load client portal') });
     } finally {
