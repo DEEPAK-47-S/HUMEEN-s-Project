@@ -86,10 +86,10 @@ export const LoginPage: React.FC = () => {
               />
             );
           })}
-          <div className="absolute inset-0 bg-slate-950/45" />
+          <div className="absolute inset-0 bg-slate-950/15" />
         </div>
         {/* Left Panel (60% on Desktop, Compact Header on Mobile) */}
-        <div className="relative z-10 w-full lg:w-3/5 flex flex-col items-center justify-center px-5 py-6 sm:px-8 sm:py-10 lg:py-0 bg-slate-950/30">
+        <div className="relative z-10 w-full lg:w-3/5 flex flex-col items-center justify-center px-5 py-6 sm:px-8 sm:py-10 lg:py-0">
           <div className="flex flex-col items-center text-center max-w-md lg:-mt-16">
             <div className="inline-flex items-center space-x-3 sm:space-x-4 mb-2 sm:mb-4">
               <img
@@ -127,37 +127,39 @@ export const LoginPage: React.FC = () => {
 
             <form className="mt-7 space-y-5" onSubmit={handleLogin}>
               <div>
-                <label className="block text-xs font-medium text-slate-200 mb-2">
+                <label className="block text-xs font-medium text-white/90 mb-2">
                   Username / Login ID
                 </label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="block w-full px-4 py-3 text-xs bg-white/5 border border-white/25 rounded-md text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-white/40 focus:border-white/50 transition-all"
-                  placeholder="username@humeench.com"
-                />
+                <div className="crystal-input-shell">
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full h-full px-4 text-sm bg-transparent border-0 text-white placeholder-white/75 focus:outline-none"
+                    placeholder="username@humeench.com"
+                  />
+                </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-200 mb-2">
+                <label className="block text-xs font-medium text-white/90 mb-2">
                   Password
                 </label>
-                <div className="relative">
+                <div className="crystal-input-shell relative">
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="block w-full px-4 pr-10 py-3 text-xs bg-white/5 border border-white/25 rounded-md text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-white/40 focus:border-white/50 transition-all"
+                    className="w-full h-full px-4 pr-11 text-sm bg-transparent border-0 text-white placeholder-white/75 focus:outline-none"
                     placeholder="Min. 8 character"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-white transition-colors"
+                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-white/80 hover:text-white transition-colors"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -180,14 +182,16 @@ export const LoginPage: React.FC = () => {
                 </span>
               </div>
 
-              <div className="pt-2">
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full flex justify-center items-center py-3 px-4 rounded-md shadow-lg text-xs font-bold text-slate-950 bg-white hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-white/60 transition-all disabled:opacity-50"
-                >
-                  {loading ? 'Authenticating...' : 'Login'}
-                </button>
+              <div className="pt-3 flex justify-center">
+                <div className="crystal-button-wrap">
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="crystal-submit-button px-10 py-3 text-sm font-semibold tracking-tight disabled:opacity-50"
+                  >
+                    {loading ? 'Authenticating...' : 'Login'}
+                  </button>
+                </div>
               </div>
             </form>
 
