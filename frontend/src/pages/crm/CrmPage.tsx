@@ -545,7 +545,7 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
                 const leadId = e.dataTransfer.getData('leadId');
                 if (leadId) handleMoveStage(leadId, stage.id);
               }}
-              className="min-w-[270px] w-72 bg-surface-tertiary border border-border rounded-xl p-3 flex-shrink-0"
+              className="min-w-[270px] w-72 bg-slate-100/80 dark:bg-slate-900/65 backdrop-blur-md border border-border dark:border-slate-700/70 rounded-xl p-3 flex-shrink-0"
             >
               <div className="flex items-center justify-between mb-3 px-1">
                 <div>
@@ -558,7 +558,7 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
               </div>
 
               <div className="space-y-2.5 min-h-[120px]">
-                {stage.leads.map((lead) => (
+                {stage.leads.slice(0, 8).map((lead) => (
                   <div
                     key={lead.id}
                     draggable
