@@ -912,16 +912,58 @@ export const CrmPage: React.FC<{ initialTab?: 'overview' | 'leads' | 'pipeline' 
 
       {/* Customer 360° Modal */}
       {c360Data && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl border border-border max-w-lg w-full p-5 shadow-lg space-y-3 text-xs">
-            <div className="flex justify-between items-center">
-              <h2 className="text-base font-bold text-navy">Customer 360° — {c360Data.client?.business_name || 'Client'}</h2>
-              <button type="button" onClick={() => setC360Data(null)} className="px-2 py-1 border border-border rounded">Close</button>
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-border dark:border-slate-700 max-w-2xl w-full p-5 shadow-2xl space-y-4 text-xs max-h-[85vh] overflow-y-auto">
+            <div className="flex justify-between items-start border-b border-border pb-3">
+              <div>
+                <h2 className="text-base font-bold text-navy dark:text-slate-100">
+                  Customer 360° — {c360Data.client?.business_name || 'Client'}
+                </h2>
+                <p className="text-text-muted mt-0.5">
+                  {c360Data.client?.contact_name || 'Primary Contact'} · {c360Data.client?.email || 'No email'} · {c360Data.client?.phone || 'No phone'}
+                </p>
+              </div>
+              <button type="button" onClick={() => setC360Data(null)} className="px-2.5 py-1 border border-border rounded-lg hover:bg-gray-50 font-semibold">
+                Close
+              </button>
             </div>
-            <div className="grid grid-cols-3 gap-2">
-              <div className="p-3 bg-gray-50 rounded-lg"><div className="text-text-muted">Projects</div><div className="text-lg font-bold text-navy">{c360Data.projects?.length ?? 0}</div></div>
-              <div className="p-3 bg-gray-50 rounded-lg"><div className="text-text-muted">Invoices</div><div className="text-lg font-bold text-navy">{c360Data.invoices?.length ?? 0}</div></div>
-              <div className="p-3 bg-gray-50 rounded-lg"><div className="text-text-muted">Proposals</div><div className="text-lg font-bold text-navy">{c360Data.proposals?.length ?? 0}</div></div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="p-3 bg-gray-50 dark:bg-slate-800 rounded-xl"><div className="text-text-muted">Projects</div><div className="text-lg font-bold text-navy dark:text-white">{c360Data.projects?.length ?? 0}</div></div>
+              <div className="p-3 bg-gray-50 dark:bg-slate-800 rounded-xl"><div className="text-text-muted">Invoices</div><div className="text-lg font-bold text-navy dark:text-white">{c360Data.invoices?.length ?? 0}</div></div>
+              <div className="p-3 bg-gray-50 dark:bg-slate-800 rounded-xl"><div className="text-text-muted">Proposals</div><div className="text-lg font-bold text-navy dark:text-white">{c360Data.proposals?.length ?? 0}</div></div>
+              <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl"><div className="text-emerald-700 dark:text-emerald-400">Deal Value</div><div className="text-lg font-bold text-emerald-700 dark:text-emerald-300">₹{Number(c360Data.client?.total_deal_value || 0).toLocaleString('en-IN')}</div></div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="border border-border rounded-xl p-3">
+                <div className="font-bold text-navy dark:text-slate-100 mb-2">Projects ({c360Data.projects?.length ?? 0})</div>
+                {(c360Data.projects || []).length === 0 ? (
+                  <div className="text-text-muted">No projects linked yet.</div>
+                ) : (
+                  <div className="space-y-1.5">
+                    {(c360Data.projects || []).map((p: any) => (
+                      <div key={p.id} className="flex justify-between items-center p-1.5 bg-gray-50 dark:bg-slate-800 rounded">
+                        <span className="font-medium truncate">{p.name}</span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-700">{p.status}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="border border-border rounded-xl p-3">
+                <div className="font-bold text-navy dark:text-slate-100 mb-2">Invoices ({c360Data.invoices?.length ?? 0})</div>
+                {(c360Data.invoices || []).length === 0 ? (
+                  <div className="text-text-muted">No invoices linked yet.</div>
+                ) : (
+                  <div className="space-y-1.5">
+                    {(c360Data.invoices || []).map((inv: any) => (
+                      <div key={inv.id} className="flex justify-between items-center p-1.5 bg-gray-50 dark:bg-slate-800 rounded">
+                        <span className="font-medium truncate">{inv.invoice_number || inv.id?.slice(0, 8)}</span>
+                        <span className="font-bold text-emerald-600">₹{Number(inv.total_amount || 0).toLocaleString('en-IN')}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
