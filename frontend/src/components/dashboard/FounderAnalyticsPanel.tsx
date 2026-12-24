@@ -136,8 +136,22 @@ const DonutCard: React.FC<{ title: string; slices: PieSlice[]; isCurrency?: bool
 };
 
 export const FounderAnalyticsPanel: React.FC = () => {
+  const storedUser = (() => {
+    try {
+      const raw = localStorage.getItem('humeen_user');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  })();
+  const userRole: string = storedUser?.role || '';
+  const isGlobalExecutive = ['Founder', 'Super Admin'].includes(userRole);
+  const assignedBranch: string =
+    storedUser?.branch_code ||
+    (String(storedUser?.email || '').toLowerCase().includes('cbe') ? 'CBE' : 'CH');
+
   const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly' | 'yearly'>('monthly');
-  const [branchFilter, setBranchFilter] = useState<string>('ALL');
+  const [branchFilter, setBranchFilter] = useState<string>(isGlobalExecutive ? 'ALL' : assignedBranch);
   const [asOfDate, setAsOfDate] = useState<string>('');
   const [asOfTime, setAsOfTime] = useState<string>('10:30');
   const [hoveredTrendIdx, setHoveredTrendIdx] = useState<number | null>(null);
@@ -229,12 +243,13 @@ export const FounderAnalyticsPanel: React.FC = () => {
             <Building2 className="w-3.5 h-3.5 text-text-muted" />
             <select
               value={branchFilter}
+              disabled={!isGlobalExecutive}
               onChange={(e) => setBranchFilter(e.target.value)}
-              className="bg-transparent text-xs font-semibold text-navy focus:outline-none"
+              className="bg-transparent text-xs font-semibold text-navy focus:outline-none disabled:opacity-80 disabled:cursor-not-allowed"
             >
-              <option value="ALL">All Branches</option>
-              <option value="CH">Chennai (CH)</option>
-              <option value="CBE">Coimbatore (CBE)</option>
+              {isGlobalExecutive && <option value="ALL">All Branches</option>}
+              {(isGlobalExecutive || assignedBranch === 'CH') && <option value="CH">Chennai (CH)</option>}
+              {(isGlobalExecutive || assignedBranch === 'CBE') && <option value="CBE">Coimbatore (CBE)</option>}
             </select>
           </div>
 
