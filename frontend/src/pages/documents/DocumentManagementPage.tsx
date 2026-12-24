@@ -136,32 +136,32 @@ export const DocumentManagementPage: React.FC = () => {
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-5 rounded-xl border border-border shadow-xs">
           <div className="text-xs font-semibold text-text-muted uppercase">Total Vault Files</div>
-          <div className="text-2xl font-bold text-gray-900 mt-2">142 Documents</div>
+          <div className="text-lg sm:text-xl font-bold text-gray-900 mt-2 break-words">142 Documents</div>
           <div className="text-xs text-primary font-medium mt-1">12.8 GB Encrypted Storage</div>
         </div>
         <div className="bg-white p-5 rounded-xl border border-border shadow-xs">
           <div className="text-xs font-semibold text-text-muted uppercase">Compliance Vault</div>
-          <div className="text-2xl font-bold text-emerald-600 mt-2">100% Up-to-date</div>
+          <div className="text-lg sm:text-xl font-bold text-emerald-600 mt-2 break-words">100% Up-to-date</div>
           <div className="text-xs text-text-muted mt-1">GST, ROC, MCA filings</div>
         </div>
         <div className="bg-white p-5 rounded-xl border border-border shadow-xs">
           <div className="text-xs font-semibold text-text-muted uppercase">Active Contracts</div>
-          <div className="text-2xl font-bold text-gray-900 mt-2">28 MSAs</div>
+          <div className="text-lg sm:text-xl font-bold text-gray-900 mt-2 break-words">28 MSAs</div>
           <div className="text-xs text-text-muted mt-1">Digitally signed</div>
         </div>
         <div className="bg-white p-5 rounded-xl border border-border shadow-xs">
           <div className="text-xs font-semibold text-text-muted uppercase">Access Guard</div>
-          <div className="text-2xl font-bold text-emerald-600 mt-2">RBAC Locked</div>
+          <div className="text-lg sm:text-xl font-bold text-emerald-600 mt-2 break-words">RBAC Locked</div>
           <div className="text-xs text-text-muted mt-1">Role-segregated encryption</div>
         </div>
       </div>
 
       <div className="bg-white border border-border rounded-xl shadow-xs overflow-hidden">
         <div className="p-4 border-b border-border flex items-center justify-between">
-          <div className="relative w-80">
+          <div className="relative w-full sm:w-80">
             <Search className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
             <input
               type="text"
@@ -172,15 +172,16 @@ export const DocumentManagementPage: React.FC = () => {
             />
           </div>
         </div>
-        <table className="w-full text-sm text-left">
+        <div className="w-full overflow-x-auto">
+        <table className="w-full min-w-[780px] text-sm text-left">
           <thead className="bg-gray-50 text-xs font-semibold text-gray-500 uppercase border-b border-border">
             <tr>
-              <th className="px-6 py-3">Document Name</th>
-              <th className="px-6 py-3">Category</th>
-              <th className="px-6 py-3">Size & Version</th>
-              <th className="px-6 py-3">Access Level</th>
-              <th className="px-6 py-3">Last Modified</th>
-              <th className="px-6 py-3 text-right">Actions</th>
+              <th className="px-6 py-3 whitespace-nowrap">Document Name</th>
+              <th className="px-6 py-3 whitespace-nowrap">Category</th>
+              <th className="px-6 py-3 whitespace-nowrap">Size & Version</th>
+              <th className="px-6 py-3 whitespace-nowrap">Access Level</th>
+              <th className="px-6 py-3 whitespace-nowrap">Last Modified</th>
+              <th className="px-6 py-3 text-right whitespace-nowrap">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -218,6 +219,7 @@ export const DocumentManagementPage: React.FC = () => {
               ))}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* Upload Document Modal */}
